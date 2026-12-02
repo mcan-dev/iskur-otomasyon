@@ -49,7 +49,20 @@ Genel izin hakkı ve uyarı eşiği dosyada değil veritabanındadır; Fakülte 
 
 ## Demo verisini sıfırlama
 
-Şema değiştiğinde ya da demo verisi bozulduğunda veritabanı silinip yeniden kurulabilir (yalnızca Development):
+**Yapı değişince otomatik:** Development ortamında API her açılışta koddaki tablo/sütun yapısını veritabanında
+kurulu olanla karşılaştırır (özet `SemaSurumu` tablosunda tutulur). Farklıysa geliştirme veritabanını kendiliğinden
+silip demo verisiyle yeniden kurar; `git pull` sonrası elle bir şey yapmak gerekmez. Kapatmak için
+`Development:SemaDegisinceSifirla=false`. Üretimde bu kontrol çalışmaz.
+
+Uygulamanın hangi veritabanına bağlandığı `ConnectionStrings:IskurAutoDb` ayarına bağlıdır (varsayılan LocalDB).
+Kendi SQL Server'ınızı kullanıyorsanız bunu bir kez user-secrets ile kaydedin; Visual Studio da betik de aynı
+veritabanını kullanır:
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:IskurAutoDb" "Server=DESKTOP-B3EQC6H;Database=IskurAuto;Trusted_Connection=True;TrustServerCertificate=True" --project src/IskurAuto.API
+```
+
+Demo verisi bozulduğunda veritabanı elle de silinip yeniden kurulabilir (yalnızca Development):
 
 ```powershell
 .\scripts\sifirla.ps1

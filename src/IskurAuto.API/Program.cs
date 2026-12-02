@@ -175,9 +175,21 @@ if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Develop
     logger.LogWarning("Geliştirme veritabanı silindi; demo verisiyle yeniden oluşturulacak.");
 }
 
+// Yalnızca geliştirmede: koddaki tablo/sütun yapısı değiştiyse eski veritabanı kendiliğinden silinip
+// yeniden kurulur. Kapatmak için appsettings'te Development:SemaDegisinceSifirla=false.
+else if (app.Environment.IsDevelopment()
+         && app.Configuration.GetValue("Development:SemaDegisinceSifirla", true)
+         && await app.Services.ResetIfSchemaChangedAsync())
+{
+    logger.LogWarning("Veritabanı yapısı koddan farklıydı (eski sürüm). Geliştirme veritabanı silindi; demo verisiyle yeniden kurulacak.");
+}
+
 await app.Services.InitializeDatabaseAsync();
 if (app.Environment.IsDevelopment())
+{
+    await app.Services.SaveSchemaHashAsync();
     await DatabaseSeeder.SeedDemoDataAsync(app.Services, logger);
+}
 await DatabaseSeeder.EnsureBootstrapAdminAsync(app.Services, app.Configuration, logger);
 
 app.Run();
