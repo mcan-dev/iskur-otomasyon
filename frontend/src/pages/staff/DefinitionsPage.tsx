@@ -1,14 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../api/client';
-import type { Department, ExamPeriod, Holiday, LeavePolicy, Role, User, WorkUnit } from '../../api/types';
+import type { Department, ExamPeriod, Holiday, LeavePolicy, ProgramTerm, Role, User, WorkUnit } from '../../api/types';
+import { useTerm } from '../../auth/TermContext';
 import { Alert, Badge, Card, Empty, Field, Modal, PhoneInput } from '../../components/ui';
 import { fmtDate } from '../../format';
 import { roleLabels } from '../../layout/menu';
 import { useLoad } from '../../useLoad';
 
-type Tab = 'departments' | 'units' | 'staff' | 'holidays' | 'exams' | 'policy';
+type Tab = 'terms' | 'departments' | 'units' | 'staff' | 'holidays' | 'exams' | 'policy';
 
 const tabs: { id: Tab; label: string }[] = [
+  { id: 'terms', label: 'Program dönemleri' },
   { id: 'departments', label: 'Bölümler' },
   { id: 'units', label: 'Çalışma birimleri' },
   { id: 'staff', label: 'Personel hesapları' },
@@ -20,7 +22,7 @@ const tabs: { id: Tab; label: string }[] = [
 const msg = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
 
 export default function DefinitionsPage() {
-  const [tab, setTab] = useState<Tab>('departments');
+  const [tab, setTab] = useState<Tab>('terms');
   return (
     <>
       <div className="tabs">
@@ -28,6 +30,7 @@ export default function DefinitionsPage() {
           <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>{t.label}</button>
         ))}
       </div>
+      {tab === 'terms' && <Terms />}
       {tab === 'departments' && <Departments />}
       {tab === 'units' && <Units />}
       {tab === 'staff' && <Staff />}
@@ -35,6 +38,119 @@ export default function DefinitionsPage() {
       {tab === 'exams' && <Exams />}
       {tab === 'policy' && <Policy />}
     </>
+  );
+}
+
+/* ── Program dönemleri ────────────────────────────────────── */
+
+function Terms() {
+  const term = useTerm();
+  const list = useLoad(() => api.get<ProgramTerm[]>('/api/terms'), []);
+  const active = list.data?.find((t) => t.isActive) ?? null;
+  const nextYear = (active?.year ?? new Date().getFullYear()) + 1;
+  const [v, setV] = useState({ year: '', name: '', startDate: '', endDate: '' });
+  const [confirming, setConfirming] = useState(false);
+  const [edit, setEdit] = useState<{ name: string; startDate: string; endDate: string } | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function start() {
+    setError('');
+    setBusy(true);
+    try {
+      await api.post('/api/terms', { year: Number(v.year), name: v.name.trim() || null, startDate: v.startDate, endDate: v.endDate });
+      setConfirming(false);
+      setV({ year: '', name: '', startDate: '', endDate: '' });
+      list.reload();
+      await term.reload();
+    } catch (err) {
+      setError(msg(err, 'Dönem başlatılamadı.'));
+      setConfirming(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveActive(e: FormEvent) {
+    e.preventDefault();
+    if (!edit) return;
+    setError('');
+    try {
+      await api.put('/api/terms/active', { name: edit.name.trim() || null, startDate: edit.startDate, endDate: edit.endDate });
+      setEdit(null);
+      list.reload();
+      await term.reload();
+    } catch (err) {
+      setError(msg(err, 'Kaydedilemedi.'));
+    }
+  }
+
+  return (
+    <div className="two-col">
+      <Card title="Program dönemleri" subtitle="Her yıl yeni dönem başlatılır. Personel, bölüm, birim, tatil ve ayarlar aynen kalır; öğrenciler ve tüm işlemler yeni dönemde sıfırdan başlar. Geçmiş dönemler silinmez, üst çubuktan seçilerek aynen görüntülenir ancak değiştirilemez.">
+        {(error || list.error) && <Alert>{error || list.error}</Alert>}
+        {list.data?.length === 0 && <Empty>Henüz dönem yok.</Empty>}
+        {list.data && list.data.length > 0 && (
+          <div className="scroll-x">
+            <table className="table">
+              <thead><tr><th>Yıl</th><th>Ad</th><th>Tarihler</th><th>Durum</th><th /></tr></thead>
+              <tbody>
+                {list.data.map((t) => (
+                  <tr key={t.id}>
+                    <td><strong>{t.year}</strong></td>
+                    <td>{t.name}</td>
+                    <td>{fmtDate(t.startDate)} – {fmtDate(t.endDate)}</td>
+                    <td><Badge tone={t.isActive ? 'green' : 'gray'}>{t.isActive ? 'Etkin' : 'Arşiv (salt okunur)'}</Badge></td>
+                    <td className="right-cell">
+                      {t.isActive ? (
+                        !term.isArchive && <button className="btn small" onClick={() => setEdit({ name: t.name, startDate: t.startDate, endDate: t.endDate })}>Düzenle</button>
+                      ) : (
+                        <button className="btn small" onClick={() => term.select(t.id)}>Görüntüle</button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+      <Card title="Yeni dönem başlat" subtitle={active ? `Başlatıldığında ${active.year} dönemi arşive alınır ve açık program katılımları kapatılır.` : 'İlk program dönemini başlatın.'}>
+        {term.isArchive ? (
+          <Alert kind="info">Yeni dönemi başlatmak için üst çubuktan etkin dönemi seçin.</Alert>
+        ) : (
+          <form onSubmit={(e) => { e.preventDefault(); setConfirming(true); }}>
+            <Field label="Yıl"><input type="number" min={2000} max={2100} value={v.year} placeholder={String(nextYear)} onChange={(e) => setV({ ...v, year: e.target.value })} required /></Field>
+            <Field label="Ad (isteğe bağlı)" hint={`Boş bırakılırsa "${v.year || nextYear} İŞKUR Gençlik Programı".`}><input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} maxLength={150} /></Field>
+            <Field label="Başlangıç"><input type="date" value={v.startDate} onChange={(e) => setV({ ...v, startDate: e.target.value })} required /></Field>
+            <Field label="Bitiş" hint="Bitiş tarihinin bulunduğu ay son ay sayılır; son ayda izin hakkının tamamı kullanılamaz."><input type="date" value={v.endDate} onChange={(e) => setV({ ...v, endDate: e.target.value })} required /></Field>
+            <button className="btn primary wide">Dönemi başlat</button>
+          </form>
+        )}
+      </Card>
+      {confirming && (
+        <Modal title={`${v.year} dönemi başlatılsın mı?`} onClose={() => setConfirming(false)}>
+          <p>
+            {active ? <><strong>{active.year}</strong> dönemi arşive alınacak ve bundan sonra yalnızca görüntülenebilecek. </> : null}
+            Yeni dönemde öğrenci listesi boş başlar; personel, bölümler ve birimler aynen kalır.
+          </p>
+          <div className="row">
+            <button className="btn primary" onClick={start} disabled={busy}>{busy ? 'Başlatılıyor…' : 'Evet, başlat'}</button>
+            <button className="btn" onClick={() => setConfirming(false)}>Vazgeç</button>
+          </div>
+        </Modal>
+      )}
+      {edit && (
+        <Modal title="Etkin dönemi düzenle" onClose={() => setEdit(null)}>
+          <form onSubmit={saveActive}>
+            <Field label="Ad"><input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} maxLength={150} /></Field>
+            <Field label="Başlangıç"><input type="date" value={edit.startDate} onChange={(e) => setEdit({ ...edit, startDate: e.target.value })} required /></Field>
+            <Field label="Bitiş"><input type="date" value={edit.endDate} onChange={(e) => setEdit({ ...edit, endDate: e.target.value })} required /></Field>
+            <button className="btn primary wide">Kaydet</button>
+          </form>
+        </Modal>
+      )}
+    </div>
   );
 }
 
@@ -182,7 +298,7 @@ function Staff() {
   }
 
   return (
-    <Card title="Personel hesapları" subtitle="Personel sicil numarası ve şifresiyle giriş yapar. Sistemde kayıt olma yoktur; hesapları sekreter açar. Hesaplar silinmez, pasif yapılır.">
+    <Card title="Personel hesapları" subtitle="Personel kurumsal e-postası ve şifresiyle giriş yapar. Sistemde kayıt olma yoktur; hesapları fakülte sekreteri açar. Hesaplar silinmez, pasif yapılır.">
       <div className="row" style={{ marginBottom: 12 }}>
         <button className="btn primary" onClick={() => setEditing('new')}>Yeni personel</button>
         <select value={role} onChange={(e) => setRole(e.target.value)}>
@@ -260,8 +376,8 @@ function StaffForm({ user, onClose, onDone }: { user: User | null; onClose: () =
       <form onSubmit={submit}>
         {error && <Alert>{error}</Alert>}
         <Field label="Ad soyad"><input value={v.fullName} onChange={(e) => setV({ ...v, fullName: e.target.value })} required /></Field>
-        <Field label="Sicil numarası" hint="Personel bu numarayla giriş yapar."><input value={v.registryNumber} onChange={(e) => setV({ ...v, registryNumber: e.target.value })} required minLength={3} maxLength={20} /></Field>
-        <Field label="E-posta"><input type="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} required /></Field>
+        <Field label="Sicil numarası"><input value={v.registryNumber} onChange={(e) => setV({ ...v, registryNumber: e.target.value })} required minLength={3} maxLength={20} /></Field>
+        <Field label="Kurumsal e-posta" hint="Personel bu adresle giriş yapar."><input type="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} required /></Field>
         <Field label="Telefon (isteğe bağlı)"><PhoneInput value={v.phoneNumber} onChange={(x) => setV({ ...v, phoneNumber: x })} /></Field>
         <Field label="Rol">
           <select value={v.role} onChange={(e) => setV({ ...v, role: e.target.value as Exclude<Role, 'Student'> })}>

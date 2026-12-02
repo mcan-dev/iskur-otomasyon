@@ -9,6 +9,9 @@ public class StudentProfile : BaseEntity
 {
     public int UserId { get; set; }
 
+    /// <summary>Öğrencinin kayıtlı olduğu program dönemi. Aynı kişi sonraki yıl yeniden kaydedilirse yeni bir profil açılır.</summary>
+    public int ProgramTermId { get; set; }
+
     /// <summary>T.C. Kimlik No (11 hane, algoritmayla doğrulanmış, benzersiz).</summary>
     public string NationalId { get; set; } = string.Empty;
 
@@ -31,6 +34,7 @@ public class StudentProfile : BaseEntity
 
     // Navigation
     public User User { get; set; } = null!;
+    public ProgramTerm ProgramTerm { get; set; } = null!;
     public Department Department { get; set; } = null!;
     public ICollection<ProgramParticipation> Participations { get; set; } = new List<ProgramParticipation>();
     public ICollection<StudentUnitAssignment> UnitAssignments { get; set; } = new List<StudentUnitAssignment>();

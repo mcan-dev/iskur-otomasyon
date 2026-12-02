@@ -44,5 +44,6 @@ public class User : BaseEntity
 
     // Navigation
     public Department? Department { get; set; }
-    public StudentProfile? StudentProfile { get; set; }
+    /// <summary>Öğrencinin dönem başına bir profili olur (her yıl yeni kayıt).</summary>
+    public ICollection<StudentProfile> StudentProfiles { get; set; } = new List<StudentProfile>();
 }

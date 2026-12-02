@@ -13,6 +13,17 @@ export interface User {
   isActive: boolean;
 }
 
+/** Program dönemi (yılı). Etkin dönem dışındakiler arşivdir: yalnızca görüntülenir. */
+export interface ProgramTerm {
+  id: number;
+  year: number;
+  name: string;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+  archivedAt?: string | null;
+}
+
 export interface LoginResponse {
   accessToken: string;
   expiresAtUtc: string;

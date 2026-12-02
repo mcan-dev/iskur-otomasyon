@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, getToken, setToken, setUnauthorizedHandler } from '../api/client';
+import { api, getToken, setSelectedTerm, setToken, setUnauthorizedHandler } from '../api/client';
 import type { LoginResponse, User } from '../api/types';
 
 /** Giriş sayfasındaki iki seçenek; personelin rolü hesabından gelir. */
@@ -20,6 +20,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     setToken(null);
+    setSelectedTerm(null);
     setUser(null);
   }, []);
 
@@ -37,6 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [logout]);
 
   const login = useCallback(async (username: string, password: string, kind: LoginKind) => {
+    setSelectedTerm(null);
     const res = await api.post<LoginResponse>('/api/auth/login', { username, password, kind });
     setToken(res.accessToken);
     setUser(res.user);

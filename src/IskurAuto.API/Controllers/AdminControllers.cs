@@ -24,7 +24,7 @@ public class UsersController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<UserDto>>> Search([FromQuery] UserSearchQuery query, CancellationToken ct)
         => Ok(await _users.SearchAsync(query, ct));
 
-    /// <summary>Personel hesabı oluşturur (Fakülte sekreteri, Birim sorumlusu veya Sorumlu personel); giriş sicil no ile.</summary>
+    /// <summary>Personel hesabı oluşturur (Fakülte sekreteri, Birim sorumlusu veya Sorumlu personel); giriş kurumsal e-posta ile.</summary>
     [HttpPost]
     [Authorize(Roles = AppRoles.FacultyAdmin)]
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status201Created)]

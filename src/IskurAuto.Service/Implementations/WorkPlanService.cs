@@ -157,14 +157,14 @@ public class WorkPlanService : IWorkPlanService
     {
         _current.RequireRole(UserRole.Student);
         var student = await LoadMineAsync(ct);
-        return await LifetimeAsync(student.Id, ct);
+        return await LifetimeAsync(student, ct);
     }
 
     public async Task<WorkLifetimeDto> GetStudentLifetimeAsync(int studentId, CancellationToken ct = default)
     {
         _current.RequireRole(UserRole.FacultyAdmin, UserRole.DepartmentHead, UserRole.Advisor);
         var student = await LoadAsync(studentId, ct);
-        return await LifetimeAsync(student.Id, ct);
+        return await LifetimeAsync(student, ct);
     }
 
     public async Task<WorkPlanDto> ReviewAsync(int planId, ReviewWorkPlanRequest request, CancellationToken ct = default)
@@ -202,7 +202,7 @@ public class WorkPlanService : IWorkPlanService
         if (errors.Count > 0)
             throw new DomainValidationException(new Dictionary<string, string[]> { ["Days"] = errors.ToArray() });
 
-        await EnsureLifetimeLimitAsync(student.Id, request.Year, request.Month, days, ct);
+        await EnsureLifetimeLimitAsync(student, request.Year, request.Month, days, ct);
 
         if (plan is null)
         {
@@ -233,11 +233,11 @@ public class WorkPlanService : IWorkPlanService
     /// Üniversite hayatı boyunca en fazla <see cref="WorkPlanSettings.LifetimeMaxDays"/> iş günü çalışılabilir:
     /// çalışılmış günler + diğer planlardaki gelecek günler + bu plandaki gelecek günler sınırı aşamaz.
     /// </summary>
-    private async Task EnsureLifetimeLimitAsync(int studentId, int year, int month, List<PlannedDay> days, CancellationToken ct)
+    private async Task EnsureLifetimeLimitAsync(StudentProfile student, int year, int month, List<PlannedDay> days, CancellationToken ct)
     {
         var today = _clock.Today;
-        var figures = await LifetimeAsync(studentId, ct, exceptYear: year, exceptMonth: month);
-        var workedDates = await WorkedDatesAsync(studentId, ct);
+        var figures = await LifetimeAsync(student, ct, exceptYear: year, exceptMonth: month);
+        var workedDates = await WorkedDatesAsync(student, ct);
         var upcomingHere = days.Count(d => d.Date >= today && !workedDates.Contains(d.Date));
         var total = figures.WorkedDays + figures.UpcomingPlannedDays + upcomingHere;
 
@@ -250,11 +250,12 @@ public class WorkPlanService : IWorkPlanService
         }
     }
 
-    private async Task<WorkLifetimeDto> LifetimeAsync(int studentId, CancellationToken ct, int? exceptYear = null, int? exceptMonth = null)
+    private async Task<WorkLifetimeDto> LifetimeAsync(StudentProfile student, CancellationToken ct, int? exceptYear = null, int? exceptMonth = null)
     {
         var today = _clock.Today;
+        var studentId = student.Id;
 
-        var workedDates = await WorkedDatesAsync(studentId, ct);
+        var workedDates = await WorkedDatesAsync(student, ct);
         var worked = workedDates.Count;
 
         var upcoming = (await _plans.ListByStudentAsync(studentId, ct))
@@ -273,10 +274,12 @@ public class WorkPlanService : IWorkPlanService
         };
     }
 
-    /// <summary>İptal edilmemiş devam kaydı olan günler (sabah ve akşam okutması aynı gün sayılır).</summary>
-    private async Task<HashSet<DateOnly>> WorkedDatesAsync(int studentId, CancellationToken ct)
-        => (await _attendance.SearchAsync(new AttendanceSearchCriteria { StudentId = studentId }, ct))
-            .Select(r => r.Date).ToHashSet();
+    /// <summary>
+    /// İptal edilmemiş devam kaydı olan günler (sabah ve akşam okutması aynı gün sayılır). Önceki yıllarda
+    /// programa katılmış öğrencinin eski dönemlerindeki günleri de sayılır.
+    /// </summary>
+    private Task<HashSet<DateOnly>> WorkedDatesAsync(StudentProfile student, CancellationToken ct)
+        => _attendance.GetWorkedDatesOfUserAsync(student.UserId, ct);
 
     private void ApplyDays(MonthlyWorkPlan plan, List<PlannedDay> days, PlanMonth month)
     {

@@ -12,7 +12,7 @@ using IskurAuto.Service.Validation;
 
 namespace IskurAuto.Service.Implementations;
 
-/// <summary>Giriş (öğrenci e-postası + OBİS şifresi, personel sicil no + şifre) ve personel şifre değiştirme.</summary>
+/// <summary>Giriş (öğrenci e-postası + OBİS şifresi, personel kurumsal e-posta + şifre) ve personel şifre değiştirme.</summary>
 public class AuthService : IAuthService
 {
     private readonly IUserRepository _users;
@@ -22,11 +22,13 @@ public class AuthService : IAuthService
     private readonly IClock _clock;
     private readonly IAuditService _audit;
     private readonly ICurrentUser _current;
+    private readonly IStudentRepository _students;
 
     public AuthService(
         IUserRepository users, IUnitOfWork uow, IPasswordHasher hasher, ITokenService tokens,
-        IClock clock, IAuditService audit, ICurrentUser current)
+        IClock clock, IAuditService audit, ICurrentUser current, IStudentRepository students)
     {
+        _students = students;
         _users = users;
         _uow = uow;
         _hasher = hasher;
@@ -80,6 +82,15 @@ public class AuthService : IAuthService
             throw new ForbiddenException(isStudentLogin
                 ? "Bu bir personel hesabı. Lütfen \"Personel\" sekmesinden giriş yapın."
                 : "Bu bir öğrenci hesabı. Lütfen \"Öğrenci\" sekmesinden giriş yapın.");
+        }
+
+        // Öğrenci yalnızca etkin program dönemine kayıtlıysa girer; geçmiş dönem öğrencisinin kayıtları arşivdedir.
+        if (isStudentLogin && await _students.GetDetailByUserIdAsync(user.Id, ct) is null)
+        {
+            await _audit.RecordAsync(AuditActions.LoginFailed, nameof(User), user.Id,
+                "Etkin dönemde program kaydı olmayan öğrenci.", actorUserId: user.Id, actorEmail: user.Email, ct: ct);
+            await _uow.SaveChangesAsync(ct);
+            throw new ForbiddenException("Bu program dönemi için kaydınız bulunmuyor. Bilgi için fakülte sekreteriyle iletişime geçin.");
         }
 
         user.LastLoginAt = _clock.UtcNow;

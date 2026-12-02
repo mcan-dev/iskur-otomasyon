@@ -28,12 +28,14 @@ public class StudentService : IStudentService
     private readonly IClock _clock;
     private readonly IAuditService _audit;
     private readonly ICurrentUser _current;
+    private readonly IProgramTermRepository _terms;
 
     public StudentService(
         IStudentRepository students, IUserRepository users, IWorkUnitRepository units,
         IDepartmentRepository departments, IPasswordHasher hasher,
-        IUnitOfWork uow, IClock clock, IAuditService audit, ICurrentUser current)
+        IUnitOfWork uow, IClock clock, IAuditService audit, ICurrentUser current, IProgramTermRepository terms)
     {
+        _terms = terms;
         _departments = departments;
         _hasher = hasher;
         _students = students;
@@ -337,24 +339,31 @@ public class StudentService : IStudentService
             errors.Add(nameof(request.DepartmentId), "Seçilen bölüm bulunamadı.");
         errors.ThrowIfAny();
 
-        if (await _users.EmailExistsAsync(email, ct))
-            throw new ConflictException("Bu e-posta adresiyle kayıtlı bir hesap zaten var.");
+        // Öğrenci her program döneminde yeniden kaydedilir; kayıt etkin döneme yapılır.
+        var term = await _terms.GetActiveAsync(ct)
+            ?? throw new ConflictException("Etkin program dönemi yok. Önce Tanımlar sayfasından yeni dönemi başlatın.");
+
+        // Önceki yıllarda programa katılmış öğrencinin hesabı (e-postası) korunur; bu dönem için yeni profil açılır.
+        var existingUser = await _users.GetByEmailAsync(email, ct);
+        if (existingUser is not null && existingUser.Role != UserRole.Student)
+            throw new ConflictException("Bu e-posta adresi bir personel hesabına ait.");
+        if (existingUser is not null && await _students.GetDetailByUserIdAsync(existingUser.Id, ct) is not null)
+            throw new ConflictException("Bu e-posta adresiyle bu dönemde kayıtlı bir öğrenci zaten var.");
         if (await _students.NationalIdExistsAsync(nationalId, ct: ct))
-            throw new ConflictException("Bu T.C. kimlik numarasıyla kayıtlı bir öğrenci zaten var.");
+            throw new ConflictException("Bu T.C. kimlik numarasıyla bu dönemde kayıtlı bir öğrenci zaten var.");
         if (await _students.StudentNumberExistsAsync(studentNumber, ct: ct))
-            throw new ConflictException("Bu öğrenci numarasıyla kayıtlı bir öğrenci zaten var.");
+            throw new ConflictException("Bu öğrenci numarasıyla bu dönemde kayıtlı bir öğrenci zaten var.");
+
+        var user = existingUser ?? new User { Email = email, Role = UserRole.Student };
+        user.FullName = fullName;
+        user.PhoneNumber = phone;
+        user.PasswordHash = _hasher.Hash(request.ObisPassword);
+        user.IsActive = true;
 
         var profile = new StudentProfile
         {
-            User = new User
-            {
-                FullName = fullName,
-                Email = email,
-                PhoneNumber = phone,
-                PasswordHash = _hasher.Hash(request.ObisPassword),
-                Role = UserRole.Student,
-                IsActive = true
-            },
+            User = user,
+            ProgramTermId = term.Id,
             NationalId = nationalId,
             StudentNumber = studentNumber,
             DepartmentId = department!.Id,

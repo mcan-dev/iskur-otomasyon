@@ -15,13 +15,17 @@ public class StudentProfileConfiguration : IEntityTypeConfiguration<StudentProfi
         b.Property(x => x.StudentNumber).IsRequired().HasMaxLength(9);
 
         // Belge madde 9: "Mükerrer öğrenci kayıtlarını önlemek için benzersizlik kontrolleri".
-        b.HasIndex(x => x.NationalId).IsUnique();
-        b.HasIndex(x => x.StudentNumber).IsUnique();
+        // Öğrenci her program döneminde yeniden kaydedilir; benzersizlik dönem içindedir.
+        b.HasIndex(x => new { x.ProgramTermId, x.NationalId }).IsUnique();
+        b.HasIndex(x => new { x.ProgramTermId, x.StudentNumber }).IsUnique();
 
-        // Bir kullanıcının en fazla bir öğrenci profili olur (1-1).
-        b.HasIndex(x => x.UserId).IsUnique();
-        b.HasOne(x => x.User).WithOne(u => u.StudentProfile)
-            .HasForeignKey<StudentProfile>(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        // Bir kullanıcının her dönemde en fazla bir öğrenci profili olur.
+        b.HasIndex(x => new { x.ProgramTermId, x.UserId }).IsUnique();
+        b.HasOne(x => x.User).WithMany(u => u.StudentProfiles)
+            .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+
+        b.HasOne(x => x.ProgramTerm).WithMany()
+            .HasForeignKey(x => x.ProgramTermId).OnDelete(DeleteBehavior.Restrict);
 
         b.HasOne(x => x.Department).WithMany()
             .HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.Restrict);

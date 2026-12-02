@@ -52,6 +52,13 @@ public interface IUserService
     Task<UserDto> SetActiveAsync(int userId, bool isActive, CancellationToken ct = default);
 }
 
+public interface IProgramTermService
+{
+    Task<IReadOnlyList<ProgramTermDto>> ListAsync(CancellationToken ct = default);
+    Task<ProgramTermDto> StartNewAsync(StartTermRequest request, CancellationToken ct = default);
+    Task<ProgramTermDto> UpdateActiveAsync(UpdateTermRequest request, CancellationToken ct = default);
+}
+
 public interface IDepartmentService
 {
     Task<IReadOnlyList<DepartmentDto>> ListAsync(bool includeInactive, CancellationToken ct = default);

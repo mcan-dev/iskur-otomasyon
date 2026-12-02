@@ -28,6 +28,7 @@ builder.Services.AddSingleton<IDocumentStore>(new LocalDocumentStore(
 // ─── 2. API katmanına özgü servisler ──────────────────────────────────────
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddScoped<ITermContext, HttpTermContext>();
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();
 
 // Parola sıfırlama e-postası: SMTP ayarı varsa gerçekten gönderilir, yoksa kayda yazılır.

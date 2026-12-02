@@ -70,3 +70,17 @@ public class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
         b.HasIndex(x => x.UserId);
     }
 }
+
+public class ProgramTermConfiguration : IEntityTypeConfiguration<ProgramTerm>
+{
+    public void Configure(EntityTypeBuilder<ProgramTerm> b)
+    {
+        b.ToTable("ProgramTerms");
+        b.Property(x => x.Name).IsRequired().HasMaxLength(150);
+        b.HasIndex(x => x.Year).IsUnique();
+
+        // Aynı anda yalnızca bir etkin dönem olabilir.
+        b.HasIndex(x => x.IsActive).IsUnique().HasFilter("[IsActive] = 1")
+            .HasDatabaseName("UX_ProgramTerms_OneActive");
+    }
+}

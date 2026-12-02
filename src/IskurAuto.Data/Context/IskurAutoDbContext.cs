@@ -1,4 +1,5 @@
 using IskurAuto.Core.Entities;
+using IskurAuto.Core.Exceptions;
 using IskurAuto.Core.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -11,7 +12,16 @@ namespace IskurAuto.Data.Context;
 /// </summary>
 public class IskurAutoDbContext : DbContext, IUnitOfWork
 {
-    public IskurAutoDbContext(DbContextOptions<IskurAutoDbContext> options) : base(options) { }
+    // Dönem süzgeci: öğrenci ve öğrenciye bağlı tüm kayıtlar seçili döneme (seçim yoksa etkin döneme) göre süzülür.
+    // Dönem bağlamı verilmezse (testler, tasarım zamanı araçları) süzgeç kapalıdır.
+    private readonly bool _termFilterOn;
+    private readonly int? _termId;
+
+    public IskurAutoDbContext(DbContextOptions<IskurAutoDbContext> options, ITermContext? term = null) : base(options)
+    {
+        _termFilterOn = term is not null;
+        _termId = term?.SelectedTermId;
+    }
 
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<WorkUnit> WorkUnits => Set<WorkUnit>();
@@ -36,6 +46,7 @@ public class IskurAutoDbContext : DbContext, IUnitOfWork
     public DbSet<AbsenceNotice> AbsenceNotices => Set<AbsenceNotice>();
     public DbSet<TerminationDecision> TerminationDecisions => Set<TerminationDecision>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
+    public DbSet<ProgramTerm> ProgramTerms => Set<ProgramTerm>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -43,18 +54,77 @@ public class IskurAutoDbContext : DbContext, IUnitOfWork
         // Neden: bu dosya her yeni tabloyla şişmez; her tablonun kuralı kendi dosyasında okunur.
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(IskurAutoDbContext).Assembly);
 
+        ApplyTermFilters(modelBuilder);
+
         // Veritabanı tablo ve sütun adları Türkçedir; kod tarafındaki adlar değişmez.
         TurkishNaming.Apply(modelBuilder);
     }
 
+    /// <summary>
+    /// Öğrenciye bağlı her tablo yalnızca seçili dönemin kayıtlarını döndürür. Böylece yeni dönemde sistem
+    /// "boş" başlar (personel ve bölümler kalır), geçmiş dönemler seçilerek aynen görüntülenebilir.
+    /// İfadeler bu bağlamın alanlarını kullandığı için EF her istekte güncel değeri parametre olarak verir.
+    /// </summary>
+    private void ApplyTermFilters(ModelBuilder b)
+    {
+        b.Entity<StudentProfile>().HasQueryFilter(s =>
+            !_termFilterOn || (_termId == null ? s.ProgramTerm.IsActive : s.ProgramTermId == _termId));
+        b.Entity<ProgramParticipation>().HasQueryFilter(x =>
+            !_termFilterOn || (_termId == null ? x.StudentProfile.ProgramTerm.IsActive : x.StudentProfile.ProgramTermId == _termId));
+        b.Entity<StudentUnitAssignment>().HasQueryFilter(x =>
+            !_termFilterOn || (_termId == null ? x.StudentProfile.ProgramTerm.IsActive : x.StudentProfile.ProgramTermId == _termId));
+        b.Entity<AdvisorAssignment>().HasQueryFilter(x =>
+            !_termFilterOn || (_termId == null ? x.StudentProfile.ProgramTerm.IsActive : x.StudentProfile.ProgramTermId == _termId));
+        b.Entity<StudentCourseDay>().HasQueryFilter(x =>
+            !_termFilterOn || (_termId == null ? x.StudentProfile.ProgramTerm.IsActive : x.StudentProfile.ProgramTermId == _termId));
+        b.Entity<MonthlyWorkPlan>().HasQueryFilter(x =>
+            !_termFilterOn || (_termId == null ? x.StudentProfile.ProgramTerm.IsActive : x.StudentProfile.ProgramTermId == _termId));
+        b.Entity<WorkPlanDay>().HasQueryFilter(x =>
+            !_termFilterOn || (_termId == null ? x.MonthlyWorkPlan.StudentProfile.ProgramTerm.IsActive : x.MonthlyWorkPlan.StudentProfile.ProgramTermId == _termId));
+        b.Entity<LeaveRequest>().HasQueryFilter(x =>
+            !_termFilterOn || (_termId == null ? x.StudentProfile.ProgramTerm.IsActive : x.StudentProfile.ProgramTermId == _termId));
+        b.Entity<Absence>().HasQueryFilter(x =>
+            !_termFilterOn || (_termId == null ? x.StudentProfile.ProgramTerm.IsActive : x.StudentProfile.ProgramTermId == _termId));
+        b.Entity<AttendanceRecord>().HasQueryFilter(x =>
+            !_termFilterOn || (_termId == null ? x.StudentProfile.ProgramTerm.IsActive : x.StudentProfile.ProgramTermId == _termId));
+        b.Entity<StudentTask>().HasQueryFilter(x =>
+            !_termFilterOn || (_termId == null ? x.StudentProfile.ProgramTerm.IsActive : x.StudentProfile.ProgramTermId == _termId));
+        b.Entity<TaskEvaluation>().HasQueryFilter(x =>
+            !_termFilterOn || (_termId == null ? x.StudentTask.StudentProfile.ProgramTerm.IsActive : x.StudentTask.StudentProfile.ProgramTermId == _termId));
+        b.Entity<AbsenceNotice>().HasQueryFilter(x =>
+            !_termFilterOn || (_termId == null ? x.StudentProfile.ProgramTerm.IsActive : x.StudentProfile.ProgramTermId == _termId));
+        b.Entity<TerminationDecision>().HasQueryFilter(x =>
+            !_termFilterOn || (_termId == null ? x.StudentProfile.ProgramTerm.IsActive : x.StudentProfile.ProgramTermId == _termId));
+    }
+
+    /// <summary>Arşiv (geçmiş) dönem görüntülenirken bile yazılabilen kayıtlar: denetim izi, şifre sıfırlama, kişisel bildirim okuma.</summary>
+    private static bool AllowedInArchive(object entity)
+        => entity is AuditLog or PasswordResetToken || entity.GetType().Name == "Notification";
+
+    /// <summary>Geçmiş dönem salt okunurdur: seçili dönem etkin değilse değişiklik kaydedilmez.</summary>
+    private void EnsureTermIsWritable()
+    {
+        if (!_termFilterOn || _termId is not int termId) return;
+
+        var hasChanges = ChangeTracker.Entries().Any(e =>
+            (e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted) && !AllowedInArchive(e.Entity));
+        if (!hasChanges) return;
+
+        var isActive = ProgramTerms.Where(t => t.Id == termId).Select(t => t.IsActive).FirstOrDefault();
+        if (!isActive)
+            throw new ForbiddenException("Geçmiş dönem kayıtları yalnızca görüntülenebilir; değişiklik yapılamaz. Üst çubuktan etkin dönemi seçin.");
+    }
+
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
+        EnsureTermIsWritable();
         StampTimestamps();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
+        EnsureTermIsWritable();
         StampTimestamps();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }

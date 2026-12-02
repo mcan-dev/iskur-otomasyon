@@ -289,7 +289,8 @@ public class DatabaseConstraintTests
         ctx.StudentProfiles.Add(new StudentProfile
         {
             User = new User { FullName = "Kopya", Email = "kopya@test.local", PasswordHash = "x", Role = UserRole.Student },
-            NationalId = "12345678950", Iban = "TR400006200000000000000001", StudentNumber = "9999", DepartmentId = seed.BmId, RegistrationYear = 2025
+            NationalId = "12345678950", Iban = "TR400006200000000000000001", StudentNumber = "9999", DepartmentId = seed.BmId, RegistrationYear = 2025,
+            ProgramTermId = seed.TermId
         });
         await Assert.ThrowsAsync<DbUpdateException>(() => ctx.SaveChangesAsync());
     }

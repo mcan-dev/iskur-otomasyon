@@ -71,4 +71,10 @@ public static class AuditActions
     public const string ReportViewed         = "Report.Viewed";
     public const string ReportExported       = "Report.Exported";
     public const string TerminationRecorded  = "Termination.Recorded";
+
+    public const string TermStarted          = "Term.Started";
+    public const string TermUpdated          = "Term.Updated";
+    public const string WorkPlanSubmitted    = "WorkPlan.Submitted";
+    public const string WorkPlanRevisionRequested = "WorkPlan.RevisionRequested";
+    public const string WorkPlanCorrected    = "WorkPlan.Corrected";
 }

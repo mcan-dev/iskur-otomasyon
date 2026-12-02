@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { useTerm } from '../auth/TermContext';
 import { Icon } from '../components/Icon';
 import { menus, roleLabels } from './menu';
 import { Accessibility, BackToTop, Brand, SiteFooter } from './SiteChrome';
 
 export default function AppLayout() {
   const { user, logout } = useAuth();
+  const term = useTerm();
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [userMenu, setUserMenu] = useState(false);
@@ -49,7 +51,7 @@ export default function AppLayout() {
     .join('');
 
   return (
-    <div className={`shell ${collapsed ? 'collapsed' : ''} ${drawer ? 'drawer-open' : ''}`}>
+    <div className={`shell ${collapsed ? 'collapsed' : ''} ${drawer ? 'drawer-open' : ''} ${term.isArchive ? 'archive-mode' : ''}`}>
       <header className="site-header">
         <div className="header-in">
           <button className="icon-btn menu-toggle" onClick={toggleMenu} aria-label="Menüyü aç veya kapat">
@@ -57,6 +59,19 @@ export default function AppLayout() {
           </button>
           <Brand />
           <div className="header-actions">
+            {term.terms.length > 0 && (
+              <label className={`term-switch ${term.isArchive ? 'archive' : ''}`} title="Görüntülenen program dönemi">
+                <Icon name="calendar" size={16} />
+                <span className="sr-only">Program dönemi</span>
+                <select value={term.selected?.id ?? ''} onChange={(e) => term.select(Number(e.target.value))}>
+                  {term.terms.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.year} {t.isActive ? '(etkin)' : '(arşiv)'}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <div className="user-menu" ref={menuRef}>
               <button className="user-btn" onClick={() => setUserMenu((u) => !u)} aria-expanded={userMenu}>
                 <span className="avatar">{initials}</span>
@@ -104,6 +119,20 @@ export default function AppLayout() {
         {drawer && <div className="drawer-back" onClick={() => setDrawer(false)} />}
 
         <div className="main">
+          {term.isArchive && term.selected && (
+            <div className="archive-banner" role="status">
+              <Icon name="clock" size={18} />
+              <span>
+                <strong>{term.selected.year} dönemi arşivi</strong> görüntüleniyor. Geçmiş dönem kayıtları yalnızca görüntülenebilir; değişiklik
+                yapılamaz.
+              </span>
+              {term.active && (
+                <button className="btn small" onClick={() => term.select(term.active!.id)}>
+                  {term.active.year} dönemine dön
+                </button>
+              )}
+            </div>
+          )}
           <div className="page-head">
             <h1>{title}</h1>
           </div>
