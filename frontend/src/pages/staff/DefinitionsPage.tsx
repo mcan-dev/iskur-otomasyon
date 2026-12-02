@@ -182,7 +182,7 @@ function Staff() {
   }
 
   return (
-    <Card title="Personel hesapları" subtitle="Personel sicil numarası ve şifresiyle giriş yapar. Sistemde kayıt olma yoktur; hesapları sekreterlik açar. Hesaplar silinmez, pasif yapılır.">
+    <Card title="Personel hesapları" subtitle="Personel sicil numarası ve şifresiyle giriş yapar. Sistemde kayıt olma yoktur; hesapları sekreter açar. Hesaplar silinmez, pasif yapılır.">
       <div className="row" style={{ marginBottom: 12 }}>
         <button className="btn primary" onClick={() => setEditing('new')}>Yeni personel</button>
         <select value={role} onChange={(e) => setRole(e.target.value)}>
@@ -220,7 +220,7 @@ function Staff() {
   );
 }
 
-/** Personel hesabı açma ve düzenleme (sekreterlik). */
+/** Personel hesabı açma ve düzenleme (sekreter). */
 function StaffForm({ user, onClose, onDone }: { user: User | null; onClose: () => void; onDone: () => void }) {
   const departments = useLoad(() => api.get<Department[]>('/api/departments'), []);
   const [v, setV] = useState({

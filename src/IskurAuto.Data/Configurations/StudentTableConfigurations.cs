@@ -83,7 +83,7 @@ public class AdvisorAssignmentConfiguration : IEntityTypeConfiguration<AdvisorAs
         b.HasOne(x => x.StudentProfile).WithMany(s => s.AdvisorAssignments)
             .HasForeignKey(x => x.StudentProfileId).OnDelete(DeleteBehavior.Restrict);
 
-        // User tablosuna iki ayrı yabancı anahtar var (danışman ve atayan): ikisi de açıkça belirtilir.
+        // User tablosuna iki ayrı yabancı anahtar var (sorumlu personel ve atayan): ikisi de açıkça belirtilir.
         b.HasOne(x => x.AdvisorUser).WithMany()
             .HasForeignKey(x => x.AdvisorUserId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.AssignedByUser).WithMany()
@@ -92,7 +92,7 @@ public class AdvisorAssignmentConfiguration : IEntityTypeConfiguration<AdvisorAs
         b.HasIndex(x => x.StudentProfileId).IsUnique().HasFilter("[EndDate] IS NULL")
             .HasDatabaseName("UX_AdvisorAssignments_OneOpenPerStudent");
 
-        // "Bu danışmanın açık öğrencileri" sorgusu için.
+        // "Bu sorumlu personelin açık öğrencileri" sorgusu için.
         b.HasIndex(x => x.AdvisorUserId);
     }
 }

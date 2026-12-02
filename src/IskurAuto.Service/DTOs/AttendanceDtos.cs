@@ -15,7 +15,7 @@ public class CreateSessionRequest
     [StringLength(150)]
     public string? Title { get; set; }
 
-    /// <summary>Boşsa fakülte geneli. Bölüm başkanı için her zaman kendi bölümü kullanılır.</summary>
+    /// <summary>Boşsa fakülte geneli. Birim sorumlusu için her zaman kendi bölümü kullanılır.</summary>
     public int? DepartmentId { get; set; }
 }
 
@@ -127,7 +127,7 @@ public class AttendanceComparisonDto
 
 /// <summary>
 /// Mesai karekod saatleri. Sabah mesai başlangıcında ve akşam mesai bitişinde fakültedeki monitörlerde karekod gösterilir;
-/// saatleri fakülte sekreterliği belirler.
+/// saatleri fakülte sekreteri belirler.
 /// </summary>
 public class AttendanceScheduleDto
 {

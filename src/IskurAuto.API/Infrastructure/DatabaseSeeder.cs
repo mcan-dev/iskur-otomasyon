@@ -18,7 +18,7 @@ public static class DatabaseSeeder
 
     /// <summary>
     /// Demo verisi: bölümler, birimler, her rolden bir kullanıcı ve iki öğrenci.
-    /// İkinci öğrenci başka bir bölümde olduğundan "bölüm başkanı yalnızca kendi bölümünü görür"
+    /// İkinci öğrenci başka bir bölümde olduğundan "birim sorumlusu yalnızca kendi bölümünü görür"
     /// kuralı arayüzde elle denenebilir. Tüm TC/IBAN değerleri algoritmayla GEÇERLİ ama uydurmadır.
     /// </summary>
     public static async Task SeedDemoDataAsync(IServiceProvider services, ILogger logger)
@@ -45,10 +45,10 @@ public static class DatabaseSeeder
             new Holiday { Date = new DateOnly(2027, 5, 19), Name = "Atatürk'ü Anma, Gençlik ve Spor Bayramı" });
 
         var dekanlik = new WorkUnit { Name = "Dekanlık", Description = "Dekanlık ofisi" };
-        var sekreterlik = new WorkUnit { Name = "Fakülte Sekreterliği" };
+        var sekreter = new WorkUnit { Name = "Fakülte Sekreteri" };
         var lab = new WorkUnit { Name = "Bilgisayar Laboratuvarı" };
         var kutuphane = new WorkUnit { Name = "Kütüphane" };
-        db.WorkUnits.AddRange(dekanlik, sekreterlik, lab, kutuphane);
+        db.WorkUnits.AddRange(dekanlik, sekreter, lab, kutuphane);
 
         // Her kullanıcı için aynı demo parolası; her seferinde farklı salt ile ayrı özetlenir.
         string Hash() => hasher.Hash(DemoPassword);
@@ -58,7 +58,7 @@ public static class DatabaseSeeder
         var advisor = new User { FullName = "Dr. Öğr. Üyesi Zeynep Arslan", RegistryNumber = "300001", Email = "danisman.bm@teknoloji.edu.tr", PasswordHash = Hash(), Role = UserRole.Advisor, Department = bm };
         var oldAdvisor = new User { FullName = "Dr. Öğr. Üyesi Hakan Polat", RegistryNumber = "300002", Email = "danisman2.bm@teknoloji.edu.tr", PasswordHash = Hash(), Role = UserRole.Advisor, Department = bm };
         var advisorMak = new User { FullName = "Dr. Öğr. Üyesi Can Aksoy", RegistryNumber = "300003", Email = "danisman.mak@teknoloji.edu.tr", PasswordHash = Hash(), Role = UserRole.Advisor, Department = mak };
-        // Pasif personel örneği: fakülte sekreterliği aktif edene kadar giriş yapamaz ("Hesabınız aktif değil").
+        // Pasif personel örneği: fakülte sekreteri aktif edene kadar giriş yapamaz ("Hesabınız aktif değil").
         var pending = new User { FullName = "Dr. Öğr. Üyesi Deniz Kara", RegistryNumber = "300007", Email = "bekleyen.danisman@teknoloji.edu.tr", PhoneNumber = "05361112233", PasswordHash = Hash(), Role = UserRole.Advisor, Department = eem, IsActive = false };
         var pendingMak = new User { FullName = "Dr. Öğr. Üyesi Seda Korkmaz", RegistryNumber = "300008", Email = "bekleyen.danisman2@teknoloji.edu.tr", PhoneNumber = "05372223344", PasswordHash = Hash(), Role = UserRole.Advisor, Department = mak, IsActive = false };
         var advisorEem = new User { FullName = "Dr. Öğr. Üyesi Pınar Dede", RegistryNumber = "300004", Email = "danisman.eem@teknoloji.edu.tr", PasswordHash = Hash(), Role = UserRole.Advisor, Department = eem };
@@ -79,7 +79,7 @@ public static class DatabaseSeeder
             "23456789138", "TR130006200000000000000002", "240000002", mak, 2024, start, Hash());
         db.StudentProfiles.AddRange(mehmet, elif);
 
-        // Mehmet'in birim ve danışman geçmişi: eski satırlar kapalı, güncel olan açık.
+        // Mehmet'in birim ve sorumlu personel geçmişi: eski satırlar kapalı, güncel olan açık.
         mehmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = kutuphane, StartDate = new DateOnly(2025, 9, 1), EndDate = new DateOnly(2026, 2, 28), AssignedByUser = admin });
         mehmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = lab, StartDate = new DateOnly(2026, 3, 1), AssignedByUser = admin });
         mehmet.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = oldAdvisor, StartDate = new DateOnly(2025, 9, 1), EndDate = new DateOnly(2026, 2, 28), AssignedByUser = head });
@@ -88,13 +88,13 @@ public static class DatabaseSeeder
         elif.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = kutuphane, StartDate = start, AssignedByUser = admin });
         elif.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorMak, StartDate = start, AssignedByUser = admin });
 
-        SeedHistory(db, admin, advisor, advisorMak, advisorMek, advisorMet, advisorEem, head, headEem, headMak, headMek, headMet, mehmet, elif, bm, eem, mak, mek, met, dekanlik, sekreterlik, lab, kutuphane, clock.Today, hashFactory: Hash);
+        SeedHistory(db, admin, advisor, advisorMak, advisorMek, advisorMet, advisorEem, head, headEem, headMak, headMek, headMet, mehmet, elif, bm, eem, mak, mek, met, dekanlik, sekreter, lab, kutuphane, clock.Today, hashFactory: Hash);
 
         await db.SaveChangesAsync();
 
         logger.LogWarning(
             "DEMO VERİSİ oluşturuldu. Tüm demo hesapların şifresi '{Password}'. Bu yalnızca geliştirme içindir. " +
-            "Personel sicil no: 100001 (sekreterlik), 200001 (birim yetkilisi BM), 300001 (sorumlu personel BM). " +
+            "Personel sicil no: 100001 (sekreter), 200001 (birim sorumlusu BM), 300001 (sorumlu personel BM). " +
             "Öğrenci: 230000001@ogr.selcuk.edu.tr, 240000002@ogr.selcuk.edu.tr", DemoPassword);
     }
 
@@ -105,11 +105,11 @@ public static class DatabaseSeeder
     private static void SeedHistory(IskurAutoDbContext db, User admin, User advisor, User advisorMak, User advisorMek, User advisorMet, User advisorEem, User head,
         User headEem, User headMak, User headMek, User headMet,
         StudentProfile mehmet, StudentProfile elif, Department bm, Department eem, Department mak, Department mek, Department met,
-        WorkUnit dekanlik, WorkUnit sekreterlik, WorkUnit lab, WorkUnit kutuphane, DateOnly today, Func<string> hashFactory)
+        WorkUnit dekanlik, WorkUnit sekreter, WorkUnit lab, WorkUnit kutuphane, DateOnly today, Func<string> hashFactory)
     {
         static DateOnly D(int y, int m, int d) => new(y, m, d);
 
-        // Bu ekler fakülte genelindeki filtreleri (bölüm, danışman, durum) denemek içindir.
+        // Bu ekler fakülte genelindeki filtreleri (bölüm, sorumlu personel, durum) denemek içindir.
         var burak = NewStudent("Burak Şahin", "250000003@ogr.selcuk.edu.tr", "05331112233",
             "10000000146", "TR830006200000000000000003", "250000003", bm, 2025, D(2026, 2, 1), hashFactory());
         var selin = NewStudent("Selin Çelik", "260000004@ogr.selcuk.edu.tr", "05344445566",
@@ -127,7 +127,7 @@ public static class DatabaseSeeder
         fatma.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = lab, StartDate = D(2025, 10, 1), AssignedByUser = admin });
         fatma.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorMet, StartDate = D(2025, 10, 1), AssignedByUser = admin });
 
-        selin.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = sekreterlik, StartDate = D(2026, 9, 15), AssignedByUser = admin });
+        selin.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = sekreter, StartDate = D(2026, 9, 15), AssignedByUser = admin });
         selin.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorEem, StartDate = D(2026, 9, 15), AssignedByUser = headEem });
 
         burak.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = dekanlik, StartDate = D(2026, 2, 1), AssignedByUser = admin });
@@ -254,18 +254,18 @@ public static class DatabaseSeeder
         db.ExamPeriods.Add(new ExamPeriod { Name = "2026-2027 Güz dönemi ara sınavları", StartDate = D(2026, 11, 2), EndDate = D(2026, 11, 13) });
 
         SeedAllRoles(db, admin, advisor, advisorMak, advisorMek, advisorMet, advisorEem, head, headEem, headMak, headMek, headMet,
-            mehmet, elif, burak, selin, ahmet, fatma, bm, eem, mak, mek, met, dekanlik, sekreterlik, lab, kutuphane, today, hashFactory);
+            mehmet, elif, burak, selin, ahmet, fatma, bm, eem, mak, mek, met, dekanlik, sekreter, lab, kutuphane, today, hashFactory);
     }
 
     /// <summary>
-    /// Dört rolün (sekreterlik, bölüm başkanı, danışman, öğrenci) ve beş bölümün hiçbir ekranı boş kalmasın diye
+    /// Dört rolün (sekreter, birim sorumlusu, sorumlu personel, öğrenci) ve beş bölümün hiçbir ekranı boş kalmasın diye
     /// her öğrenciye ders günü, izin, devamsızlık, bildirim, görev ve (Kasım için) plan ekler.
     /// </summary>
     private static void SeedAllRoles(IskurAutoDbContext db, User admin, User advisor, User advisorMak, User advisorMek, User advisorMet,
         User advisorEem, User head, User headEem, User headMak, User headMek, User headMet,
         StudentProfile mehmet, StudentProfile elif, StudentProfile burak, StudentProfile selin, StudentProfile ahmet, StudentProfile fatma,
         Department bm, Department eem, Department mak, Department mek, Department met,
-        WorkUnit dekanlik, WorkUnit sekreterlik, WorkUnit lab, WorkUnit kutuphane, DateOnly today, Func<string> hashFactory)
+        WorkUnit dekanlik, WorkUnit sekreter, WorkUnit lab, WorkUnit kutuphane, DateOnly today, Func<string> hashFactory)
     {
         static DateOnly D(int y, int m, int d) => new(y, m, d);
         static DateTime T(int y, int m, int d, int h, int min = 0) => new(y, m, d, h, min, 0, DateTimeKind.Utc);
@@ -286,7 +286,7 @@ public static class DatabaseSeeder
         }
         Assign(zeynep, advisor, lab, head, D(2025, 10, 1));
         Assign(emre, advisorEem, kutuphane, headEem, D(2026, 2, 2));
-        Assign(berkay, advisorMak, sekreterlik, headMak, D(2025, 10, 1));
+        Assign(berkay, advisorMak, sekreter, headMak, D(2025, 10, 1));
         Assign(merve, advisorMek, dekanlik, headMek, D(2026, 2, 2));
         Assign(oguz, advisorMet, lab, headMet, D(2026, 9, 15));
 
@@ -439,7 +439,7 @@ public static class DatabaseSeeder
                 StudentProfile = fatma, Status = LeaveStatus.Cancelled,
                 StartDate = D(2026, 10, 19), EndDate = D(2026, 10, 20), DaysCounted = 2, Description = "Kişisel iş",
                 AppliedOn = D(2026, 10, 15), CancelledByUser = admin, CancelledAt = T(2026, 10, 16, 9),
-                CancelNote = "Sekreterlik tarafından iptal edildi: plan değişikliği yapıldı."
+                CancelNote = "Sekreter tarafından iptal edildi: plan değişikliği yapıldı."
             },
             new LeaveRequest
             {
@@ -460,7 +460,7 @@ public static class DatabaseSeeder
                 AppliedOn = D(2026, 11, 2)
             });
 
-        // Devamsızlıklar (planlı günde devam kaydı bulunmayan günler) ve her danışmandan bölüm başkanına bildirim.
+        // Devamsızlıklar (planlı günde devam kaydı bulunmayan günler) ve her sorumlu personelden birim sorumlusuna bildirim.
         db.Absences.AddRange(
             new Absence { StudentProfile = ahmet, Date = D(2026, 10, 21), Type = AbsenceType.Unexcused, Note = "Yoklamada görünmedi.", RecordedByUser = admin },
             new Absence { StudentProfile = fatma, Date = D(2026, 10, 7), Type = AbsenceType.HealthReport, Note = "Sağlık raporu sonradan getirildi.", RecordedByUser = admin },
@@ -508,7 +508,7 @@ public static class DatabaseSeeder
             => db.AuditLogs.Add(new AuditLog { OccurredAt = at, UserId = null, UserEmail = email, Action = action, EntityName = entity, EntityId = null, Details = details, IpAddress = "127.0.0.1" });
         Log(T(2026, 11, 3, 8), elif.User.Email, "WorkPlan.Saved", nameof(MonthlyWorkPlan), "Kasım 2026 planı gönderildi, 6 gün seçildi");
         Log(T(2026, 11, 3, 8, 20), fatma.User.Email, "WorkPlan.Saved", nameof(MonthlyWorkPlan), "Kasım 2026 planı gönderildi, 6 gün seçildi");
-        Log(T(2026, 10, 21, 10), ahmet.User.Email, "Leave.Requested", nameof(LeaveRequest), "26.10.2026 izin günü (sekreterliğe bildirildi)");
+        Log(T(2026, 10, 21, 10), ahmet.User.Email, "Leave.Requested", nameof(LeaveRequest), "26.10.2026 izin günü (sekretere bildirildi)");
     }
 
     /// <summary>
@@ -540,13 +540,13 @@ public static class DatabaseSeeder
                 StartDate = D(2026, 6, 1), EndDate = D(2026, 6, 5), DaysCounted = 5, Description = "Ameliyat sonrası dinlenme",
                 AppliedOn = D(2026, 5, 28)
             },
-            // Sekreterlikçe ve öğrencinin kendisince iptal edilmiş izinler
+            // Sekreterce ve öğrencinin kendisince iptal edilmiş izinler
             new LeaveRequest
             {
                 StudentProfile = mehmet, Status = LeaveStatus.Cancelled,
                 StartDate = D(2026, 10, 19), EndDate = D(2026, 10, 20), DaysCounted = 2, Description = "Kişisel iş",
                 AppliedOn = D(2026, 10, 15), CancelledByUser = admin, CancelledAt = T(2026, 10, 16, 11),
-                CancelNote = "Sekreterlik tarafından iptal edildi: öğrenci o gün çalıştı."
+                CancelNote = "Sekreter tarafından iptal edildi: öğrenci o gün çalıştı."
             },
             new LeaveRequest
             {
@@ -666,8 +666,8 @@ public static class DatabaseSeeder
         Log(T(2026, 10, 3, 9), head, "Student.AdvisorAssigned", nameof(StudentProfile), null, "Sorumlu personel: Dr. Öğr. Üyesi Zeynep Arslan (sicil 300001)");
         Log(T(2026, 9, 20, 10), admin, "Student.LeaveAllowanceChanged", nameof(StudentProfile), null, "Öğrenciye özel izin hakkı 12 gün olarak belirlendi.");
         Log(T(2026, 10, 22, 9), admin, "WorkPlan.Approved", nameof(MonthlyWorkPlan), null, "Kasım 2026 planı");
-        Log(T(2026, 10, 5, 13), selin.User, "Leave.Requested", nameof(LeaveRequest), null, "06.10.2026 - 13.10.2026 izin günleri (sekreterliğe bildirildi)");
-        Log(T(2026, 10, 22, 8), mehmet.User, "Leave.Requested", nameof(LeaveRequest), null, "17.11.2026 izin günü (sekreterliğe bildirildi)");
+        Log(T(2026, 10, 5, 13), selin.User, "Leave.Requested", nameof(LeaveRequest), null, "06.10.2026 - 13.10.2026 izin günleri (sekretere bildirildi)");
+        Log(T(2026, 10, 22, 8), mehmet.User, "Leave.Requested", nameof(LeaveRequest), null, "17.11.2026 izin günü (sekretere bildirildi)");
         Log(T(2026, 11, 2, 9, 40), burak.User, "Attendance.CheckedIn", nameof(AttendanceRecord), null);
         Log(T(2026, 6, 30, 11), admin, "Termination.Recorded", nameof(TerminationDecision), null);
     }
@@ -675,7 +675,7 @@ public static class DatabaseSeeder
     /// <summary>
     /// Üretimde ilk yönetici hesabını yapılandırmadan (user-secrets / ortam değişkeni) oluşturur:
     /// Bootstrap:AdminRegistryNumber, Bootstrap:AdminEmail ve Bootstrap:AdminPassword. Sistemde hiç FacultyAdmin yoksa çalışır.
-    /// Neden: sistemde kayıt olma ekranı yoktur; ilk sekreterlik hesabı başka türlü oluşturulamaz.
+    /// Neden: sistemde kayıt olma ekranı yoktur; ilk sekreter hesabı başka türlü oluşturulamaz.
     /// </summary>
     public static async Task EnsureBootstrapAdminAsync(IServiceProvider services, IConfiguration config, ILogger logger)
     {
@@ -699,7 +699,7 @@ public static class DatabaseSeeder
             Role = UserRole.FacultyAdmin
         });
         await db.SaveChangesAsync();
-        logger.LogWarning("İlk sekreterlik hesabı oluşturuldu: sicil {Registry}. Giriş yaptıktan sonra şifreyi değiştirin.", registry);
+        logger.LogWarning("İlk sekreter hesabı oluşturuldu: sicil {Registry}. Giriş yaptıktan sonra şifreyi değiştirin.", registry);
     }
 
     private static StudentProfile NewStudent(

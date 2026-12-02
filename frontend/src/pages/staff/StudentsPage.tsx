@@ -223,7 +223,7 @@ function BulkAssign({ studentIds, isFaculty, advisors, onDone, onError }: {
   );
 }
 
-/** Bilgi işlemden gelen bilgilerle öğrenci hesabı açma (yalnızca sekreterlik). */
+/** Bilgi işlemden gelen bilgilerle öğrenci hesabı açma (yalnızca sekreter). */
 function CreateStudent({ departments, onClose, onDone }: { departments: Department[]; onClose: () => void; onDone: () => void }) {
   const [v, setV] = useState({
     fullName: '', email: '', obisPassword: '', phoneNumber: '', nationalId: '', studentNumber: '',

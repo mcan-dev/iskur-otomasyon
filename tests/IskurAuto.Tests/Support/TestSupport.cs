@@ -217,12 +217,12 @@ public sealed class SeedResult
     public int BmId { get; init; }
     public int YmId { get; init; }
     public int AdminId { get; init; }
-    public int HeadId { get; init; }          // BM bölüm başkanı
-    public int AdvisorId { get; init; }       // BM danışmanı
-    public int AdvisorYmId { get; init; }     // YM danışmanı
+    public int HeadId { get; init; }          // BM birim sorumlusu
+    public int AdvisorId { get; init; }       // BM sorumlu personeli
+    public int AdvisorYmId { get; init; }     // YM sorumlu personeli
     public int LabId { get; init; }
     public int LibraryId { get; init; }
-    public int MehmetId { get; init; }        // BM öğrencisi, laboratuvar + danışman atanmış
+    public int MehmetId { get; init; }        // BM öğrencisi, laboratuvar + sorumlu personel atanmış
     public int MehmetUserId { get; init; }
     public int ElifId { get; init; }          // YM öğrencisi, atama yok
     public int ElifUserId { get; init; }

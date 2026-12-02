@@ -15,8 +15,8 @@ public static class TurkishText
     {
         UserRole.Student => "Öğrenci",
         UserRole.Advisor => "Sorumlu personel",
-        UserRole.DepartmentHead => "Birim yetkilisi",
-        UserRole.FacultyAdmin => "Fakülte sekreterliği / dekanlık",
+        UserRole.DepartmentHead => "Birim sorumlusu",
+        UserRole.FacultyAdmin => "Fakülte sekreteri / dekanlık",
         _ => role.ToString()
     };
 

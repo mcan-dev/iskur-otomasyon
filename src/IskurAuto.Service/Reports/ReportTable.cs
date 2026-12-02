@@ -10,7 +10,7 @@ public enum ReportKind
 
     LeaveAndAbsence = 3,
 
-    /// <summary>Danışman bazında öğrenci ve görev özeti.</summary>
+    /// <summary>Sorumlu personel bazında öğrenci ve görev özeti.</summary>
     Advisor = 4,
 
     /// <summary>Aktif ve pasif öğrenci listesi.</summary>

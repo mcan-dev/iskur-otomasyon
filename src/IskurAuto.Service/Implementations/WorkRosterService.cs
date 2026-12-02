@@ -11,9 +11,9 @@ using IskurAuto.Service.Interfaces;
 namespace IskurAuto.Service.Implementations;
 
 /// <summary>
-/// Kimin hangi gün çalıştığı (sorumlu personel, birim yetkilisi, sekreterlik) ve geçmiş yıllarda çalışanlar
-/// (birim yetkilisi, sekreterlik). Kapsam rolden gelir: sorumlu personel kendi öğrencilerini, birim yetkilisi
-/// kendi bölümünü, sekreterlik herkesi görür.
+/// Kimin hangi gün çalıştığı (sorumlu personel, birim sorumlusu, sekreter) ve geçmiş yıllarda çalışanlar
+/// (birim sorumlusu, sekreter). Kapsam rolden gelir: sorumlu personel kendi öğrencilerini, birim sorumlusu
+/// kendi bölümünü, sekreter herkesi görür.
 /// </summary>
 public class WorkRosterService : IWorkRosterService
 {
@@ -96,7 +96,7 @@ public class WorkRosterService : IWorkRosterService
 
     public async Task<YearWorkersDto> GetYearAsync(YearWorkersQuery query, CancellationToken ct = default)
     {
-        // Geçmiş yıllarda kimlerin çalıştığına birim yetkilisi ve sekreterlik bakar.
+        // Geçmiş yıllarda kimlerin çalıştığına birim sorumlusu ve sekreter bakar.
         _current.RequireRole(UserRole.FacultyAdmin, UserRole.DepartmentHead);
         if (query.Year is < 2000 or > 2100)
             throw new DomainValidationException(nameof(query.Year), "Geçerli bir yıl giriniz.");

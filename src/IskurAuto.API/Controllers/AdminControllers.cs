@@ -18,13 +18,13 @@ public class UsersController : ControllerBase
 
     public UsersController(IUserService users) => _users = users;
 
-    /// <summary>Personel listesi. Birim yetkilisi yalnızca kendi bölümündekileri görür (sorumlu personel seçimi için).</summary>
+    /// <summary>Personel listesi. Birim sorumlusu yalnızca kendi bölümündekileri görür (sorumlu personel seçimi için).</summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<UserDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<UserDto>>> Search([FromQuery] UserSearchQuery query, CancellationToken ct)
         => Ok(await _users.SearchAsync(query, ct));
 
-    /// <summary>Personel hesabı oluşturur (Fakülte sekreterliği, Birim yetkilisi veya Sorumlu personel); giriş sicil no ile.</summary>
+    /// <summary>Personel hesabı oluşturur (Fakülte sekreteri, Birim sorumlusu veya Sorumlu personel); giriş sicil no ile.</summary>
     [HttpPost]
     [Authorize(Roles = AppRoles.FacultyAdmin)]
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status201Created)]

@@ -7,14 +7,14 @@ Veritabanındaki tablo ve sütun adları Türkçedir (ör. `Kullanicilar.AdSoyad
 
 ```mermaid
 erDiagram
-    Department ||--o{ User : "personel (bölüm başkanı/danışman)"
+    Department ||--o{ User : "personel (birim sorumlusu/sorumlu personel)"
     Department ||--o{ StudentProfile : "öğrenciler"
     User ||--o| StudentProfile : "öğrenci hesabı (1-1)"
     StudentProfile ||--o{ ProgramParticipation : "katılım dönemleri"
     StudentProfile ||--o{ StudentUnitAssignment : "birim geçmişi"
-    StudentProfile ||--o{ AdvisorAssignment : "danışman geçmişi"
+    StudentProfile ||--o{ AdvisorAssignment : "sorumlu personel geçmişi"
     WorkUnit ||--o{ StudentUnitAssignment : ""
-    User ||--o{ AdvisorAssignment : "danışman"
+    User ||--o{ AdvisorAssignment : "sorumlu personel"
     User ||--o{ AuditLog : "işlemi yapan"
     StudentProfile ||--o{ StudentCourseDay : "dersli günler"
     StudentProfile ||--o{ MonthlyWorkPlan : "aylık planlar"
@@ -31,9 +31,9 @@ erDiagram
     StudentProfile ||--o{ StudentTask : "görevler"
     StudentTask ||--o{ TaskEvaluation : "değerlendirmeler"
     User ||--o{ StudentTask : "atayan"
-    User ||--o{ TaskEvaluation : "yazan danışman"
+    User ||--o{ TaskEvaluation : "yazan sorumlu personel"
     StudentProfile ||--o{ AbsenceNotice : "devamsızlık bildirimleri"
-    User ||--o{ AbsenceNotice : "bildiren danışman"
+    User ||--o{ AbsenceNotice : "bildiren sorumlu personel"
     StudentProfile ||--o{ TerminationDecision : "ilişik kesme kararı"
     User ||--o{ TerminationDecision : "kararı veren"
     User ||--o{ PasswordResetToken : "parola sıfırlama bağlantıları"
@@ -68,7 +68,7 @@ erDiagram
 | Kural | Mekanizma |
 |---|---|
 | E-posta, TC, öğrenci no, bölüm kodu/adı, birim adı benzersiz | Unique index |
-| Öğrencinin aynı anda tek açık katılımı / birimi / danışmanı | Filtreli unique index `WHERE [EndDate] IS NULL` |
+| Öğrencinin aynı anda tek açık katılımı / birimi / sorumlu personeli | Filtreli unique index `WHERE [EndDate] IS NULL` |
 | Geçmişi olan kayıt silinemez | Tüm FK'lar `Restrict` |
 | Rol okunabilir | `UserRole` metin olarak saklanır |
 | Öğrencinin bir ay için tek planı | Unique index (öğrenci, yıl, ay) |
@@ -76,7 +76,7 @@ erDiagram
 | Aynı tarih iki kez tatil olamaz | Unique index (tarih) |
 | Öğrencinin bir günde tek aktif devamsızlığı | Filtreli unique index `WHERE [RevokedAt] IS NULL` |
 | Aynı öğrencinin aynı oturumda tek geçerli devam kaydı | Filtreli unique index `WHERE [VoidedAt] IS NULL` |
-| Aynı danışman aynı öğrenci ve gün için tek devamsızlık bildirimi | Unique index (danışman, öğrenci, tarih) |
+| Aynı sorumlu personel aynı öğrenci ve gün için tek devamsızlık bildirimi | Unique index (sorumlu personel, öğrenci, tarih) |
 | Değerlendirmesi olan görev silinemez | FK `Restrict` |
 | İlişik kesme kararı silinemez, öğrenci kaydına bağlıdır | FK `Restrict` |
 | Sıfırlama jetonu tektir; jetonun kendisi değil özeti saklanır | Unique index (TokenHash) |

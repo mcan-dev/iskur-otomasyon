@@ -8,8 +8,8 @@ export interface MenuItem {
 }
 
 export const roleLabels: Record<Role, string> = {
-  FacultyAdmin: 'Fakülte Sekreterliği',
-  DepartmentHead: 'Birim Yetkilisi',
+  FacultyAdmin: 'Fakülte Sekreteri',
+  DepartmentHead: 'Birim Sorumlusu',
   Advisor: 'Sorumlu Personel',
   Student: 'Öğrenci',
 };
@@ -48,7 +48,7 @@ export const menus: Record<Role, MenuItem[]> = {
     { path: '/devam', label: 'Devam Durumu', icon: 'qr', desc: 'Öğrencilerin karekodlu devam kayıtları' },
     { path: '/izinler', label: 'İzin Durumu', icon: 'mail', desc: 'Öğrencilerinizin izin durumu' },
     { path: '/gorevler', label: 'Görev ve Değerlendirme', icon: 'tasks', desc: 'Görev ver, değerlendirme notu yaz' },
-    { path: '/bildirimler', label: 'Devamsızlık Bildirimi', icon: 'bell', desc: 'Birim yetkilisine bildirim gönder' },
+    { path: '/bildirimler', label: 'Devamsızlık Bildirimi', icon: 'bell', desc: 'Birim sorumlusuna bildirim gönder' },
   ],
   Student: [
     home,

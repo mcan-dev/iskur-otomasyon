@@ -67,7 +67,7 @@ public class UserServiceTests
 
         db.Current.Anonymous();
         using var login = db.NewScope();
-        var ok = await login.Auth.LoginAsync(new LoginRequest { Username = "900001", Password = "Parola123", Role = UserRole.Advisor });
+        var ok = await login.Auth.LoginAsync(new LoginRequest { Username = "yeni.personel@test.local", Password = "Parola123", Kind = LoginKind.Staff });
         Assert.False(string.IsNullOrEmpty(ok.AccessToken));
     }
 
@@ -97,7 +97,7 @@ public class UserServiceTests
 
         db.Current.Anonymous();
         using var login = db.NewScope();
-        await login.Auth.LoginAsync(new LoginRequest { Username = "300099", Password = "YeniSifre9", Role = UserRole.Advisor });
+        await login.Auth.LoginAsync(new LoginRequest { Username = "advisor@test.local", Password = "YeniSifre9", Kind = LoginKind.Staff });
     }
 
     [Fact]
@@ -159,7 +159,7 @@ public class UserServiceTests
         using var scope = db.NewScope();
 
         var advisors = await scope.Users.SearchAsync(new UserSearchQuery { Role = UserRole.Advisor, DepartmentId = seed.YmId });
-        var advisor = Assert.Single(advisors);          // YM isteği yok sayıldı, BM danışmanı döndü
+        var advisor = Assert.Single(advisors);          // YM isteği yok sayıldı, BM sorumlu personeli döndü
         Assert.Equal("Zeynep Arslan", advisor.FullName);
     }
 

@@ -102,7 +102,7 @@ public class ReportService : IReportService
 
     // ── Yetki ve kapsam ──────────────────────────────────────────────────────
 
-    // Raporların tamamı (ay sonu dökümü dahil) yalnızca fakülte sekreterliği / dekanlık içindir.
+    // Raporların tamamı (ay sonu dökümü dahil) yalnızca fakülte sekreteri / dekanlık içindir.
     private void Authorize(ReportKind kind) => _current.RequireRole(UserRole.FacultyAdmin);
 
     private static void Validate(ReportKind kind, ReportQuery query)

@@ -15,7 +15,7 @@ namespace IskurAuto.Service.Implementations;
 
 /// <summary>
 /// İzinler. Öğrenci izin günlerini o ayın onaylı çalışma planından seçer; izin onay beklemeden geçerli olur ve
-/// sekreterlik bilgilendirilir. Sekreterlik izni onaylamaz, gerekirse iptal eder ve öğrencinin toplam hakkını ayarlar.
+/// sekreter bilgilendirilir. Sekreter izni onaylamaz, gerekirse iptal eder ve öğrencinin toplam hakkını ayarlar.
 /// </summary>
 public class LeaveService : ILeaveService
 {
@@ -147,7 +147,7 @@ public class LeaveService : ILeaveService
         var balance = await BalanceAsync(student.Id, year, ct);
         if (balance.Remaining < days.Count)
             throw new ConflictException(balance.Remaining <= 0
-                ? "İzin hakkınız kalmadı. Fakülte sekreterliği ile görüşün."
+                ? "İzin hakkınız kalmadı. Fakülte sekreteri ile görüşün."
                 : $"İzin hakkınız {balance.Remaining:0.##} gün; {days.Count} gün seçtiniz.");
 
         var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
@@ -169,7 +169,7 @@ public class LeaveService : ILeaveService
         await _uow.SaveChangesAsync(ct);
         foreach (var leave in created)
             await _audit.RecordAsync(AuditActions.LeaveRequested, nameof(LeaveRequest), leave.Id,
-                $"{Format(leave.StartDate)} izin günü (sekreterliğe bildirildi)", ct: ct);
+                $"{Format(leave.StartDate)} izin günü (sekretere bildirildi)", ct: ct);
         await _uow.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
 
@@ -229,7 +229,7 @@ public class LeaveService : ILeaveService
 
     public async Task<LeaveDto> CancelAsync(int leaveId, CancelLeaveRequest request, CancellationToken ct = default)
     {
-        // İzni yalnızca fakülte sekreterliği iptal eder; onaylama diye bir adım yoktur.
+        // İzni yalnızca fakülte sekreteri iptal eder; onaylama diye bir adım yoktur.
         _current.RequireRole(UserRole.FacultyAdmin);
 
         var leave = await _leaves.GetDetailAsync(leaveId, ct)

@@ -33,7 +33,7 @@ export const auditActions: Record<string, string> = {
   'Holiday.Deleted': 'Resmî tatil silindi',
   'ExamPeriod.Created': 'Sınav dönemi eklendi',
   'ExamPeriod.Deleted': 'Sınav dönemi silindi',
-  'Leave.Requested': 'İzin alındı (sekreterliğe bildirildi)',
+  'Leave.Requested': 'İzin alındı (sekretere bildirildi)',
   'Leave.Cancelled': 'İzin iptal edildi',
   'Leave.Approved': 'İzin talebi onaylandı',
   'Leave.Rejected': 'İzin talebi reddedildi',

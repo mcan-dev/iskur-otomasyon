@@ -75,7 +75,7 @@ public class StudentRepository : GenericRepository<StudentProfile>, IStudentRepo
         if (criteria.RegistrationYear.HasValue)
             query = query.Where(s => s.RegistrationYear == criteria.RegistrationYear.Value);
 
-        // "Şu anki" danışman/birim = bitiş tarihi boş olan atama.
+        // "Şu anki" sorumlu personel/birim = bitiş tarihi boş olan atama.
         if (criteria.AdvisorUserId.HasValue)
             query = query.Where(s => s.AdvisorAssignments.Any(a =>
                 a.EndDate == null && a.AdvisorUserId == criteria.AdvisorUserId.Value));

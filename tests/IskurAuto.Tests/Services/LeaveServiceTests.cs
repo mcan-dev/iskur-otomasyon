@@ -11,7 +11,7 @@ namespace IskurAuto.Tests.Services;
 
 /// <summary>
 /// İzin: öğrenci onaylı plandaki çalışma günlerinden seçer; tür ve gerekçe yoktur; izin onay beklemeden geçerlidir.
-/// Ayda en az bir gün çalışılmalıdır. Sekreterlik izni onaylamaz, gerekirse iptal eder ve hakkı ayarlar.
+/// Ayda en az bir gün çalışılmalıdır. Sekreter izni onaylamaz, gerekirse iptal eder ve hakkı ayarlar.
 /// Test saati: 21 Ekim 2026 Çarşamba.
 /// </summary>
 public class LeaveServiceTests
@@ -324,7 +324,7 @@ public class LeaveServiceTests
         using (var scope = db.NewScope())
             id = (await scope.Leaves.RequestAsync(Leave(3))).Single().Id;
 
-        // Sekreterlik, birim yetkilisi (aynı bölüm) ve sorumlu personel görür.
+        // Sekreter, birim sorumlusu (aynı bölüm) ve sorumlu personel görür.
         foreach (var (role, user) in new[] { (UserRole.FacultyAdmin, seed.AdminId), (UserRole.DepartmentHead, seed.HeadId), (UserRole.Advisor, seed.AdvisorId) })
         {
             db.Current.As(role, user, role == UserRole.FacultyAdmin ? null : seed.BmId);

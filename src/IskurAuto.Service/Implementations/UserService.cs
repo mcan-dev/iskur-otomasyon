@@ -13,7 +13,7 @@ using IskurAuto.Service.Validation;
 
 namespace IskurAuto.Service.Implementations;
 
-/// <summary>Personel hesaplarının yönetimi (belge 2.1: "Kullanıcı, bölüm, danışman ... kayıtlarını yönetme").</summary>
+/// <summary>Personel hesaplarının yönetimi (belge 2.1: "Kullanıcı, bölüm, sorumlu personel ... kayıtlarını yönetme").</summary>
 public class UserService : IUserService
 {
     private readonly IUserRepository _users;
@@ -47,7 +47,7 @@ public class UserService : IUserService
             RegistryNumber = string.IsNullOrWhiteSpace(query.RegistryNumber) ? null : InputNormalizer.RegistryNumber(query.RegistryNumber)
         };
 
-        // Bölüm başkanı (örn. danışman seçmek için) yalnızca kendi bölümündeki personeli listeleyebilir.
+        // Birim sorumlusu (örn. sorumlu personel seçmek için) yalnızca kendi bölümündeki personeli listeleyebilir.
         if (_current.Role == UserRole.DepartmentHead)
             criteria.DepartmentId = _current.DepartmentId
                 ?? throw new ForbiddenException("Hesabınıza bir bölüm atanmamış.");
@@ -67,7 +67,7 @@ public class UserService : IUserService
 
         var errors = new ValidationErrors();
         if (!Enum.IsDefined(request.Role) || request.Role == UserRole.Student)
-            errors.Add(nameof(request.Role), "Rol fakülte sekreterliği, birim yetkilisi veya sorumlu personel olmalıdır. Öğrenci hesapları öğrenci ekranından açılır.");
+            errors.Add(nameof(request.Role), "Rol fakülte sekreteri, birim sorumlusu veya sorumlu personel olmalıdır. Öğrenci hesapları öğrenci ekranından açılır.");
         if (registry.Length < 3)
             errors.Add(nameof(request.RegistryNumber), "Sicil numarası en az 3 karakter olmalıdır.");
         if (fullName.Length < 2)
@@ -96,7 +96,7 @@ public class UserService : IUserService
         if (await _users.RegistryNumberExistsAsync(registry, ct: ct))
             throw new ConflictException("Bu sicil numarasıyla kayıtlı bir personel zaten var.");
 
-        // Bir bölümde aynı anda tek aktif bölüm başkanı olur (başkan değişirken eskisi önce pasifleştirilir).
+        // Bir bölümde aynı anda tek aktif birim sorumlusu olur (başkan değişirken eskisi önce pasifleştirilir).
         if (request.Role == UserRole.DepartmentHead)
             await EnsureNoActiveHeadAsync(department!.Id, ct);
 
@@ -167,7 +167,7 @@ public class UserService : IUserService
 
         var errors = new ValidationErrors();
         if (!Enum.IsDefined(request.Role) || request.Role == UserRole.Student)
-            errors.Add(nameof(request.Role), "Rol fakülte sekreterliği, birim yetkilisi veya sorumlu personel olmalıdır.");
+            errors.Add(nameof(request.Role), "Rol fakülte sekreteri, birim sorumlusu veya sorumlu personel olmalıdır.");
         if (fullName.Length < 2)
             errors.Add(nameof(request.FullName), "Ad soyad en az 2 karakter olmalıdır.");
         if (registry.Length < 3)
@@ -232,6 +232,6 @@ public class UserService : IUserService
         }, ct);
 
         if (heads.Count > 0)
-            throw new ConflictException("Bu bölümde zaten aktif bir birim yetkilisi var. Önce mevcut birim yetkilisini pasifleştirin.");
+            throw new ConflictException("Bu bölümde zaten aktif bir birim sorumlusu var. Önce mevcut birim sorumlusunu pasifleştirin.");
     }
 }

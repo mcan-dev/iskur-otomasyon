@@ -9,7 +9,7 @@ const headers = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
 /**
  * İzin: öğrencinin önüne o ayın çalışma takvimi açılır, yalnızca onaylı plandaki çalışma günleri seçilebilir.
- * Tür ve gerekçe yoktur, açıklama isteğe bağlıdır. İzin onay beklemez; sekreterlik bilgilendirilir.
+ * Tür ve gerekçe yoktur, açıklama isteğe bağlıdır. İzin onay beklemez; sekreter bilgilendirilir.
  * Ayın bütün çalışma günleri için izin alınamaz (ayda en az bir gün çalışılmalıdır).
  */
 export default function LeavesPage() {
@@ -60,7 +60,7 @@ export default function LeavesPage() {
         description: description.trim() || null,
       });
       setDescription('');
-      setMessage({ kind: 'info', text: `${created.length} gün için izniniz kaydedildi. Fakülte sekreterliği bilgilendirildi.` });
+      setMessage({ kind: 'info', text: `${created.length} gün için izniniz kaydedildi. Fakülte sekreteri bilgilendirildi.` });
       calendar.reload();
       leaves.reload();
     } catch (err) {

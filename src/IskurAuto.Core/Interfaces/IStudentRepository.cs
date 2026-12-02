@@ -6,7 +6,7 @@ namespace IskurAuto.Core.Interfaces;
 public interface IStudentRepository : IRepository<StudentProfile>
 {
     /// <summary>
-    /// Öğrenciyi tüm ilişkileriyle (kullanıcı, bölüm, katılım dönemleri, birim ve danışman geçmişi)
+    /// Öğrenciyi tüm ilişkileriyle (kullanıcı, bölüm, katılım dönemleri, birim ve sorumlu personel geçmişi)
     /// getirir. Güncelleme için kullanılabilsin diye izlenen (tracked) halde döner.
     /// </summary>
     Task<StudentProfile?> GetDetailAsync(int studentId, CancellationToken ct = default);

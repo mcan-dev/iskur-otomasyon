@@ -2,7 +2,7 @@ namespace IskurAuto.Core.Entities;
 
 /// <summary>
 /// Öğrenciye ait kişisel ve akademik bilgiler (belge madde 3).
-/// Programa katılım geçmişi, birim ve danışman atamaları ayrı tablolardadır; böylece
+/// Programa katılım geçmişi, birim ve sorumlu personel atamaları ayrı tablolardadır; böylece
 /// "geçmiş kayıtlar kaybolmadan incelenebilir" ilkesi sağlanır (belge madde 9).
 /// </summary>
 public class StudentProfile : BaseEntity
@@ -25,7 +25,7 @@ public class StudentProfile : BaseEntity
 
     /// <summary>
     /// Öğrenciye özel yıllık izin hakkı (gün). Boşsa genel izin hakkı geçerlidir.
-    /// Fakülte sekreterliği tarafından değiştirilir.
+    /// Fakülte sekreteri tarafından değiştirilir.
     /// </summary>
     public int? LeaveDayAllowance { get; set; }
 

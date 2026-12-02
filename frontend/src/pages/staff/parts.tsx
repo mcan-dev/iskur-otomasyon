@@ -103,7 +103,7 @@ function PlanCalendarPanel({ studentId, year, month }: { studentId: number; year
   );
 }
 
-/** İzin listesi. İzinler onay beklemez; sekreterlik gerekirse iptal eder. */
+/** İzin listesi. İzinler onay beklemez; sekreter gerekirse iptal eder. */
 export function LeaveTable({ leaves, canCancel, onChanged, showStudent = true }: { leaves: Leave[]; canCancel: boolean; onChanged: () => void; showStudent?: boolean }) {
   const [cancelling, setCancelling] = useState<Leave | null>(null);
   const [note, setNote] = useState('');

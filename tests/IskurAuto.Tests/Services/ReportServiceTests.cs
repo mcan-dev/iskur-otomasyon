@@ -236,7 +236,7 @@ public class ReportServiceTests
         await Assert.ThrowsAsync<ForbiddenException>(() => scope.Reports.GetAsync(ReportKind.TerminationReview, new ReportQuery { Year = 2026 }));
     }
 
-    // ─── Danışman ve öğrenci listeleri ───────────────────────────────────────
+    // ─── Sorumlu personel ve öğrenci listeleri ───────────────────────────────────────
 
     [Fact]
     public async Task AdvisorReport_CountsStudentsAndTasksPerAdvisor()

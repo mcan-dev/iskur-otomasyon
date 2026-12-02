@@ -38,18 +38,13 @@ public class AuthService : IAuthService
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken ct = default)
     {
-        if (!Enum.IsDefined(request.Role))
-            throw new DomainValidationException(nameof(request.Role), "Giriş türü seçilmelidir.");
+        if (!Enum.IsDefined(request.Kind))
+            throw new DomainValidationException(nameof(request.Kind), "Giriş türü seçilmelidir.");
 
-        // Öğrenci öğrenci e-postasıyla, personel sicil numarasıyla girer.
-        var isStudentLogin = request.Role == UserRole.Student;
-        var username = isStudentLogin
-            ? InputNormalizer.Email(request.Username)
-            : InputNormalizer.RegistryNumber(request.Username);
-
-        var user = isStudentLogin
-            ? await _users.GetByEmailAsync(username, ct)
-            : await _users.GetByRegistryNumberAsync(username, ct);
+        // Öğrenci öğrenci e-postasıyla, personel kurumsal e-postasıyla girer.
+        var isStudentLogin = request.Kind == LoginKind.Student;
+        var username = InputNormalizer.Email(request.Username);
+        var user = await _users.GetByEmailAsync(username, ct);
 
         // Kullanıcı yoksa bile sahte özet üzerinde doğrulama yapılır: yanıt süresi aynı kalır,
         // saldırgan "bu hesap kayıtlı mı?" bilgisini süreden çıkaramaz.
@@ -61,7 +56,7 @@ public class AuthService : IAuthService
             await _audit.RecordAsync(AuditActions.LoginFailed, nameof(User), user.Id,
                 "Pasif hesapla giriş denemesi.", actorUserId: user.Id, actorEmail: user.Email, ct: ct);
             await _uow.SaveChangesAsync(ct);
-            throw new ForbiddenException("Hesabınız aktif değil. Lütfen fakülte sekreterliği ile iletişime geçin.");
+            throw new ForbiddenException("Hesabınız aktif değil. Lütfen fakülte sekreteri ile iletişime geçin.");
         }
 
         if (user is null || !passwordOk || !user.IsActive)
@@ -73,16 +68,18 @@ public class AuthService : IAuthService
             // Hangi koşulun başarısız olduğu söylenmez: hep aynı mesaj.
             throw new AuthenticationFailedException(isStudentLogin
                 ? "Öğrenci e-postası veya OBİS şifresi hatalı."
-                : "Sicil numarası veya şifre hatalı.");
+                : "Kurumsal e-posta veya şifre hatalı.");
         }
 
-        // Parola doğru ama hesap bu giriş sayfasının rolünde değil: jeton verilmez.
-        if (user.Role != request.Role)
+        // Parola doğru ama hesap seçilen giriş türünde değil (öğrenci personel sekmesinden ya da tersi): jeton verilmez.
+        if ((user.Role == UserRole.Student) != isStudentLogin)
         {
             await _audit.RecordAsync(AuditActions.LoginFailed, nameof(User), user.Id,
-                "Hesap, giriş sayfasının rolüyle eşleşmiyor.", actorUserId: user.Id, actorEmail: user.Email, ct: ct);
+                "Hesap, seçilen giriş türüyle eşleşmiyor.", actorUserId: user.Id, actorEmail: user.Email, ct: ct);
             await _uow.SaveChangesAsync(ct);
-            throw new ForbiddenException("Bu hesap bu giriş türü için yetkili değil. Lütfen kendi rolünüzün giriş sayfasını kullanın.");
+            throw new ForbiddenException(isStudentLogin
+                ? "Bu bir personel hesabı. Lütfen \"Personel\" sekmesinden giriş yapın."
+                : "Bu bir öğrenci hesabı. Lütfen \"Öğrenci\" sekmesinden giriş yapın.");
         }
 
         user.LastLoginAt = _clock.UtcNow;

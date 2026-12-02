@@ -102,7 +102,7 @@ public class StudentService : IStudentService
             Text = query.Text
         };
 
-        // Rol kapsamı kullanıcının gönderdiği filtrenin ÜZERİNE yazılır: bölüm başkanı başka bölümün
+        // Rol kapsamı kullanıcının gönderdiği filtrenin ÜZERİNE yazılır: birim sorumlusu başka bölümün
         // Id'sini yollasa bile kendi bölümüyle sınırlanır. Yetki sınırı asla istemciye bırakılmaz.
         switch (_current.Role)
         {
@@ -163,7 +163,7 @@ public class StudentService : IStudentService
         open.EndDate = endDate;
         open.EndReason = request.Reason.Trim();
 
-        // Programdan ayrılan öğrencinin açık birim/danışman atamaları da kapanır; geçmiş olarak kalır.
+        // Programdan ayrılan öğrencinin açık birim/sorumlu personel atamaları da kapanır; geçmiş olarak kalır.
         if (student.CurrentUnitAssignment is { } unit)
             unit.EndDate = Latest(endDate, unit.StartDate);
         if (student.CurrentAdvisorAssignment is { } advisor)
@@ -237,7 +237,7 @@ public class StudentService : IStudentService
         _current.RequireRole(UserRole.FacultyAdmin, UserRole.DepartmentHead);
         var student = await LoadAsync(studentId, ct);
 
-        // Birim yetkilisi yalnızca kendi bölümünün öğrencisine sorumlu personel atayabilir.
+        // Birim sorumlusu yalnızca kendi bölümünün öğrencisine sorumlu personel atayabilir.
         if (_current.Role == UserRole.DepartmentHead && _current.DepartmentId != student.DepartmentId)
             throw new NotFoundException("Öğrenci bulunamadı.");
 
@@ -259,7 +259,7 @@ public class StudentService : IStudentService
         if (request.WorkUnitId is null && !wantsAdvisor)
             throw new DomainValidationException("Atama", "Bir çalışma birimi veya sorumlu personel seçin.");
         if (request.WorkUnitId is not null && _current.Role != UserRole.FacultyAdmin)
-            throw new ForbiddenException("Çalışma birimi atamasını yalnızca fakülte sekreterliği yapar.");
+            throw new ForbiddenException("Çalışma birimi atamasını yalnızca fakülte sekreteri yapar.");
 
         var studentIds = (request.StudentIds ?? new List<int>()).Distinct().ToList();
         if (studentIds.Count == 0)
@@ -307,7 +307,7 @@ public class StudentService : IStudentService
         return result;
     }
 
-    // ─── Öğrenci hesabı açma ve düzenleme (sekreterlik) ───────────────────────
+    // ─── Öğrenci hesabı açma ve düzenleme (sekreter) ───────────────────────
 
     public async Task<StudentDetailDto> CreateAsync(CreateStudentRequest request, CancellationToken ct = default)
     {
@@ -433,7 +433,7 @@ public class StudentService : IStudentService
 
         // Yeni değerler denetim kaydına yazılmaz (kişisel veri).
         await _audit.RecordAsync(AuditActions.StudentUpdated, nameof(StudentProfile), student.Id,
-            "Öğrenci bilgileri sekreterlik tarafından güncellendi.", ct: ct);
+            "Öğrenci bilgileri sekreter tarafından güncellendi.", ct: ct);
         await _uow.SaveChangesAsync(ct);
 
         return student.ToDetail(revealPersonalData: true);

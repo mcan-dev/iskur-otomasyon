@@ -13,7 +13,7 @@ using IskurAuto.Service.Mapping;
 namespace IskurAuto.Service.Implementations;
 
 /// <summary>
-/// Fakültedeki monitörlerde gösterilen mesai karekodu. Sekreterliğin belirlediği sabah (giriş) ve akşam (çıkış)
+/// Fakültedeki monitörlerde gösterilen mesai karekodu. Sekreterin belirlediği sabah (giriş) ve akşam (çıkış)
 /// saat aralıklarında, hafta içi ve tatil olmayan günlerde fakülte geneli bir devam oturumu kendiliğinden açılır;
 /// karekod 30 saniyede bir yenilenir. Öğrenci yalnızca onaylı planındaki çalışma gününde okutabilir.
 /// </summary>

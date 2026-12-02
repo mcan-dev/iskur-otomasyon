@@ -1,15 +1,15 @@
 namespace IskurAuto.Core.Entities;
 
 /// <summary>
-/// Öğrenciye danışman öğretim elemanı atama kaydı. Bölüm Başkanı (veya Fakülte yönetimi) yapar.
-/// Danışman değiştiğinde eski kayıt kapatılır, silinmez: "danışmanı değiştiğinde geçmiş
-/// danışmanlık kayıtları kaybolmamalıdır" (belge madde 9).
+/// Öğrenciye sorumlu personel öğretim elemanı atama kaydı. Birim Sorumlusu (veya Fakülte yönetimi) yapar.
+/// Sorumlu personel değiştiğinde eski kayıt kapatılır, silinmez: "sorumlu personeli değiştiğinde geçmiş
+/// sorumluluk kayıtları kaybolmamalıdır" (belge madde 9).
 /// </summary>
 public class AdvisorAssignment : BaseEntity
 {
     public int StudentProfileId { get; set; }
 
-    /// <summary>Danışman rolündeki kullanıcının Id'si.</summary>
+    /// <summary>Sorumlu personel rolündeki kullanıcının Id'si.</summary>
     public int AdvisorUserId { get; set; }
 
     public DateOnly StartDate { get; set; }

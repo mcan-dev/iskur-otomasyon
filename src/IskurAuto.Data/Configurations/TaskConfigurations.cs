@@ -45,7 +45,7 @@ public class AbsenceNoticeConfiguration : IEntityTypeConfiguration<AbsenceNotice
         b.Property(x => x.Message).IsRequired().HasMaxLength(1000);
         b.Ignore(x => x.IsRead);
 
-        // Aynı danışman aynı öğrenci ve gün için tek bildirim gönderebilir.
+        // Aynı sorumlu personel aynı öğrenci ve gün için tek bildirim gönderebilir.
         b.HasIndex(x => new { x.AdvisorUserId, x.StudentProfileId, x.Date }).IsUnique();
 
         b.HasOne(x => x.StudentProfile).WithMany()

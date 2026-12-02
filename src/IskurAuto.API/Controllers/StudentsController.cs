@@ -9,7 +9,7 @@ namespace IskurAuto.API.Controllers;
 
 /// <summary>
 /// Öğrenci kayıtları. Hangi rolün hangi öğrenciyi görebildiği servis katmanında zorlanır:
-/// Fakülte yönetimi hepsini, Bölüm Başkanı kendi bölümünü, Danışman kendi öğrencilerini,
+/// Fakülte yönetimi hepsini, Birim Sorumlusu kendi bölümünü, Sorumlu personel kendi öğrencilerini,
 /// Öğrenci yalnızca kendisini görür.
 /// </summary>
 [ApiController]
@@ -75,7 +75,7 @@ public class StudentsController : ControllerBase
     public async Task<ActionResult<StudentDetailDto>> Create([FromBody] CreateStudentRequest request, CancellationToken ct)
         => StatusCode(StatusCodes.Status201Created, await _students.CreateAsync(request, ct));
 
-    /// <summary>Sekreterlik öğrencinin bilgilerini düzenler (ad, e-posta, TC, numara, bölüm, IBAN, OBİS şifresi).</summary>
+    /// <summary>Sekreter öğrencinin bilgilerini düzenler (ad, e-posta, TC, numara, bölüm, IBAN, OBİS şifresi).</summary>
     [HttpPut("{id:int}")]
     [Authorize(Roles = AppRoles.FacultyAdmin)]
     [ProducesResponseType(typeof(StudentDetailDto), StatusCodes.Status200OK)]
@@ -84,7 +84,7 @@ public class StudentsController : ControllerBase
 
     /// <summary>
     /// Seçilen öğrencileri tek işlemde çalışma birimine ve/veya sorumlu personele (Id ya da sicil no ile) atar.
-    /// Birim yetkilisi yalnızca kendi bölümündeki öğrencilere sorumlu personel atayabilir.
+    /// Birim sorumlusu yalnızca kendi bölümündeki öğrencilere sorumlu personel atayabilir.
     /// </summary>
     [HttpPost("bulk-assign")]
     [Authorize(Roles = AppRoles.FacultyAdmin + "," + AppRoles.DepartmentHead)]
@@ -120,7 +120,7 @@ public class StudentsController : ControllerBase
     public async Task<ActionResult<StudentDetailDto>> AssignUnit(int id, [FromBody] AssignUnitRequest request, CancellationToken ct)
         => Ok(await _students.AssignUnitAsync(id, request, ct));
 
-    /// <summary>Öğrenciye danışman atar; önceki danışman geçmişe taşınır. Bölüm başkanı yalnızca kendi bölümü için.</summary>
+    /// <summary>Öğrenciye sorumlu personel atar; önceki sorumlu personel geçmişe taşınır. Birim sorumlusu yalnızca kendi bölümü için.</summary>
     [HttpPut("{id:int}/advisor")]
     [Authorize(Roles = AppRoles.FacultyAdmin + "," + AppRoles.DepartmentHead)]
     [ProducesResponseType(typeof(StudentDetailDto), StatusCodes.Status200OK)]

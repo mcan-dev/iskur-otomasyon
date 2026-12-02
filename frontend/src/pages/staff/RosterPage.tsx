@@ -12,7 +12,7 @@ const statusLabels: Record<RosterStatus, string> = { Planned: 'Planlı', Attende
 const statusTone: Record<RosterStatus, 'blue' | 'green' | 'gray' | 'amber'> = { Planned: 'blue', Attended: 'green', OnLeave: 'gray', Missing: 'amber' };
 const dayNames = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
-/** Hangi gün kimin çalıştığı (sorumlu personel, birim yetkilisi, sekreterlik) ve geçmiş yıllarda çalışanlar. */
+/** Hangi gün kimin çalıştığı (sorumlu personel, birim sorumlusu, sekreter) ve geçmiş yıllarda çalışanlar. */
 export default function RosterPage() {
   const { user } = useAuth();
   const canSeeYears = user?.role === 'FacultyAdmin' || user?.role === 'DepartmentHead';

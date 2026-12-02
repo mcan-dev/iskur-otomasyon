@@ -204,7 +204,7 @@ function AssignAdvisor({ student, onClose, onDone }: DialogProps) {
   );
 }
 
-/** Sekreterlik öğrencinin bütün bilgilerini düzeltebilir (ad, e-posta, TC, numara, bölüm, IBAN, OBİS şifresi). */
+/** Sekreter öğrencinin bütün bilgilerini düzeltebilir (ad, e-posta, TC, numara, bölüm, IBAN, OBİS şifresi). */
 function EditStudent({ student, onClose, onDone }: DialogProps) {
   const departments = useLoad(() => api.get<Department[]>('/api/departments'), []);
   const [form, setForm] = useState({
@@ -347,7 +347,7 @@ function Leaves({ studentId, canCancel, canEditAllowance = false, allowance, onA
       )}
       {b?.warnings.map((w) => <Alert key={w.code} kind="warn">{w.message}</Alert>)}
       {canEditAllowance && b && <AllowanceCard studentId={studentId} allowance={allowance} policyLimit={allowance === null ? b.limit : null} onChanged={() => { onAllowanceChanged(); balance.reload(); }} />}
-      <Card title="İzinler" subtitle="Öğrenci izinleri onay beklemez; sekreterlik gerekirse iptal eder.">
+      <Card title="İzinler" subtitle="Öğrenci izinleri onay beklemez; sekreter gerekirse iptal eder.">
         {leaves.error && <Alert>{leaves.error}</Alert>}
         {leaves.data && <LeaveTable leaves={leaves.data} canCancel={canCancel} showStudent={false} onChanged={() => { leaves.reload(); balance.reload(); }} />}
       </Card>

@@ -8,7 +8,7 @@ import { useLoad } from '../../useLoad';
 import { Filters } from './parts';
 
 export default function ReportsPage() {
-  // Raporlar yalnızca fakülte sekreterliği / dekanlık hesabında açılır.
+  // Raporlar yalnızca fakülte sekreteri / dekanlık hesabında açılır.
   const kinds = reportKinds;
 
   const now = new Date();

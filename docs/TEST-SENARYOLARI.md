@@ -27,7 +27,7 @@ T.C. kimlik no ve IBAN algoritması, telefon ve ad normalleştirme, parola kural
 Her modülün servis testlerinde de geçersiz girdiye karşı senaryolar vardır (örneğin `Assign_WithPastDueDate_IsRejected`, `Record_NeedsARealReason_AndASensibleDate`).
 
 ### Yetkisiz erişim
-Rol kontrolü ve kapsam: bölüm başkanı yalnızca kendi bölümünü, danışman yalnızca kendi öğrencilerini, öğrenci yalnızca kendi kaydını görür; kapsam dışı kayıt 404 döner; filtreyle kapsam genişletilemez; TC/IBAN yalnızca fakülte yönetimi ve öğrenciye açıktır.
+Rol kontrolü ve kapsam: birim sorumlusu yalnızca kendi bölümünü, sorumlu personel yalnızca kendi öğrencilerini, öğrenci yalnızca kendi kaydını görür; kapsam dışı kayıt 404 döner; filtreyle kapsam genişletilemez; TC/IBAN yalnızca fakülte yönetimi ve öğrenciye açıktır.
 
 | Test sınıfı | Test sayısı | Dosya |
 |---|---|---|
@@ -68,7 +68,7 @@ Jetonun 30 saniyede değişmesi, tolerans penceresinin dışında geçersizleşm
 | `AttendanceComparerTests` | 5 | `Unit/AttendanceComparerTests.cs` |
 
 ### Raporların doğruluğu
-Aylık/yıllık saat hesabı, plan dışı gün ve onaysız planın saate eklenmemesi, filtreler, raporların yalnızca fakülte sekreterliğine açık olması, sınıra yaklaşan ve ilişik kesme değerlendirmesi gerektiren listeler, aylık dökümün içeriği ve erişimi, CSV ve Excel dosyalarının biçimi, dışa aktarmanın denetlenmesi, ilişik kesme kararının öğrenciyi pasifleştirmesi ve geçmişi koruması.
+Aylık/yıllık saat hesabı, plan dışı gün ve onaysız planın saate eklenmemesi, filtreler, raporların yalnızca fakülte sekreterine açık olması, sınıra yaklaşan ve ilişik kesme değerlendirmesi gerektiren listeler, aylık dökümün içeriği ve erişimi, CSV ve Excel dosyalarının biçimi, dışa aktarmanın denetlenmesi, ilişik kesme kararının öğrenciyi pasifleştirmesi ve geçmişi koruması.
 
 | Test sınıfı | Test sayısı | Dosya |
 |---|---|---|
@@ -78,7 +78,7 @@ Aylık/yıllık saat hesabı, plan dışı gün ve onaysız planın saate eklenm
 | `TerminationServiceTests` | 6 | `Services/TerminationServiceTests.cs` |
 
 ### Görev ve değerlendirme
-Değerlendirme geçmişinin eklenerek korunması, yalnızca şu anki danışmanın değerlendirebilmesi, danışman değişince eski notların kalması, bölüm başkanı kapsamı, devamsızlık bildirimi.
+Değerlendirme geçmişinin eklenerek korunması, yalnızca şu anki sorumlu personelin değerlendirebilmesi, sorumlu personel değişince eski notların kalması, birim sorumlusu kapsamı, devamsızlık bildirimi.
 
 | Test sınıfı | Test sayısı | Dosya |
 |---|---|---|
@@ -86,7 +86,7 @@ Değerlendirme geçmişinin eklenerek korunması, yalnızca şu anki danışman�
 | `AbsenceNoticeServiceTests` | 6 | `Services/AbsenceNoticeServiceTests.cs` |
 
 ### Geçmişin korunması ve veritabanı bütünlüğü
-Danışman, birim ve katılım geçmişi, silmenin engellenmesi, benzersizlik ve filtreli benzersiz indeksler.
+Sorumlu personel, birim ve katılım geçmişi, silmenin engellenmesi, benzersizlik ve filtreli benzersiz indeksler.
 
 | Test sınıfı | Test sayısı | Dosya |
 |---|---|---|
@@ -110,18 +110,18 @@ Otomatik testler servis katmanını sınar. Arayüz bağlandıktan sonra aşağ�
 | 7 | Fakülte hesabıyla karekod oturumu aç, ekranı izle | Karekod yaklaşık her 30 saniyede değişir |
 | 8 | Öğrenciyle karekodu okut, sonra aynı karekodu 1 dakika sonra tekrar okut | İlk okutma kaydedilir; ikincisi reddedilir |
 | 9 | Planı olmayan öğrenciyle okutmayı dene | Reddedilir, nedeni yazılır |
-| 10 | Bölüm başkanıyla başka bölümün öğrencisinin adresini (id) doğrudan aç | Kayıt bulunamadı döner |
-| 11 | Danışmanla görev ata, not yaz, durumu "Tamamlanmadı"dan "Tamamlandı"ya çek | Geçmişte üç kayıt da görünür |
-| 12 | Danışmanla öğrencinin devamsızlığını bildir, bölüm başkanıyla oku | Bildirim görünür, okundu işaretlenir |
+| 10 | Birim sorumlusuyla başka bölümün öğrencisinin adresini (id) doğrudan aç | Kayıt bulunamadı döner |
+| 11 | Sorumlu personelle görev ata, not yaz, durumu "Tamamlanmadı"dan "Tamamlandı"ya çek | Geçmişte üç kayıt da görünür |
+| 12 | Sorumlu personelle öğrencinin devamsızlığını bildir, birim sorumlusuyla oku | Bildirim görünür, okundu işaretlenir |
 | 13 | Fakülte hesabıyla aylık raporu Excel ve CSV olarak al | Ekrandaki ve dosyadaki satırlar aynıdır; Excel/CSV Türkçe karakterleri doğru açar |
-| 14 | Aylık dökümü bölüm başkanıyla açmayı dene | Yetki yok |
+| 14 | Aylık dökümü birim sorumlusuyla açmayı dene | Yetki yok |
 | 15 | İlişik kesme listesindeki bir öğrenci için karar kaydet | Öğrenci pasif olur, geçmişi durur, karar listede görünür |
 | 16 | Yedekle, veritabanını sil, yedekten geri yükle | Tüm kayıtlar geri gelir ([Kurulum](KURULUM.md#yedekleme-ve-geri-yükleme)) |
-| 17 | Danışman girişinde "Başvuru Yap" ile başvur, sonra aynı bilgilerle girmeyi dene | "Hesabınız aktif değil: başvurunuz onay bekliyor" yazar; yanlış parolada genel "E-posta veya parola hatalı" yazar |
+| 17 | Sorumlu personel girişinde "Başvuru Yap" ile başvur, sonra aynı bilgilerle girmeyi dene | "Hesabınız aktif değil: başvurunuz onay bekliyor" yazar; yanlış parolada genel "E-posta veya parola hatalı" yazar |
 | 18 | Fakülte hesabıyla Hesap Başvuruları ekranını aç, başvuruyu onayla; ana sayfada uyarının kaybolduğuna bak | Hesap aktif olur, kişi giriş yapabilir; reddedilen hesap pasif kalır |
-| 19 | Fakülte sekreterliği giriş sayfasına bak | "Kayıt Ol" düğmesi yoktur; `/kayit/fakulte` adresi giriş türü seçimine döner |
+| 19 | Fakülte sekreteri giriş sayfasına bak | "Kayıt Ol" düğmesi yoktur; `/kayit/fakulte` adresi giriş türü seçimine döner |
 | 20 | Öğrenciyle sınav dönemi dışındaki bir ayda, bir haftayı boş bırakarak plan gönder | Takvim üstünde boş haftanın tarihleri uyarı olarak görünür; gönderme reddedilir |
-| 21 | Bölüm başkanı ve danışmanla bir öğrencinin bekleyen izin talebini onayla ya da reddet; başka bölümün başkanıyla aynı talebi aç | Kendi kapsamındakiler sonuçlanır; başka bölümün talebi "bulunamadı" döner |
+| 21 | Birim sorumlusu ve sorumlu personelle bir öğrencinin bekleyen izin talebini onayla ya da reddet; başka bölümün başkanıyla aynı talebi aç | Kendi kapsamındakiler sonuçlanır; başka bölümün talebi "bulunamadı" döner |
 | 22 | Gmail SMTP ayarını yap, kayıtlı öğrencinin e-postasıyla "Parolamı unuttum" de | Gelen kutusuna bağlantı düşer; konsolda "E-posta gönderildi" yazar ([Kurulum](KURULUM.md#e-posta-gmail-ile-parola-sıfırlama)) |
 
 ## Bilinen test boşlukları

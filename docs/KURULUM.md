@@ -42,9 +42,9 @@ Ayarlar `src/IskurAuto.API/appsettings.json` içindedir. Gizli değerler dosyaya
 | `WorkPlan:MaxDaysPerMonth` | 14 | Bir ayda seçilebilecek en fazla çalışma günü. |
 | `WorkPlan:EditDeadlineDay` | 5 | Plan düzeltmesi için ayın son günü. |
 | `WorkPlan:DailyHours` | 7,5 | Günlük çalışma süresi (saat). İŞKUR programında haftada 3 gün ve en fazla 22,5 saat çalışılır. Çalışılan her gün tam gündür, yarım gün yoktur. |
-| `Bootstrap:AdminRegistryNumber` / `AdminEmail` / `AdminPassword` | boş | Sistemde hiç Fakülte Sekreterliği hesabı yoksa ilk sekreterlik hesabı bununla oluşturulur; giriş sicil numarasıyla yapılır. |
+| `Bootstrap:AdminRegistryNumber` / `AdminEmail` / `AdminPassword` | boş | Sistemde hiç Fakülte Sekreteri hesabı yoksa ilk sekreter hesabı bununla oluşturulur; giriş sicil numarasıyla yapılır. |
 
-Genel izin hakkı ve uyarı eşiği dosyada değil veritabanındadır; Fakülte Sekreterliği hesabıyla
+Genel izin hakkı ve uyarı eşiği dosyada değil veritabanındadır; Fakülte Sekreteri hesabıyla
 `PUT /api/settings/leave` üzerinden değiştirilir. Değişiklik denetim kaydına yazılır.
 
 ## Demo verisini sıfırlama

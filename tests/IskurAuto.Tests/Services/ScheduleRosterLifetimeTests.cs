@@ -128,7 +128,7 @@ public class WorkRosterTests
             Assert.Equal("OnLeave", onLeave.Status);
         }
 
-        // Birim yetkilisi (BM) ve sorumlu personel yalnızca kendi öğrencilerini görür.
+        // Birim sorumlusu (BM) ve sorumlu personel yalnızca kendi öğrencilerini görür.
         foreach (var (role, user) in new[] { (UserRole.DepartmentHead, seed.HeadId), (UserRole.Advisor, seed.AdvisorId) })
         {
             db.Current.As(role, user, seed.BmId);
