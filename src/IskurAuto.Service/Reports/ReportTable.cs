@@ -21,8 +21,11 @@ public enum ReportKind
     /// <summary>İlişik kesme değerlendirmesi gerektiren durumlar. Karar vermez, yalnızca inceleme listesi çıkarır.</summary>
     TerminationReview = 7,
 
-    /// <summary>Ay sonu öğrenci bazında döküm (T.C. kimlik no ve IBAN içerir).</summary>
-    MonthlyStatement = 8
+    /// <summary>Ay sonu öğrenci bazında döküm / özet icmal (T.C. kimlik no ve IBAN içerir).</summary>
+    MonthlyStatement = 8,
+
+    /// <summary>Detaylı puantaj: her gün için 1 = çalıştı, İ = izinli, G = gelmedi; plansız gün boş.</summary>
+    DetailedTimesheet = 9
 }
 
 public enum ReportFormat

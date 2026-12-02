@@ -29,7 +29,8 @@ public static class TurkishText
         ReportKind.TerminationReview => "İlişik kesme inceleme listesi",
         ReportKind.Advisor => "Sorumlu personel özet raporu",
         ReportKind.StudentList => "Öğrenci listesi",
-        ReportKind.MonthlyStatement => "Ay sonu dökümü",
+        ReportKind.MonthlyStatement => "Ay sonu dökümü (icmal)",
+        ReportKind.DetailedTimesheet => "Detaylı puantaj",
         _ => kind.ToString()
     };
 
