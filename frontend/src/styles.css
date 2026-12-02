@@ -377,3 +377,4 @@ button.link { background: none; border: 0; padding: 0; color: var(--blue); curso
 .link-btn { background: none; border: 0; color: var(--blue); font: inherit; font-size: 12px; cursor: pointer; padding: 0; }
 @media (max-width: 800px) { .bell-drop { position: fixed; left: 12px; right: 12px; top: 60px; width: auto; } }
 @media (max-width: 480px) { .brand-text { display: none; } .header-actions { gap: 2px; } }
+.center-cell { text-align: center; }
