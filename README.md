@@ -43,17 +43,31 @@ Frontend adresi `Cors:AllowedOrigins` içine eklenir. Çalışma planı kurallar
 
 ## Demo hesaplar
 
-Yalnızca Development'ta oluşur, şifre `Demo1234!`. Sistemde kayıt olma yoktur: öğrenci öğrenci e-postası ve OBİS şifresiyle, personel sicil numarasıyla giriş yapar (bilgiler bilgi işlemden alınır; demo hesaplar sahtedir).
+Yalnızca Development'ta oluşur, şifre `Demo1234!`. Sistemde kayıt olma yoktur. Giriş sayfasında iki sekme vardır:
+**Öğrenci** (öğrenci e-postası + OBİS şifresi) ve **Personel** (kurumsal e-posta + şifre). Fakülte sekreteri, birim
+sorumlusu ve sorumlu personel aynı Personel sekmesinden girer; rol hesaptan gelir.
 
-| Rol (arayüzdeki adı) | Giriş |
+Personel, Teknoloji Fakültesi web sitesinde yayımlanan ad, unvan ve kurumsal e-postalarla eklenmiştir
+(selcuk.edu.tr/birim/teknoloji). Sicil numaraları ve roller örnektir; şifreler gerçek değildir. Development'ta
+`@selcuk.edu.tr` adreslerine e-posta gönderilmez (bkz. `Smtp:DevelopmentBlockedDomains`).
+
+| Rol | Giriş (Personel sekmesi) |
 |---|---|
-| Fakülte Sekreteri | sicil **100001** |
-| Birim sorumlusu (eski adıyla birim sorumlusu) | sicil **200001** (Bilgisayar); 200002 EEM, 200003 Makine, 200004 Mekatronik, 200005 Metalurji |
-| Sorumlu personel (eski adıyla sorumlu personel) | sicil **300001** (Bilgisayar; öğrencileri Mehmet, Burak); 300002 BM, 300003 Makine, 300004 EEM, 300005 Mekatronik, 300006 Metalurji |
-| Pasif personel ("Hesabınız aktif değil" der) | sicil 300007, 300008 |
-| Öğrenci | **230000001@ogr.selcuk.edu.tr** (Mehmet, en dolu hesap), 240000002@ (Elif), 250000003@ (Burak), 260000004@ (Selin, izin sınırını aşmış), 230000005@ (Kerem), 250000006@ (Ahmet), 240000007@ (Fatma), 300000011@ (Zeynep), 310000022@ (Emre), 320000033@ (Berkay), 330000044@ (Merve), 340000055@ (Oğuz) — hepsi `@ogr.selcuk.edu.tr` |
+| Fakülte Sekreteri | **hasanunal@selcuk.edu.tr** (Hasan Ünal) |
+| Birim Sorumlusu | **basciftci@selcuk.edu.tr** (Bilgisayar); isaritas@ (EEM), sneseli@ (Makine), aliyasar@ (Mekatronik), macarer@ (Metalurji) |
+| Sorumlu Personel | **salan@selcuk.edu.tr** (Bilgisayar; öğrencileri Mehmet, Burak, Zeynep); zuleyhayilmaz@, mkuntoglu@, ozcancataltas@, huseyindogan@, esalur@ ve diğerleri |
+| Pasif personel ("Hesabınız aktif değil" der) | utaskiran@selcuk.edu.tr, ecanli@selcuk.edu.tr |
+| Öğrenci (Öğrenci sekmesi) | **230000001@ogr.selcuk.edu.tr** (Mehmet, en dolu hesap; 2025 döneminde de kaydı var), 240000002@ (Elif), 250000003@ (Burak, plan için düzenleme istenmiş), 260000004@ (Selin, izin hakkı dolmuş), 230000005@ (Kerem, ilişiği kesilmiş), 250000006@ (Ahmet), 240000007@ (Fatma), 300000011@ (Zeynep), 310000022@ (Emre), 320000033@ (Berkay), 330000044@ (Merve), 340000055@ (Oğuz, taslak plan) — hepsi `@ogr.selcuk.edu.tr` |
 
-Yeni öğrenci: Fakülte Sekreteri > **Öğrenciler > Öğrenci ekle** (öğrenci e-postası ve OBİS şifresi bilgi işlemden). Yeni personel: **Tanımlar ve Hesaplar > Personel hesapları > Yeni personel** (sicil no zorunlu). İlk sekreter hesabı kurulumda `Bootstrap` ayarlarıyla açılır.
+**Program dönemleri:** 2026 etkin dönemdir, 2025 arşivdedir. Personel üst çubuktaki dönem seçicisinden 2025'i seçerek
+geçmiş kayıtları aynen görür; arşivde değişiklik yapılamaz. Yeni yıl **Tanımlar ve Hesaplar > Program dönemleri**
+sekmesinden başlatılır: personel, bölüm, birim, tatil ve ayarlar aynen kalır; öğrenciler ve tüm işlemler yeni dönemde
+sıfırdan başlar.
+
+Yeni öğrenci: Fakülte Sekreteri > **Öğrenciler > Öğrenci ekle** (öğrenci e-postası ve OBİS şifresi bilgi işlemden;
+önceki yıllarda katılmış öğrencinin hesabı korunur, bu dönem için yeni kayıt açılır). Yeni personel: **Tanımlar ve
+Hesaplar > Personel hesapları > Yeni personel**. İlk sekreter hesabı kurulumda `Bootstrap` ayarlarıyla açılır; ilk
+program dönemi de Tanımlar sayfasından başlatılır.
 
 ## Testler
 

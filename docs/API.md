@@ -5,11 +5,24 @@ Bu dosya controller'lardan çıkarılmıştır. Ayrıntılı istek/yanıt şemal
 Tüm istekler (giriş ve şifre sıfırlama hariç) `Authorization: Bearer <token>` başlığı ister. Hatalar tek biçimde döner: `400` doğrulama (`errors` alanıyla), `401` oturum yok, `403` yetki yok, `404` kayıt yok ya da kapsam dışı, `409` çakışma.
 Roller: **Fakülte** = Dekanlık/Fakülte Sekreteri, **Birim Sorumlusu** = arayüzde *Birim sorumlusu*, **Sorumlu personel** = arayüzde *Sorumlu personel*, **Öğrenci**. Rol adları arayüzde değişti; yetkiler ve API'deki rol değerleri (`DepartmentHead`, `Advisor`) aynıdır. Sistemde kayıt olma yoktur.
 
+## Program dönemi ve bildirimler
+
+Personel geçmiş bir dönemi görüntülemek için her isteğe `X-Donem: <dönem id>` başlığını ekler. Başlık yoksa etkin
+dönem kullanılır; öğrenci her zaman etkin dönemdedir. Arşiv dönemde yapılan her değişiklik 403 döner.
+
+| Yöntem | Adres | Yetki | Açıklama |
+|---|---|---|---|
+| GET | `/api/terms` | Personel | Program dönemleri; etkin olan `isActive: true`. |
+| POST | `/api/terms` | Fakülte | `{ year, name?, startDate, endDate }`: yeni dönemi başlatır, önceki dönem arşive geçer. |
+| PUT | `/api/terms/active` | Fakülte | Etkin dönemin adı ve tarihleri. |
+| GET | `/api/notifications` | Giriş yapmış herkes | Bildirim kutusu (`unreadOnly` isteğe bağlı) ve okunmamış sayısı. |
+| POST | `/api/notifications/{id}/read` · `/api/notifications/read-all` | Giriş yapmış herkes | Okundu işaretler. |
+
 ## Kimlik doğrulama
 
 | Yöntem | Adres | Kim | Açıklama |
 |---|---|---|---|
-| POST | `/api/auth/login` | Herkese açık | `{ username, password, role }`. Öğrenci (`role: Student`): öğrenci e-postası + OBİS şifresi. Personel: sicil numarası + şifre. Hesap rolü `role` ile eşleşmelidir; eşleşmezse 403 döner ve jeton verilmez. |
+| POST | `/api/auth/login` | Herkese açık | `{ username, password, kind }`. `kind: Student`: öğrenci e-postası + OBİS şifresi. `kind: Staff`: kurumsal e-posta + şifre; fakülte sekreteri, birim sorumlusu ve sorumlu personel aynı türle girer, rol hesaptan gelir. Öğrenci hesabı Personel türüyle (ya da tersi) girmeye çalışırsa 403. Etkin dönemde kaydı olmayan öğrenci 403 alır. |
 | GET | `/api/auth/me` | Giriş yapmış herkes | Giriş yapmış kullanıcının kendi hesap bilgileri (personelde `registryNumber`). |
 | POST | `/api/auth/forgot-password` | Herkese açık | Personel için sıfırlama bağlantısını e-postayla gönderir; alan e-posta ya da sicil numarası olabilir. Öğrenciye e-posta gitmez (OBİS şifresi OBİS'ten yenilenir). Yanıt her durumda 204'tür. |
 | POST | `/api/auth/reset-password` | Herkese açık | E-postadaki bağlantıdaki jetonla yeni şifre belirler. Bağlantı tek kullanımlık ve 30 dakika geçerlidir. |
@@ -28,7 +41,8 @@ Roller: **Fakülte** = Dekanlık/Fakülte Sekreteri, **Birim Sorumlusu** = aray�
 | POST | `/api/students/bulk-assign` | Fakülte, Birim Sorumlusu | `{ studentIds, workUnitId?, advisorUserId? / advisorRegistryNumber? }`: seçilen öğrencileri tek işlemde birime ve/veya sorumlu personele atar. Birim atamasını yalnızca fakülte yapar. Atanamayanlar nedenleriyle döner. |
 | POST | `/api/students/{id}/end-participation` | Fakülte | Öğrencinin program katılımını sonlandırır (kayıt silinmez, pasif olur). |
 | POST | `/api/students/{id}/start-participation` | Fakülte | Pasif öğrenciyi yeni bir katılım dönemiyle programa yeniden dahil eder. |
-| PUT | `/api/students/{id}/leave-allowance` | Fakülte | Öğrenciye özel yıllık izin hakkını (gün) belirler; boş gönderilirse genel hak geçerli olur. |
+| PUT | `/api/students/{id}/leave-allowance` | Fakülte | `{ days, reason }`: öğrenciye özel izin hakkı (gün); `days` boşsa genel hak geçerli olur. `reason` zorunlu; önceki/yeni değer ve gerekçe saklanır, öğrenciye bildirim gider. |
+| GET | `/api/students/{id}/leave-allowance/history` | Personel | İzin hakkı değişiklik geçmişi. |
 | PUT | `/api/students/{id}/unit` | Fakülte | Öğrenciyi bir çalışma birimine atar; önceki atama geçmişe taşınır. |
 | PUT | `/api/students/{id}/advisor` | Fakülte, Birim Sorumlusu | Sorumlu personel atar: `advisorRegistryNumber` (sicil no) ya da `advisorUserId`. Önceki atama geçmişe taşınır. Birim sorumlusu yalnızca kendi bölümü için. |
 
@@ -70,12 +84,12 @@ Roller: **Fakülte** = Dekanlık/Fakülte Sekreteri, **Birim Sorumlusu** = aray�
 | GET | `/api/work-plans/me/calendar` | Öğrenci | Öğrencinin kendi takvimi: her gün için renk, etiket ve seçim durumu. |
 | GET | `/api/work-plans/me` | Öğrenci | Öğrencinin belirli bir aya ait planı. |
 | GET | `/api/work-plans/me/history` | Öğrenci | Öğrencinin geçmiş dahil tüm planları. |
-| PUT | `/api/work-plans/me` | Öğrenci | Planı kaydeder; aynı ay için tekrar çağrılırsa planı günceller. |
+| PUT | `/api/work-plans/me` | Öğrenci | `{ year, month, days, studentNote?, submit }`. `submit: false` taslak kaydeder (izin ve devam üretmez), `true` gönderir. Gönderilen plan değiştirilemez; sekreter düzenleme isterse yeniden gönderilir (durum `Resubmitted`). |
 | GET | `/api/work-plans` | Fakülte, Birim Sorumlusu, Sorumlu personel | Personel için ay bazında plan listesi. Sonuç rolün kapsamıyla sınırlanır. |
 | GET | `/api/work-plans/{id}` | Giriş yapmış herkes |  |
 | GET | `/api/work-plans/students/{studentId}/calendar` | Fakülte, Birim Sorumlusu, Sorumlu personel | Belirli bir öğrencinin takvimi (personel). |
-| PUT | `/api/work-plans/students/{studentId}` | Fakülte | Fakülte yönetimi öğrenci adına plan girer veya düzeltir. |
-| POST | `/api/work-plans/{id}/review` | Fakülte | Planı onaylar veya gerekçeyle reddeder. |
+| PUT | `/api/work-plans/students/{studentId}` | Fakülte | Sekreterin notlu plan düzeltmesi (`correctionNote` gönderilmiş planda zorunlu) ya da öğrenci adına plan girişi. Plandan çıkarılan günlerdeki izinler iptal edilir ve hak iade edilir; devam kaydı olan gün çıkarılamaz (409). |
+| POST | `/api/work-plans/{id}/revision-request` | Fakülte | `{ note }`: öğrenciden düzenleme ister. Plan onayı yoktur; yeniden gönderilene kadar mevcut plan geçerlidir. |
 | GET | `/api/work-plans/me/lifetime` | Öğrenci | Üniversite hayatı boyunca çalışılabilecek 140 iş gününden çalışılan, planlarda bekleyen ve kalan gün. Plan kaydı bu sınırı aşarsa 400 döner. |
 | GET | `/api/work-plans/students/{studentId}/lifetime` | Fakülte, Birim Sorumlusu, Sorumlu personel | Aynı bilgi, öğrencinin sorumluları için. |
 
@@ -108,7 +122,7 @@ Tam gün dersli gün çalışma günü olarak seçilemez. Takvim renkleri: yarı
 | GET | `/api/leaves/me/balance` | Öğrenci | Yıllık izin hakkı, kullanılan (izin + devamsızlık) ve kalan. |
 | GET | `/api/leaves/me` | Öğrenci | Öğrencinin izinleri. |
 | GET | `/api/leaves/me/calendar` | Öğrenci | `year`, `month`: ayın günleri; gönderilmiş plandaki ve geçmemiş çalışma günleri `canSelect: true`. |
-| POST | `/api/leaves/me` | Öğrenci | `{ days: [tarih...], description? }`. Aynı ayın çalışma günleri olmalı; geçmiş gün, plan dışı gün, ayın tüm çalışma günleri ve kalan hakkı aşan seçim reddedilir. |
+| POST | `/api/leaves/me` | Öğrenci | `{ days: [tarih...], reason }` (`reason`: Personal, Health, Family, Official, Exam, Other; serbest açıklama yoktur). Programın son ayında hakkın tamamı kullanılamaz (`lastMonthMinRemainingDays`). Aynı ayın çalışma günleri olmalı; geçmiş gün, plan dışı gün, ayın tüm çalışma günleri ve kalan hakkı aşan seçim reddedilir. |
 | POST | `/api/leaves/me/{id}/cancel` | Öğrenci | Gelecekteki kendi iznini iptal eder. |
 | GET | `/api/leaves` | Fakülte, Birim Sorumlusu, Sorumlu personel | `year`, `month`, `status`, `studentId`, `departmentId`. Öğrencinin sorumluları görür (kapsam rolden gelir). |
 | GET | `/api/leaves/{id}` | Giriş yapmış herkes | Kapsam dışıysa 404. |
@@ -182,6 +196,10 @@ Tam gün dersli gün çalışma günü olarak seçilemez. Takvim renkleri: yarı
 |---|---|---|---|
 | GET | `/api/reports/{kind}` | Fakülte |  |
 | GET | `/api/reports/{kind}/export` | Fakülte |  |
+
+`kind`: MonthlyWork, YearlyWork, LeaveAndAbsence, Advisor, StudentList, NearLeaveLimit, TerminationReview,
+MonthlyStatement (ay sonu dökümü / icmal: planlanan, gerçekleşen, izinli, gelmedi, saat; T.C. ve IBAN içerir),
+DetailedTimesheet (detaylı puantaj: her gün 1 = çalıştı, İ = izinli, G = gelmedi; plansız gün boş).
 
 ## İlişik kesme kararları
 

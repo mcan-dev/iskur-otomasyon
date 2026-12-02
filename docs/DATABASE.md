@@ -4,6 +4,14 @@
 
 Veritabanındaki tablo ve sütun adları Türkçedir (ör. `Kullanicilar.AdSoyad`, `Ogrenciler.SicilNo`, `Izinler.Tarih`). Kodda sınıf adları İngilizce kalır; eşleme `src/IskurAuto.Data/Context/TurkishNaming.cs` dosyasındadır. Aşağıdaki diyagram sınıf adlarını gösterir.
 
+Öğrenciler ve öğrenciye bağlı tüm kayıtlar bir **program dönemine** (`ProgramDonemleri`) aittir; personel, bölüm, birim,
+tatil ve ayarlar dönemden bağımsızdır. Veritabanı bağlamı, seçili dönemin dışındaki öğrenci verisini sorgu süzgeciyle
+gizler ve arşiv dönemde yazmayı engeller. Aynı kişi sonraki yıl yeniden kaydedilirse `Kullanicilar` kaydı korunur,
+`Ogrenciler` tablosunda o dönem için yeni satır açılır (benzersizlik dönem içindedir).
+
+Diğer yeni tablolar: `PlanDegisiklikleri` (plan geçmişi: gönderim, düzenleme talebi, düzeltme ve o anki günler),
+`IzinHakkiDegisiklikleri` (öğrenciye özel izin hakkı: eski/yeni değer, gerekçe), `Bildirimler` (kişisel bildirim kutusu).
+
 
 ```mermaid
 erDiagram

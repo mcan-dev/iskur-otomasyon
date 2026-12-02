@@ -1,14 +1,16 @@
 # Kullanım kılavuzu
 
-Sistemde dört rol vardır: Öğrenci, Sorumlu personel (eski adıyla sorumlu personel), Birim sorumlusu (eski adıyla birim sorumlusu) ve Fakülte Sekreteri. Rol adları değişti; yetkiler aynı kaldı. Her kullanıcı yalnızca kendi rolünün işlemlerini yapabilir; kapsam dışı kayıtlar hiç görünmez.
+Sistemde dört rol vardır: Öğrenci, Sorumlu Personel, Birim Sorumlusu ve Fakülte Sekreteri (gereksinim raporundaki adlar). Her kullanıcı yalnızca kendi rolünün işlemlerini yapabilir; kapsam dışı kayıtlar hiç görünmez.
 Uç noktaların listesi için [API.md](API.md) dosyasına bakın.
 
 ## Ortak işlemler
 
-- Her rolün kendi giriş sayfası vardır (`/giris` sayfasından seçilir). Hesap yalnızca kendi rolünün giriş sayfasından girebilir.
+- Giriş sayfasında iki sekme vardır: **Öğrenci** ve **Personel**. Fakülte sekreteri, birim sorumlusu ve sorumlu personel aynı Personel sekmesinden kendi kurumsal e-postası ve şifresiyle girer; rolü hesabından belirlenir.
+- Üst çubuktaki **bildirim kutusu** (zil) izin kullanımı ve iadesi, plan düzenleme talebi ve düzeltmesi gibi olayları gösterir.
+- **Program dönemleri:** Her yıl yeni dönem başlatılır. Personel üst çubuktaki dönem seçicisinden geçmiş bir yılı seçerek o yılın kayıtlarını aynen görür; geçmiş dönemde değişiklik yapılamaz.
 - **Kayıt olma yoktur.** Bilgiler, fakültede İŞKUR kapsamında çalışan öğrenciler için bilgi işlemden alınır:
   - Öğrenci, **öğrenci e-postası ve OBİS şifresiyle** giriş yapar. Öğrenci hesabını Fakülte Sekreteri "Öğrenciler > Öğrenci ekle" ile açar. OBİS şifresi bu sistemde değiştirilmez; OBİS'te değişirse sekreter öğrencinin sayfasından yeni şifreyi girer.
-  - Personel **sicil numarası ve şifresiyle** giriş yapar. Personel hesabını Fakülte Sekreteri "Tanımlar ve Hesaplar > Personel hesapları" ile açar. Personel şifresini kendisi değiştirir; unutursa "Şifremi unuttum" ile (sicil no veya e-posta) sıfırlama bağlantısı alır.
+  - Personel **kurumsal e-postası ve şifresiyle** giriş yapar. Personel hesabını Fakülte Sekreteri "Tanımlar ve Hesaplar > Personel hesapları" ile açar. Personel şifresini kendisi değiştirir; unutursa "Şifremi unuttum" ile sıfırlama bağlantısı alır.
 - Hiçbir kayıt silinmez. Yanlış girilen kayıt gerekçeyle geri alınır veya iptal edilir; geçmiş korunur.
 - Önemli işlemler denetim kaydına yazılır. Kayıtlarda kişisel veri tutulmaz.
 
@@ -21,13 +23,15 @@ Uç noktaların listesi için [API.md](API.md) dosyasına bakın.
    - **Tam gün dersi olan gün çalışma günü olarak seçilemez.**
    - Renkler: yarım gün dersli günü seçerseniz **sarı**, boş (dersi olmayan) günü seçerseniz **yeşil** görünür. Aynı hafta içinde tamamen boş bir gün varken yarım gün dersli günü seçtiyseniz, seçmediğiniz boş gün **kırmızı** yanar. Hafta sonu, tatil ve tam gün dersli günler de kırmızıdır ve seçilemez.
    - Üniversite hayatı boyunca en fazla **140 iş günü** çalışılabilir. Çalışılan ve kalan gün plan ekranında ve profilde görünür; sınırı aşan plan kaydedilmez.
-   - Plan, ayın 5'ine kadar gönderilir; Fakülte Sekreteri onaylar veya gerekçeyle reddeder.
+   - Plan önce **taslak** olarak kaydedilebilir, ayın 5'ine kadar **gönderilir**. Planlar onaylanmaz: gönderilen plan geçerlidir. Taslak plan izin ve devam için geçerli değildir.
+   - Fakülte sekreteri notla **düzenleme isteyebilir**: öğrenci notu görür, planı düzenleyip **yeniden gönderir** (son tarih geçmiş olsa da). Yeniden gönderilene kadar mevcut plan geçerlidir. Sekreter planı notla **düzeltebilir** de; plandan çıkarılan günlerdeki izinler iptal edilir ve hak iade edilir. Plan geçmişi (her gönderim, talep ve düzeltme) saklanır.
 4. **İzin:**
    - İzin sayfasında o ayın çalışma takvimi açılır. Yalnızca **gönderilmiş plandaki çalışma günleri** seçilebilir; çalışma günü olmayan ve geçmiş günler seçilemez.
-   - İzin türü ve gerekçe yoktur; açıklama isteğe bağlıdır.
-   - İzin **onay beklemez**: "İzin Al" denince hemen geçerli olur, Fakülte Sekreteri bilgilendirilir.
+   - **İzin gerekçesi** listeden seçilir (kişisel mazeret, sağlık, ailevi, resmî işlem, sınav, diğer); serbest açıklama yazılmaz.
+   - İzin **onay beklemez**: "İzin Al" denince hemen geçerli olur; sorumlu personel (yoksa birim sorumlusu) bildirim alır.
+   - **Son ay kuralı:** Program bitiş tarihinin bulunduğu ayda izin hakkının tamamı kullanılamaz; ayarlanan asgari bakiye (varsayılan 1 gün) kalmalıdır.
    - Ayda en az bir gün çalışmak zorunludur; ayın bütün çalışma günleri için izin alınamaz.
-   - Tek bir izin hakkı vardır (varsayılan yılda 10 gün); izinler ve devamsızlıklar aynı haktan düşer. Gelecekteki bir izin öğrenci tarafından iptal edilebilir.
+   - Tek bir izin hakkı vardır (varsayılan yılda 10 gün); izinler ve devamsızlıklar aynı haktan düşer. Hak bitince kalan 0'dır, eksiye düşmez. Gelecekteki bir izin öğrenci tarafından iptal edilebilir.
 5. **Devam:** Fakültedeki monitörde sabah mesai başlangıcında ve akşam mesai bitişinde karekod gösterilir; telefonla okutulur. Karekod 30 saniyede bir değişir. **Yalnızca çalışma günü olan günlerde** okutulabilir; plan dışı günde, izinliyken veya saat dışında okutma reddedilir ve sebebi yazılır.
 6. **Karşılaştırma ve saatler:** Planlanan ve gerçekleşen günler, çalışma saati ve kalan izin hakkı görünür.
 7. **Görevler:** Sorumlu personelin verdiği görevler ve notlar izlenir.
@@ -51,13 +55,15 @@ Uç noktaların listesi için [API.md](API.md) dosyasına bakın.
 Fakültedeki tüm kayıtları görür ve düzenler (süper yetkili).
 
 - **Öğrenci hesapları:** "Öğrenciler > Öğrenci ekle" ile bilgi işlemden gelen öğrenci e-postası ve OBİS şifresiyle hesap açar. Öğrencinin sayfasında "Öğrenci bilgilerini düzenle" ile ad, e-posta, TC, numara, bölüm, kayıt yılı, IBAN ve OBİS şifresini değiştirir.
-- **Personel hesapları:** Sicil numarasıyla personel açar, düzenler, pasif yapar.
+- **Program dönemleri:** "Tanımlar ve Hesaplar > Program dönemleri" sekmesinden yeni yılı başlatır. Personel, bölüm, birim, tatil ve ayarlar aynen kalır; öğrenciler ve tüm işlemler yeni dönemde sıfırdan başlar. Önceki dönem silinmez, arşive geçer.
+- **Personel hesapları:** Personel açar (kurumsal e-posta ile giriş), düzenler, pasif yapar.
 - **Toplu atama:** Öğrenciler ekranında bölüm seçince o bölümün öğrencileri listelenir; birden çok öğrenci işaretlenip tek işlemde çalışma birimine ve/veya sorumlu personele (sicil no ile) atanır.
-- **Plan onayı:** Öğrenci planlarını onaylar veya reddeder; gerekirse öğrenci adına plan girer.
-- **İzin:** İzinleri onaylamaz; tüm izinleri ve ana sayfadaki "İzin bildirimleri"ni izler, gerektiğinde bir izni gerekçesiz ya da notla **iptal eder**. Genel izin hakkını ayarlardan, öğrenciye özel toplam izin gün sayısını öğrencinin İzin sekmesinden belirler.
+- **Çalışma planları:** Gönderilen planları izler; gerekirse öğrenciden notla düzenleme ister ya da planı takvim üzerinde notla düzeltir. Plan geçmişini görür.
+- **İzin:** İzinleri onaylamaz; tüm izinleri ve ana sayfadaki "İzin bildirimleri"ni izler, gerektiğinde bir izni gerekçesiz ya da notla **iptal eder**. Genel izin hakkını ve son ay kuralını ayarlardan, öğrenciye özel toplam izin gün sayısını öğrencinin İzin sekmesinden **gerekçeyle** belirler (önceki/yeni değer ve gerekçe geçmişte görünür).
 - **Mesai karekod ekranı:** Sabah ve akşam karekod saatlerini belirler. Monitörde bu ekran açık bırakılır; saat aralığı içinde karekod kendiliğinden görünür ve 30 saniyede bir değişir.
 - **Kim ne zaman çalışıyor:** Günlere ve yıllara göre çalışan öğrenciler.
-- **Devamsızlık, raporlar, ay sonu dökümü, ilişik kesme, denetim kayıtları:** Önceki gibi.
+- **Raporlar:** Aylık/yıllık çalışma, izin ve devamsızlık, **detaylı puantaj** (her gün 1 = çalıştı, İ = izinli, G = gelmedi) ve **ay sonu dökümü / icmal** (T.C. kimlik no ve IBAN içerir); Excel ve CSV olarak indirilir.
+- **Devamsızlık, ilişik kesme, denetim kayıtları:** Önceki gibi.
 
 ## Sık karşılaşılan durumlar
 

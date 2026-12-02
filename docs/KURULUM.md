@@ -42,7 +42,7 @@ Ayarlar `src/IskurAuto.API/appsettings.json` içindedir. Gizli değerler dosyaya
 | `WorkPlan:MaxDaysPerMonth` | 14 | Bir ayda seçilebilecek en fazla çalışma günü. |
 | `WorkPlan:EditDeadlineDay` | 5 | Plan düzeltmesi için ayın son günü. |
 | `WorkPlan:DailyHours` | 7,5 | Günlük çalışma süresi (saat). İŞKUR programında haftada 3 gün ve en fazla 22,5 saat çalışılır. Çalışılan her gün tam gündür, yarım gün yoktur. |
-| `Bootstrap:AdminRegistryNumber` / `AdminEmail` / `AdminPassword` | boş | Sistemde hiç Fakülte Sekreteri hesabı yoksa ilk sekreter hesabı bununla oluşturulur; giriş sicil numarasıyla yapılır. |
+| `Bootstrap:AdminRegistryNumber` / `AdminEmail` / `AdminPassword` | boş | Sistemde hiç Fakülte Sekreteri hesabı yoksa ilk sekreter hesabı bununla oluşturulur; giriş bu e-posta ile (Personel sekmesi) yapılır. İlk program dönemi Tanımlar > Program dönemleri sekmesinden başlatılır. |
 
 Genel izin hakkı ve uyarı eşiği dosyada değil veritabanındadır; Fakülte Sekreteri hesabıyla
 `PUT /api/settings/leave` üzerinden değiştirilir. Değişiklik denetim kaydına yazılır.
@@ -128,12 +128,14 @@ Gmail ile göndermek için:
    ```
 
 4. API'yi yeniden başlatın. Açılışta "E-posta: SMTP açık (smtp.gmail.com:587 ...)" satırını görmelisiniz.
-5. Denemek için kayıtlı ve **aktif** bir hesabın e-postasını (örn. kendi Gmail adresinizle kaydolmuş öğrenci) "Parolamı unuttum"
+5. Denemek için kayıtlı ve **aktif** bir personel hesabının e-postasını (örn. kendi Gmail adresinizle açtığınız personel) "Parolamı unuttum"
    ekranına yazın. Başarıda konsolda "E-posta gönderildi" yazar; hata olursa nedeni ("kimlik doğrulamayı kabul etmedi",
    bağlantı hatası vb.) aynı yerde görünür. Gelen kutusunda yoksa spam klasörüne bakın.
 
 Notlar: Port 465 (örtük SSL) desteklenmez, 587 kullanın. Sistem, kayıtlı olmayan ya da pasif hesaplar için sessizce çıkar
-(bilgi sızdırmamak için); bu yüzden demo hesapların uydurma adreslerine (`@teknoloji.edu.tr`) e-posta gitmez. Bağlantıdaki adres
+(bilgi sızdırmamak için). Demo personel fakültenin gerçek adresleriyle eklendiği için Development ortamında `@selcuk.edu.tr` ve
+`@ogr.selcuk.edu.tr` adreslerine e-posta **gönderilmez**, içerik konsola yazılır (`Smtp:DevelopmentBlockedDomains` ile değiştirilebilir).
+Denemeyi kendi adresinizle açtığınız bir personel hesabıyla yapın. Bağlantıdaki adres
 `PasswordReset:FrontendBaseUrl` değeridir; arayüzü başka adreste çalıştırıyorsanız onu da değiştirin.
 
 ## Yeni sürüme geçiş
