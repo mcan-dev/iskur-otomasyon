@@ -151,6 +151,7 @@ public sealed class TestScope : IDisposable
     public FakeEmailSender Email { get; } = new();
     public IStudentService Students { get; }
     public IProgramTermService Terms { get; }
+    public INotificationService Notifications { get; }
     public IUserService Users { get; }
     public IDepartmentService Departments { get; }
     public IWorkUnitService WorkUnits { get; }
@@ -180,11 +181,13 @@ public sealed class TestScope : IDisposable
         var audit = new AuditService(new AuditLogRepository(context), db.Clock, db.Current);
 
         Audit = audit;
+        var notifier = new NotificationService(new NotificationRepository(context), users, context, db.Clock, db.Current);
+        Notifications = notifier;
         Auth = new AuthService(users, context, db.Hasher, new FakeTokenService(), db.Clock, audit, db.Current, students);
         PasswordReset = new PasswordResetService(users, new PasswordResetTokenRepository(context), context, db.Hasher,
             Email, db.Clock, audit, new PasswordResetSettings { FrontendBaseUrl = "http://localhost:5173", TokenMinutes = 30 });
         Terms = new ProgramTermService(new ProgramTermRepository(context), context, db.Clock, audit, db.Current);
-        Students = new StudentService(students, users, units, departments, db.Hasher, context, db.Clock, audit, db.Current, new ProgramTermRepository(context));
+        Students = new StudentService(students, users, units, departments, db.Hasher, context, db.Clock, audit, db.Current, new ProgramTermRepository(context), notifier);
         Users = new UserService(users, departments, context, db.Hasher, audit, db.Current);
         Departments = new DepartmentService(departments, context, audit, db.Current);
         WorkUnits = new WorkUnitService(units, context, audit, db.Current);
@@ -193,7 +196,7 @@ public sealed class TestScope : IDisposable
         var examPeriods = new ExamPeriodRepository(context);
         var courseDays = new StudentCourseDayRepository(context);
         WorkPlans = new WorkPlanService(new WorkPlanRepository(context), students, holidays, examPeriods, courseDays,
-            new AttendanceRecordRepository(context), context, db.Clock, audit, db.Current, db.WorkPlanSettings);
+            new AttendanceRecordRepository(context), context, db.Clock, audit, db.Current, db.WorkPlanSettings, new LeaveRepository(context), notifier);
         CourseDays = new CourseDayService(students, courseDays, context, audit, db.Current);
         Calendar = new CalendarService(holidays, examPeriods, context, audit, db.Current);
 
@@ -202,7 +205,7 @@ public sealed class TestScope : IDisposable
         var policy = new LeavePolicyService(new SystemSettingRepository(context), context, audit, db.Current);
         LeaveSettings = policy;
         Leaves = new LeaveService(leaveRepository, absenceRepository, students, new WorkPlanRepository(context),
-            policy, context, db.Clock, audit, db.Current);
+            policy, context, db.Clock, audit, db.Current, notifier);
         Absences = new AbsenceService(absenceRepository, students, context, db.Clock, audit, db.Current);
         Attendance = new AttendanceService(new AttendanceSessionRepository(context), new AttendanceRecordRepository(context),
             students, new WorkPlanRepository(context), leaveRepository, absenceRepository, context, db.Clock, audit, db.Current, db.WorkPlanSettings);

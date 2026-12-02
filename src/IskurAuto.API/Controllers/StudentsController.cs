@@ -113,6 +113,12 @@ public class StudentsController : ControllerBase
     public async Task<ActionResult<StudentDetailDto>> SetLeaveAllowance(int id, [FromBody] SetLeaveAllowanceRequest request, CancellationToken ct)
         => Ok(await _students.SetLeaveAllowanceAsync(id, request, ct));
 
+    /// <summary>Öğrenciye özel izin hakkı değişikliklerinin geçmişi (önceki/yeni değer, gerekçe, işlemi yapan).</summary>
+    [HttpGet("{id:int}/leave-allowance/history")]
+    [Authorize(Roles = AppRoles.AllStaff)]
+    public async Task<ActionResult<IReadOnlyList<LeaveAllowanceChangeDto>>> LeaveAllowanceHistory(int id, CancellationToken ct)
+        => Ok(await _students.GetAllowanceHistoryAsync(id, ct));
+
     /// <summary>Öğrenciyi bir çalışma birimine atar; önceki atama geçmişe taşınır.</summary>
     [HttpPut("{id:int}/unit")]
     [Authorize(Roles = AppRoles.FacultyAdmin)]

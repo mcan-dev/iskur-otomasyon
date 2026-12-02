@@ -47,6 +47,9 @@ public class WorkPlanSearchCriteria
     public int? DepartmentId { get; set; }
     public int? AdvisorUserId { get; set; }
     public WorkPlanStatus? Status { get; set; }
+
+    /// <summary>Yalnızca gönderilmiş (geçerli) planlar: Gönderildi, Düzenleme İstendi, Yeniden Gönderildi.</summary>
+    public bool EffectiveOnly { get; set; }
 }
 
 public class LeaveSearchCriteria

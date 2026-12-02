@@ -103,9 +103,19 @@ public class StudentRepository : GenericRepository<StudentProfile>, IStudentRepo
         return query;
     }
 
+    public async Task AddAllowanceChangeAsync(LeaveAllowanceChange change, CancellationToken ct = default)
+        => await Context.LeaveAllowanceChanges.AddAsync(change, ct);
+
+    public async Task<IReadOnlyList<LeaveAllowanceChange>> GetAllowanceChangesAsync(int studentId, CancellationToken ct = default)
+        => await Context.LeaveAllowanceChanges.AsNoTracking().Include(c => c.ByUser)
+            .Where(c => c.StudentProfileId == studentId)
+            .OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id)
+            .ToListAsync(ct);
+
     private static IQueryable<StudentProfile> WithDetails(IQueryable<StudentProfile> source)
         => source
             .Include(s => s.User)
+            .Include(s => s.ProgramTerm)
             .Include(s => s.Department)
             .Include(s => s.Participations)
             .Include(s => s.UnitAssignments).ThenInclude(a => a.WorkUnit)

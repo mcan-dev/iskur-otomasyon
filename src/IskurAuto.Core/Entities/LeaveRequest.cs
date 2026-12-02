@@ -21,8 +21,8 @@ public class LeaveRequest : BaseEntity
     /// <summary>İzin hakkından düşülen gün sayısı (çalışma günü başına 1).</summary>
     public decimal DaysCounted { get; set; }
 
-    /// <summary>İsteğe bağlı açıklama.</summary>
-    public string? Description { get; set; }
+    /// <summary>İzin gerekçesi (listeden seçilir).</summary>
+    public LeaveReason Reason { get; set; } = LeaveReason.Personal;
 
     public DateOnly AppliedOn { get; set; }
 

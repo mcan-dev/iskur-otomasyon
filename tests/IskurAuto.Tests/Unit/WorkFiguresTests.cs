@@ -20,7 +20,7 @@ public class WorkFiguresTests
     [Fact]
     public void Hours_AreAttendedDaysTimesDailyHours()
     {
-        var plan = Plan(WorkPlanStatus.Approved, 6, 14, 20);
+        var plan = Plan(WorkPlanStatus.Submitted, 6, 14, 20);
 
         var figures = WorkFigures.Compute(plan, Dates(6, 14), Array.Empty<LeaveRequest>(), Dates(), Today, dailyHours: 7.5m);
 
@@ -30,13 +30,20 @@ public class WorkFiguresTests
         Assert.Equal(1m, figures.MissingDays);
     }
 
+    [Fact]
+    public void ADraftPlan_CountsForNothing()
+    {
+        var figures = WorkFigures.Compute(Plan(WorkPlanStatus.Draft, 6), Dates(6), Array.Empty<LeaveRequest>(), Dates(), Today, 8);
+        Assert.Equal(WorkFigures.Empty, figures);
+    }
+
     [Theory]
-    [InlineData(WorkPlanStatus.Pending)]
-    [InlineData(WorkPlanStatus.Rejected)]
-    public void APlanThatIsNotApproved_CountsForNothing(WorkPlanStatus status)
+    [InlineData(WorkPlanStatus.RevisionRequested)]
+    [InlineData(WorkPlanStatus.Resubmitted)]
+    public void APlanUnderRevision_OrResubmitted_StillCounts(WorkPlanStatus status)
     {
         var figures = WorkFigures.Compute(Plan(status, 6), Dates(6), Array.Empty<LeaveRequest>(), Dates(), Today, 8);
-        Assert.Equal(WorkFigures.Empty, figures);
+        Assert.Equal(1m, figures.AttendedDays);
     }
 
     [Fact]
@@ -46,7 +53,7 @@ public class WorkFiguresTests
     [Fact]
     public void AttendanceOnAnUnplannedDay_IsNotCountedAsWork()
     {
-        var plan = Plan(WorkPlanStatus.Approved, 6);
+        var plan = Plan(WorkPlanStatus.Submitted, 6);
 
         var figures = WorkFigures.Compute(plan, Dates(7), Array.Empty<LeaveRequest>(), Dates(), Today, 8);
 

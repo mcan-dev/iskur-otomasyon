@@ -128,6 +128,19 @@ public class SetLeaveAllowanceRequest
     /// <summary>Öğrenciye özel yıllık izin hakkı (gün). Boş bırakılırsa genel hak geçerli olur.</summary>
     [Range(0, 365)]
     public int? Days { get; set; }
+
+    /// <summary>Değişikliğin gerekçesi (zorunlu); önceki ve yeni değerle birlikte saklanır.</summary>
+    [StringLength(500)]
+    public string? Reason { get; set; }
+}
+
+public class LeaveAllowanceChangeDto
+{
+    public int? OldDays { get; set; }
+    public int? NewDays { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public string? ByName { get; set; }
+    public DateTime At { get; set; }
 }
 
 public class AssignUnitRequest

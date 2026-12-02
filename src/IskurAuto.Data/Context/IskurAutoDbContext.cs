@@ -47,6 +47,9 @@ public class IskurAutoDbContext : DbContext, IUnitOfWork
     public DbSet<TerminationDecision> TerminationDecisions => Set<TerminationDecision>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
     public DbSet<ProgramTerm> ProgramTerms => Set<ProgramTerm>();
+    public DbSet<WorkPlanRevision> WorkPlanRevisions => Set<WorkPlanRevision>();
+    public DbSet<LeaveAllowanceChange> LeaveAllowanceChanges => Set<LeaveAllowanceChange>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -81,7 +84,11 @@ public class IskurAutoDbContext : DbContext, IUnitOfWork
             !_termFilterOn || (_termId == null ? x.StudentProfile.ProgramTerm.IsActive : x.StudentProfile.ProgramTermId == _termId));
         b.Entity<WorkPlanDay>().HasQueryFilter(x =>
             !_termFilterOn || (_termId == null ? x.MonthlyWorkPlan.StudentProfile.ProgramTerm.IsActive : x.MonthlyWorkPlan.StudentProfile.ProgramTermId == _termId));
+        b.Entity<WorkPlanRevision>().HasQueryFilter(x =>
+            !_termFilterOn || (_termId == null ? x.MonthlyWorkPlan.StudentProfile.ProgramTerm.IsActive : x.MonthlyWorkPlan.StudentProfile.ProgramTermId == _termId));
         b.Entity<LeaveRequest>().HasQueryFilter(x =>
+            !_termFilterOn || (_termId == null ? x.StudentProfile.ProgramTerm.IsActive : x.StudentProfile.ProgramTermId == _termId));
+        b.Entity<LeaveAllowanceChange>().HasQueryFilter(x =>
             !_termFilterOn || (_termId == null ? x.StudentProfile.ProgramTerm.IsActive : x.StudentProfile.ProgramTermId == _termId));
         b.Entity<Absence>().HasQueryFilter(x =>
             !_termFilterOn || (_termId == null ? x.StudentProfile.ProgramTerm.IsActive : x.StudentProfile.ProgramTermId == _termId));
@@ -99,7 +106,7 @@ public class IskurAutoDbContext : DbContext, IUnitOfWork
 
     /// <summary>Arşiv (geçmiş) dönem görüntülenirken bile yazılabilen kayıtlar: denetim izi, şifre sıfırlama, kişisel bildirim okuma.</summary>
     private static bool AllowedInArchive(object entity)
-        => entity is AuditLog or PasswordResetToken || entity.GetType().Name == "Notification";
+        => entity is AuditLog or PasswordResetToken or Notification;
 
     /// <summary>Geçmiş dönem salt okunurdur: seçili dönem etkin değilse değişiklik kaydedilmez.</summary>
     private void EnsureTermIsWritable()

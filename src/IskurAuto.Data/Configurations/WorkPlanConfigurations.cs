@@ -53,6 +53,23 @@ public class MonthlyWorkPlanConfiguration : IEntityTypeConfiguration<MonthlyWork
     }
 }
 
+public class WorkPlanRevisionConfiguration : IEntityTypeConfiguration<WorkPlanRevision>
+{
+    public void Configure(EntityTypeBuilder<WorkPlanRevision> b)
+    {
+        b.ToTable("WorkPlanRevisions");
+        b.Property(x => x.Action).HasConversion<string>().HasMaxLength(30);
+        b.Property(x => x.Note).HasMaxLength(1000);
+        b.Property(x => x.Days).IsRequired().HasMaxLength(400);
+
+        b.HasOne(x => x.MonthlyWorkPlan).WithMany(p => p.Revisions)
+            .HasForeignKey(x => x.MonthlyWorkPlanId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.ByUser).WithMany()
+            .HasForeignKey(x => x.ByUserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => x.MonthlyWorkPlanId);
+    }
+}
+
 public class WorkPlanDayConfiguration : IEntityTypeConfiguration<WorkPlanDay>
 {
     public void Configure(EntityTypeBuilder<WorkPlanDay> b)

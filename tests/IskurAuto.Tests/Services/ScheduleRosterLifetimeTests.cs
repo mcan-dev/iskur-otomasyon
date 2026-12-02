@@ -104,7 +104,7 @@ public class WorkRosterTests
     private static void AddApprovedPlan(TestDb db, int studentId, int year, int month, params int[] days)
     {
         using var ctx = db.NewContext();
-        var plan = new MonthlyWorkPlan { StudentProfileId = studentId, Year = year, Month = month, Status = WorkPlanStatus.Approved, LastSavedAt = db.Clock.UtcNow };
+        var plan = new MonthlyWorkPlan { StudentProfileId = studentId, Year = year, Month = month, Status = WorkPlanStatus.Submitted, LastSavedAt = db.Clock.UtcNow };
         foreach (var d in days) plan.Days.Add(new WorkPlanDay { Date = new DateOnly(year, month, d) });
         ctx.WorkPlans.Add(plan);
         ctx.SaveChanges();

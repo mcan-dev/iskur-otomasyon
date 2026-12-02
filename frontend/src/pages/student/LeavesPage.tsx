@@ -8,7 +8,7 @@ import { useLoad } from '../../useLoad';
 const headers = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
 /**
- * İzin: öğrencinin önüne o ayın çalışma takvimi açılır, yalnızca onaylı plandaki çalışma günleri seçilebilir.
+ * İzin: öğrencinin önüne o ayın çalışma takvimi açılır, yalnızca gönderilmiş plandaki çalışma günleri seçilebilir.
  * Tür ve gerekçe yoktur, açıklama isteğe bağlıdır. İzin onay beklemez; sekreter bilgilendirilir.
  * Ayın bütün çalışma günleri için izin alınamaz (ayda en az bir gün çalışılmalıdır).
  */
@@ -102,7 +102,7 @@ export default function LeavesPage() {
           {calendar.error && <Alert>{calendar.error}</Alert>}
           {message && <Alert kind={message.kind}>{message.text}</Alert>}
           {cal && !cal.hasApprovedPlan && (
-            <Alert kind="info">Bu ay için onaylanmış bir çalışma planınız yok; izin yalnızca onaylı plandaki çalışma günleri için alınabilir.</Alert>
+            <Alert kind="info">Bu ay için gönderilmiş bir çalışma planınız yok; izin yalnızca gönderilmiş plandaki çalışma günleri için alınabilir.</Alert>
           )}
 
           <div className="cal" style={{ marginTop: 12 }}>

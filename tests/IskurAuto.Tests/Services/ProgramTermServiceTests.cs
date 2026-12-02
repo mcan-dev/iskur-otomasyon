@@ -75,7 +75,7 @@ public class ProgramTermServiceTests
         Assert.Equal(2, (await archive.Students.SearchAsync(new StudentSearchQuery())).TotalCount);
 
         var ex = await Assert.ThrowsAsync<ForbiddenException>(() =>
-            archive.Students.SetLeaveAllowanceAsync(seed.MehmetId, new SetLeaveAllowanceRequest { Days = 6 }));
+            archive.Students.SetLeaveAllowanceAsync(seed.MehmetId, new SetLeaveAllowanceRequest { Days = 6, Reason = "Fakülte kararı" }));
         Assert.Contains("Geçmiş dönem", ex.Message);
     }
 

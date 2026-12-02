@@ -10,7 +10,7 @@ using Xunit;
 namespace IskurAuto.Tests.Services;
 
 /// <summary>
-/// İzin: öğrenci onaylı plandaki çalışma günlerinden seçer; tür ve gerekçe yoktur; izin onay beklemeden geçerlidir.
+/// İzin: öğrenci gönderilmiş plandaki çalışma günlerinden seçer; tür ve gerekçe yoktur; izin onay beklemeden geçerlidir.
 /// Ayda en az bir gün çalışılmalıdır. Sekreter izni onaylamaz, gerekirse iptal eder ve hakkı ayarlar.
 /// Test saati: 21 Ekim 2026 Çarşamba.
 /// </summary>
@@ -20,7 +20,8 @@ public class LeaveServiceTests
 
     private static CreateLeaveRequest Leave(params int[] novemberDays) => new()
     {
-        Days = novemberDays.Select(Nov).ToList()
+        Days = novemberDays.Select(Nov).ToList(),
+        Reason = LeaveReason.Personal
     };
 
     /// <summary>Öğrenciye onaylı (veya verilen durumda) bir aylık plan ekler.</summary>
@@ -39,7 +40,7 @@ public class LeaveServiceTests
     {
         var db = new TestDb();
         var seed = TestData.Seed(db);
-        AddPlan(db, seed.MehmetId, 2026, 11, WorkPlanStatus.Approved, 3, 5, 10, 12, 17, 19);
+        AddPlan(db, seed.MehmetId, 2026, 11, WorkPlanStatus.Submitted, 3, 5, 10, 12, 17, 19);
         db.Current.As(UserRole.Student, seed.MehmetUserId);
         return (db, seed);
     }
@@ -51,7 +52,7 @@ public class LeaveServiceTests
     {
         using var db = new TestDb();
         var seed = TestData.Seed(db);
-        AddPlan(db, seed.MehmetId, 2026, 10, WorkPlanStatus.Approved, 20, 22, 27);
+        AddPlan(db, seed.MehmetId, 2026, 10, WorkPlanStatus.Submitted, 20, 22, 27);
         db.Current.As(UserRole.Student, seed.MehmetUserId);
 
         using var scope = db.NewScope();
@@ -71,7 +72,7 @@ public class LeaveServiceTests
     {
         using var db = new TestDb();
         var seed = TestData.Seed(db);
-        AddPlan(db, seed.MehmetId, 2026, 11, WorkPlanStatus.Pending, 3, 5);
+        AddPlan(db, seed.MehmetId, 2026, 11, WorkPlanStatus.Draft, 3, 5);
         db.Current.As(UserRole.Student, seed.MehmetUserId);
 
         using var scope = db.NewScope();
@@ -91,13 +92,13 @@ public class LeaveServiceTests
 
         using (var scope = db.NewScope())
         {
-            var created = await scope.Leaves.RequestAsync(new CreateLeaveRequest { Days = new() { Nov(10), Nov(3) }, Description = "  Aile ziyareti " });
+            var created = await scope.Leaves.RequestAsync(new CreateLeaveRequest { Days = new() { Nov(10), Nov(3) }, Reason = LeaveReason.Family });
 
             Assert.Equal(2, created.Count);
             Assert.All(created, l => Assert.Equal(LeaveStatus.Approved, l.Status));
             Assert.All(created, l => Assert.Equal(1m, l.DaysCounted));
             Assert.Equal(new[] { Nov(3), Nov(10) }, created.Select(l => l.StartDate));
-            Assert.All(created, l => Assert.Equal("Aile ziyareti", l.Description));
+            Assert.All(created, l => Assert.Equal(LeaveReason.Family, l.Reason));
             Assert.All(created, l => Assert.Equal(new DateOnly(2026, 10, 21), l.AppliedOn));
 
             var balance = await scope.Leaves.GetMyBalanceAsync(2026);
@@ -110,14 +111,37 @@ public class LeaveServiceTests
     }
 
     [Fact]
-    public async Task Request_DescriptionIsOptional()
+    public async Task Request_WithoutReason_IsRejected()
     {
         var (db, _) = StudentWithNovemberPlan();
         using var _ = db;
         using var scope = db.NewScope();
 
-        var created = await scope.Leaves.RequestAsync(Leave(5));
-        Assert.Null(Assert.Single(created).Description);
+        var ex = await Assert.ThrowsAsync<DomainValidationException>(() =>
+            scope.Leaves.RequestAsync(new CreateLeaveRequest { Days = new() { Nov(5) } }));
+        Assert.True(ex.Errors.ContainsKey("Reason"));
+    }
+
+    [Fact]
+    public async Task Request_InTheLastMonthOfTheTerm_CannotUseTheWholeQuota()
+    {
+        var (db, seed) = StudentWithNovemberPlan();
+        using var _ = db;
+        using (var ctx = db.NewContext())
+        {
+            // Program Kasım 2026'da bitiyor: Kasım son ay.
+            var term = await ctx.ProgramTerms.SingleAsync(t => t.Id == seed.TermId);
+            term.EndDate = new DateOnly(2026, 11, 30);
+            (await ctx.StudentProfiles.SingleAsync(s => s.Id == seed.MehmetId)).LeaveDayAllowance = 3;
+            await ctx.SaveChangesAsync();
+        }
+
+        using var scope = db.NewScope();
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => scope.Leaves.RequestAsync(Leave(3, 5, 10)));
+        Assert.Contains("son ayında", ex.Message);
+
+        var ok = await scope.Leaves.RequestAsync(Leave(3, 5));   // 1 gün bakiyede kalır
+        Assert.Equal(2, ok.Count);
     }
 
     [Fact]
@@ -136,12 +160,12 @@ public class LeaveServiceTests
     {
         using var db = new TestDb();
         var seed = TestData.Seed(db);
-        AddPlan(db, seed.MehmetId, 2026, 10, WorkPlanStatus.Approved, 20, 22, 27);
+        AddPlan(db, seed.MehmetId, 2026, 10, WorkPlanStatus.Submitted, 20, 22, 27);
         db.Current.As(UserRole.Student, seed.MehmetUserId);
 
         using var scope = db.NewScope();
         var ex = await Assert.ThrowsAsync<DomainValidationException>(() =>
-            scope.Leaves.RequestAsync(new CreateLeaveRequest { Days = new() { new DateOnly(2026, 10, 20) } }));
+            scope.Leaves.RequestAsync(new CreateLeaveRequest { Days = new() { new DateOnly(2026, 10, 20) }, Reason = LeaveReason.Personal }));
         Assert.Contains("geçmiş", string.Join(" ", ex.Errors["Days"]));
     }
 
@@ -150,7 +174,7 @@ public class LeaveServiceTests
     {
         using var db = new TestDb();
         var seed = TestData.Seed(db);
-        AddPlan(db, seed.MehmetId, 2026, 11, WorkPlanStatus.Pending, 3, 5, 10);
+        AddPlan(db, seed.MehmetId, 2026, 11, WorkPlanStatus.Draft, 3, 5, 10);
         db.Current.As(UserRole.Student, seed.MehmetUserId);
 
         using var scope = db.NewScope();
@@ -181,11 +205,11 @@ public class LeaveServiceTests
     {
         var (db, seed) = StudentWithNovemberPlan();
         using var _ = db;
-        AddPlan(db, seed.MehmetId, 2026, 12, WorkPlanStatus.Approved, 1, 3, 8);
+        AddPlan(db, seed.MehmetId, 2026, 12, WorkPlanStatus.Submitted, 1, 3, 8);
 
         using var scope = db.NewScope();
         await Assert.ThrowsAsync<DomainValidationException>(() =>
-            scope.Leaves.RequestAsync(new CreateLeaveRequest { Days = new() { Nov(3), new DateOnly(2026, 12, 1) } }));
+            scope.Leaves.RequestAsync(new CreateLeaveRequest { Days = new() { Nov(3), new DateOnly(2026, 12, 1) }, Reason = LeaveReason.Personal }));
     }
 
     [Fact]
@@ -211,7 +235,7 @@ public class LeaveServiceTests
 
         db.Current.As(UserRole.FacultyAdmin, seed.AdminId);
         using (var scope = db.NewScope())
-            await scope.Students.SetLeaveAllowanceAsync(seed.MehmetId, new SetLeaveAllowanceRequest { Days = 1 });
+            await scope.Students.SetLeaveAllowanceAsync(seed.MehmetId, new SetLeaveAllowanceRequest { Days = 1, Reason = "Fakülte kararı" });
 
         db.Current.As(UserRole.Student, seed.MehmetUserId);
         using var student = db.NewScope();
@@ -401,7 +425,7 @@ public class LeaveServiceTests
 
         db.Current.As(UserRole.FacultyAdmin, seed.AdminId);
         using (var scope = db.NewScope())
-            await scope.Students.SetLeaveAllowanceAsync(seed.MehmetId, new SetLeaveAllowanceRequest { Days = 3 });
+            await scope.Students.SetLeaveAllowanceAsync(seed.MehmetId, new SetLeaveAllowanceRequest { Days = 3, Reason = "Fakülte kararı" });
 
         db.Current.As(UserRole.Student, seed.MehmetUserId);
         using (var scope = db.NewScope())
@@ -424,14 +448,39 @@ public class LeaveServiceTests
         db.Current.As(UserRole.DepartmentHead, seed.HeadId, seed.BmId);
         using (var scope = db.NewScope())
             await Assert.ThrowsAsync<ForbiddenException>(() =>
-                scope.Students.SetLeaveAllowanceAsync(seed.MehmetId, new SetLeaveAllowanceRequest { Days = 15 }));
+                scope.Students.SetLeaveAllowanceAsync(seed.MehmetId, new SetLeaveAllowanceRequest { Days = 15, Reason = "Fakülte kararı" }));
 
         db.Current.As(UserRole.FacultyAdmin, seed.AdminId);
         using (var scope = db.NewScope())
         {
-            var detail = await scope.Students.SetLeaveAllowanceAsync(seed.MehmetId, new SetLeaveAllowanceRequest { Days = 15 });
+            var detail = await scope.Students.SetLeaveAllowanceAsync(seed.MehmetId, new SetLeaveAllowanceRequest { Days = 15, Reason = "Fakülte kararı" });
             Assert.Equal(15, detail.LeaveDayAllowance);
             Assert.Equal(15, (await scope.Leaves.GetStudentBalanceAsync(seed.MehmetId, 2026)).Limit);
         }
+    }
+
+    [Fact]
+    public async Task LeaveAllowanceChange_RequiresReason_AndIsKeptInHistory()
+    {
+        var (db, seed) = StudentWithNovemberPlan();
+        using var _ = db;
+        db.Current.As(UserRole.FacultyAdmin, seed.AdminId);
+
+        using (var scope = db.NewScope())
+        {
+            await Assert.ThrowsAsync<DomainValidationException>(() =>
+                scope.Students.SetLeaveAllowanceAsync(seed.MehmetId, new SetLeaveAllowanceRequest { Days = 6 }));
+            await scope.Students.SetLeaveAllowanceAsync(seed.MehmetId, new SetLeaveAllowanceRequest { Days = 6, Reason = "Geç başladı" });
+            await scope.Students.SetLeaveAllowanceAsync(seed.MehmetId, new SetLeaveAllowanceRequest { Days = null, Reason = "Genel hakka dönüldü" });
+        }
+
+        using var read = db.NewScope();
+        var history = await read.Students.GetAllowanceHistoryAsync(seed.MehmetId);
+        Assert.Equal(2, history.Count);
+        Assert.Equal(6, history[1].NewDays);
+        Assert.Null(history[1].OldDays);
+        Assert.Equal(6, history[0].OldDays);
+        Assert.Null(history[0].NewDays);
+        Assert.Equal("Ayşe Kaya", history[0].ByName);
     }
 }

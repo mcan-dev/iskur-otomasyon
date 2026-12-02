@@ -39,7 +39,6 @@ public class ReportServiceTests
                 Year = 2026, Month = 10,
                 Days = new[] { 1, 6, 14, 21, 28 }.Select(d => new WorkPlanDayInput { Date = new DateOnly(2026, 10, d) }).ToList()
             });
-            await scope.WorkPlans.ReviewAsync(plan.Id, new ReviewWorkPlanRequest { Approve = true });
         }
 
         SessionDto session;

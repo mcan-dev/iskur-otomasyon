@@ -29,12 +29,15 @@ public class StudentService : IStudentService
     private readonly IAuditService _audit;
     private readonly ICurrentUser _current;
     private readonly IProgramTermRepository _terms;
+    private readonly INotifier _notifier;
 
     public StudentService(
         IStudentRepository students, IUserRepository users, IWorkUnitRepository units,
         IDepartmentRepository departments, IPasswordHasher hasher,
-        IUnitOfWork uow, IClock clock, IAuditService audit, ICurrentUser current, IProgramTermRepository terms)
+        IUnitOfWork uow, IClock clock, IAuditService audit, ICurrentUser current, IProgramTermRepository terms,
+        INotifier notifier)
     {
+        _notifier = notifier;
         _terms = terms;
         _departments = departments;
         _hasher = hasher;
@@ -214,14 +217,42 @@ public class StudentService : IStudentService
     {
         _current.RequireRole(UserRole.FacultyAdmin);
         var student = await LoadAsync(studentId, ct);
+        var reason = request.Reason?.Trim();
+        if (string.IsNullOrEmpty(reason))
+            throw new DomainValidationException(nameof(request.Reason), "İzin hakkı değişikliğinin gerekçesini yazın.");
 
+        var old = student.LeaveDayAllowance;
         student.LeaveDayAllowance = request.Days;
+        await _students.AddAllowanceChangeAsync(new LeaveAllowanceChange
+        {
+            StudentProfileId = student.Id,
+            OldDays = old,
+            NewDays = request.Days,
+            Reason = reason,
+            ByUserId = _current.UserId
+        }, ct);
+        await _notifier.NotifyAsync(student.UserId, NotificationType.LeaveAllowanceChanged, "İzin hakkınız güncellendi",
+            (request.Days is int d ? $"Toplam izin hakkınız {d} gün olarak belirlendi." : "Genel izin hakkı uygulanıyor.") + $" Gerekçe: {reason}", "/izinlerim");
 
         await _audit.RecordAsync(AuditActions.LeaveAllowanceChanged, nameof(StudentProfile), student.Id,
-            request.Days is int days ? $"Öğrenciye özel izin hakkı {days} gün olarak belirlendi." : "Öğrenci genel izin hakkına döndürüldü.", ct: ct);
+            (request.Days is int days ? $"Öğrenciye özel izin hakkı {days} gün olarak belirlendi." : "Öğrenci genel izin hakkına döndürüldü.") + $" Gerekçe: {reason}", ct: ct);
         await _uow.SaveChangesAsync(ct);
 
         return student.ToDetail(revealPersonalData: true);
+    }
+
+    public async Task<IReadOnlyList<LeaveAllowanceChangeDto>> GetAllowanceHistoryAsync(int studentId, CancellationToken ct = default)
+    {
+        _current.RequireRole(UserRole.FacultyAdmin, UserRole.DepartmentHead, UserRole.Advisor);
+        var student = await LoadAsync(studentId, ct);
+        return (await _students.GetAllowanceChangesAsync(student.Id, ct)).Select(c => new LeaveAllowanceChangeDto
+        {
+            OldDays = c.OldDays,
+            NewDays = c.NewDays,
+            Reason = c.Reason,
+            ByName = c.ByUser?.FullName,
+            At = c.CreatedAt
+        }).ToList();
     }
 
     public async Task<StudentDetailDto> AssignUnitAsync(int studentId, AssignUnitRequest request, CancellationToken ct = default)

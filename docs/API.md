@@ -101,13 +101,13 @@ Tam gün dersli gün çalışma günü olarak seçilemez. Takvim renkleri: yarı
 
 ## İzin
 
-İzin onay beklemez: öğrenci onaylı planındaki çalışma günlerinden seçer, kayıt hemen geçerli olur ve sekreter bilgilendirilir. Her gün ayrı bir kayıttır. Tür ve gerekçe yoktur, açıklama isteğe bağlıdır. Ayın bütün çalışma günleri için izin alınamaz.
+İzin onay beklemez: öğrenci gönderilmiş planındaki çalışma günlerinden seçer, kayıt hemen geçerli olur ve sekreter bilgilendirilir. Her gün ayrı bir kayıttır. Tür ve gerekçe yoktur, açıklama isteğe bağlıdır. Ayın bütün çalışma günleri için izin alınamaz.
 
 | Yöntem | Adres | Kim | Açıklama |
 |---|---|---|---|
 | GET | `/api/leaves/me/balance` | Öğrenci | Yıllık izin hakkı, kullanılan (izin + devamsızlık) ve kalan. |
 | GET | `/api/leaves/me` | Öğrenci | Öğrencinin izinleri. |
-| GET | `/api/leaves/me/calendar` | Öğrenci | `year`, `month`: ayın günleri; onaylı plandaki ve geçmemiş çalışma günleri `canSelect: true`. |
+| GET | `/api/leaves/me/calendar` | Öğrenci | `year`, `month`: ayın günleri; gönderilmiş plandaki ve geçmemiş çalışma günleri `canSelect: true`. |
 | POST | `/api/leaves/me` | Öğrenci | `{ days: [tarih...], description? }`. Aynı ayın çalışma günleri olmalı; geçmiş gün, plan dışı gün, ayın tüm çalışma günleri ve kalan hakkı aşan seçim reddedilir. |
 | POST | `/api/leaves/me/{id}/cancel` | Öğrenci | Gelecekteki kendi iznini iptal eder. |
 | GET | `/api/leaves` | Fakülte, Birim Sorumlusu, Sorumlu personel | `year`, `month`, `status`, `studentId`, `departmentId`. Öğrencinin sorumluları görür (kapsam rolden gelir). |
@@ -155,7 +155,7 @@ Tam gün dersli gün çalışma günü olarak seçilemez. Takvim renkleri: yarı
 
 | Yöntem | Adres | Kim | Açıklama |
 |---|---|---|---|
-| GET | `/api/work-roster` | Fakülte, Birim Sorumlusu, Sorumlu personel | `year`, `month`, `departmentId`: her gün onaylı plana göre çalışan öğrenciler ve durumları (Planlı, Çalıştı, İzinli, Kayıt yok). |
+| GET | `/api/work-roster` | Fakülte, Birim Sorumlusu, Sorumlu personel | `year`, `month`, `departmentId`: her gün gönderilmiş plana göre çalışan öğrenciler ve durumları (Planlı, Çalıştı, İzinli, Kayıt yok). |
 | GET | `/api/work-roster/year` | Fakülte, Birim Sorumlusu | `year`: o yıl çalışan öğrenciler (geçmiş yıllar dahil), planlanan/çalışılan/izinli gün. |
 
 ## Görevler ve değerlendirme

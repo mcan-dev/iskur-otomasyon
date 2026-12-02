@@ -46,7 +46,7 @@ public class WorkRosterService : IWorkRosterService
             Month = query.Month,
             DepartmentId = departmentId,
             AdvisorUserId = advisorId,
-            Status = WorkPlanStatus.Approved
+            EffectiveOnly = true
         }, ct);
 
         var attended = (await _records.SearchAsync(new AttendanceSearchCriteria
@@ -112,7 +112,7 @@ public class WorkRosterService : IWorkRosterService
                 Month = month,
                 DepartmentId = departmentId,
                 AdvisorUserId = advisorId,
-                Status = WorkPlanStatus.Approved
+                EffectiveOnly = true
             }, ct);
             foreach (var plan in plans)
             {

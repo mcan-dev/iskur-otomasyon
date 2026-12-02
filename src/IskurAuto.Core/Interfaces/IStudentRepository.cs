@@ -23,4 +23,9 @@ public interface IStudentRepository : IRepository<StudentProfile>
 
     /// <summary>Sayfalamadan, rapor için tüm eşleşen öğrenciler (salt okunur).</summary>
     Task<IReadOnlyList<StudentProfile>> ListAsync(StudentSearchCriteria criteria, CancellationToken ct = default);
+
+    Task AddAllowanceChangeAsync(LeaveAllowanceChange change, CancellationToken ct = default);
+
+    /// <summary>Öğrenciye özel izin hakkı değişiklikleri, yeniden eskiye.</summary>
+    Task<IReadOnlyList<LeaveAllowanceChange>> GetAllowanceChangesAsync(int studentId, CancellationToken ct = default);
 }

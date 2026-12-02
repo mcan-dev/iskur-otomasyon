@@ -9,7 +9,7 @@ import { fmtTime } from '../../format';
 /**
  * Fakültedeki monitörlerde açık tutulan mesai karekodu ekranı. Sekreterin belirlediği sabah (giriş) ve
  * akşam (çıkış) saatlerinde karekod gösterilir ve 30 saniyede bir değişir; diğer saatlerde sıradaki saat yazar.
- * Öğrenci yalnızca çalışma gününde (onaylı planındaki günde) okutabilir.
+ * Öğrenci yalnızca çalışma gününde (gönderilmiş planındaki günde) okutabilir.
  */
 export default function DisplayPage() {
   const { user } = useAuth();

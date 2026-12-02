@@ -228,7 +228,7 @@ public class ReportService : IReportService
         var plans = (await _plans.SearchAsync(new WorkPlanSearchCriteria
         {
             Year = year, Month = month, StudentId = scope.StudentId, DepartmentId = scope.DepartmentId,
-            AdvisorUserId = scope.AdvisorUserId, Status = WorkPlanStatus.Approved
+            AdvisorUserId = scope.AdvisorUserId, EffectiveOnly = true
         }, ct)).ToDictionary(p => p.StudentProfileId);
 
         var attended = (await _records.SearchAsync(new AttendanceSearchCriteria

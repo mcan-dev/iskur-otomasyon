@@ -1,6 +1,6 @@
 namespace IskurAuto.Service.DTOs;
 
-/// <summary>Bir ayda hangi gün hangi öğrencilerin çalıştığı (onaylı plana göre) ve devam/izin durumu.</summary>
+/// <summary>Bir ayda hangi gün hangi öğrencilerin çalıştığı (gönderilmiş plana göre) ve devam/izin durumu.</summary>
 public class WorkRosterDto
 {
     public int Year { get; set; }

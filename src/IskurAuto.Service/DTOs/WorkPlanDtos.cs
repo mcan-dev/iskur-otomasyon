@@ -32,14 +32,29 @@ public class SaveWorkPlanRequest
 
     [Required]
     public List<WorkPlanDayInput> Days { get; set; } = new();
+
+    /// <summary>Öğrenci: true ise plan gönderilir, false ise taslak olarak kaydedilir.</summary>
+    public bool Submit { get; set; } = true;
+
+    /// <summary>Fakülte sekreterinin düzeltme notu (gönderilmiş planı düzeltirken zorunlu, öğrenciye görünür).</summary>
+    [StringLength(1000)]
+    public string? CorrectionNote { get; set; }
 }
 
-public class ReviewWorkPlanRequest
+/// <summary>Sekreterin öğrenciden plan düzenlemesi istemesi; not zorunludur.</summary>
+public class RequestRevisionRequest
 {
-    public bool Approve { get; set; }
-
     [StringLength(1000)]
     public string? Note { get; set; }
+}
+
+public class WorkPlanRevisionDto
+{
+    public WorkPlanAction Action { get; set; }
+    public string? Note { get; set; }
+    public List<DateOnly> Days { get; set; } = new();
+    public string? ByName { get; set; }
+    public DateTime At { get; set; }
 }
 
 public class WorkPlanDayDto
@@ -61,12 +76,16 @@ public class WorkPlanDto
     public WorkPlanStatus Status { get; set; }
     public string? StudentNote { get; set; }
     public DateTime LastSavedAt { get; set; }
+    public DateTime? SubmittedAt { get; set; }
     public string? ReviewedByName { get; set; }
     public DateTime? ReviewedAt { get; set; }
     public string? ReviewNote { get; set; }
     public int PlannedDays { get; set; }
     public decimal PlannedHours { get; set; }
     public List<WorkPlanDayDto> Days { get; set; } = new();
+
+    /// <summary>Plan geçmişi (yeniden eskiye).</summary>
+    public List<WorkPlanRevisionDto> Revisions { get; set; } = new();
 }
 
 public class WorkPlanSearchQuery
@@ -101,6 +120,9 @@ public class WorkPlanCalendarDto
     public int Year { get; set; }
     public int Month { get; set; }
     public WorkPlanStatus? PlanStatus { get; set; }
+
+    /// <summary>Sekreterin düzenleme talebi ya da düzeltme notu.</summary>
+    public string? ReviewNote { get; set; }
     public bool CanEdit { get; set; }
     public DateOnly EditDeadline { get; set; }
     /// <summary>Çalışılan her günün saat karşılığı (ayardan gelir).</summary>
@@ -120,7 +142,7 @@ public class WorkLifetimeDto
     /// <summary>Devam kaydı olan (çalışılmış) gün sayısı.</summary>
     public int WorkedDays { get; set; }
 
-    /// <summary>Gönderilmiş ya da onaylanmış planlarda bugünden sonraki çalışma günleri.</summary>
+    /// <summary>Gönderilmiş planlarda bugünden sonraki çalışma günleri.</summary>
     public int UpcomingPlannedDays { get; set; }
 
     /// <summary>Limit − çalışılan gün.</summary>

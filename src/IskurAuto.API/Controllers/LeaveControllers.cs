@@ -27,7 +27,7 @@ public class LeavesController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<LeaveDto>>> Mine([FromQuery] int? year, CancellationToken ct)
         => Ok(await _leaves.ListMineAsync(year, ct));
 
-    /// <summary>İzin seçimi için ayın takvimi: yalnızca onaylı plandaki, geçmemiş çalışma günleri seçilebilir.</summary>
+    /// <summary>İzin seçimi için ayın takvimi: yalnızca gönderilmiş plandaki, geçmemiş çalışma günleri seçilebilir.</summary>
     [HttpGet("me/calendar")]
     [Authorize(Roles = AppRoles.Student)]
     public async Task<ActionResult<LeaveCalendarDto>> MyCalendar([FromQuery] int year, [FromQuery] int month, CancellationToken ct)

@@ -23,7 +23,7 @@ Uç noktaların listesi için [API.md](API.md) dosyasına bakın.
    - Üniversite hayatı boyunca en fazla **140 iş günü** çalışılabilir. Çalışılan ve kalan gün plan ekranında ve profilde görünür; sınırı aşan plan kaydedilmez.
    - Plan, ayın 5'ine kadar gönderilir; Fakülte Sekreteri onaylar veya gerekçeyle reddeder.
 4. **İzin:**
-   - İzin sayfasında o ayın çalışma takvimi açılır. Yalnızca **onaylı plandaki çalışma günleri** seçilebilir; çalışma günü olmayan ve geçmiş günler seçilemez.
+   - İzin sayfasında o ayın çalışma takvimi açılır. Yalnızca **gönderilmiş plandaki çalışma günleri** seçilebilir; çalışma günü olmayan ve geçmiş günler seçilemez.
    - İzin türü ve gerekçe yoktur; açıklama isteğe bağlıdır.
    - İzin **onay beklemez**: "İzin Al" denince hemen geçerli olur, Fakülte Sekreteri bilgilendirilir.
    - Ayda en az bir gün çalışmak zorunludur; ayın bütün çalışma günleri için izin alınamaz.
@@ -66,6 +66,6 @@ Fakültedeki tüm kayıtları görür ve düzenler (süper yetkili).
 | Öğrenci giriş yapamıyor | Öğrenci e-postası ve OBİS şifresiyle girmeli. OBİS şifresi değiştiyse sekreter yeni şifreyi öğrencinin sayfasından girer. |
 | Personel giriş yapamıyor | Sicil numarasıyla girmeli; şifreyi unuttuysa "Şifremi unuttum". "Hesabınız aktif değil" yazıyorsa sekreter hesabı aktif yapar. |
 | Öğrenci bir günü seçemiyor | Tam gün dersli gün, hafta sonu veya tatil seçilemez. 140 iş günü sınırı dolmuş olabilir. |
-| İzin alınamıyor | O ay için onaylı plan olmalı; yalnızca çalışma günleri seçilir; ayın tüm çalışma günleri izinle kapatılamaz; izin hakkı yetmiyor olabilir. |
+| İzin alınamıyor | O ay için gönderilmiş plan olmalı; yalnızca çalışma günleri seçilir; ayın tüm çalışma günleri izinle kapatılamaz; izin hakkı yetmiyor olabilir. |
 | Karekod reddedildi | Bugün onaylı planda çalışma günü olmalı, öğrenci izinli olmamalı ve karekod saatleri içinde okutulmalı. |
 | IBAN kabul edilmiyor | Hesap sahibi adı öğrencinin adıyla aynı olmalı; dijital banka ve Papara gibi hesaplar kabul edilmez. |

@@ -17,7 +17,7 @@ public static class LeaveMappers
         StartDate = l.StartDate,
         EndDate = l.EndDate,
         DaysCounted = l.DaysCounted,
-        Description = l.Description,
+        Reason = l.Reason,
         AppliedOn = l.AppliedOn,
         CancelledByName = l.CancelledByUser?.FullName,
         CancelledAt = l.CancelledAt,

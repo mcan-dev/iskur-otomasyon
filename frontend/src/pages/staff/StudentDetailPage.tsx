@@ -377,7 +377,7 @@ function Attendance({ studentId }: { studentId: number }) {
     <Card title="Planlanan ve gerçekleşen devam">
       <div style={{ marginBottom: 12 }}><MonthPicker year={year} month={month} onChange={(y, m) => { setYear(y); setMonth(m); }} /></div>
       {cmp.error && <Alert>{cmp.error}</Alert>}
-      {c && !c.hasApprovedPlan && <Alert kind="info">Bu ay için onaylı plan yok.</Alert>}
+      {c && !c.hasApprovedPlan && <Alert kind="info">Bu ay için gönderilmiş plan yok.</Alert>}
       {c && c.hasApprovedPlan && (
         <>
           <div className="stats">

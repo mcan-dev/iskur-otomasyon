@@ -10,7 +10,7 @@ public class LeaveRequestConfiguration : IEntityTypeConfiguration<LeaveRequest>
     {
         b.ToTable("LeaveRequests");
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
-        b.Property(x => x.Description).HasMaxLength(1000);
+        b.Property(x => x.Reason).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.CancelNote).HasMaxLength(1000);
         b.Property(x => x.DaysCounted).HasPrecision(5, 2);
 
@@ -53,5 +53,19 @@ public class SystemSettingConfiguration : IEntityTypeConfiguration<SystemSetting
         b.Property(x => x.Key).IsRequired().HasMaxLength(100);
         b.Property(x => x.Value).IsRequired().HasMaxLength(500);
         b.HasIndex(x => x.Key).IsUnique();
+    }
+}
+
+public class LeaveAllowanceChangeConfiguration : IEntityTypeConfiguration<LeaveAllowanceChange>
+{
+    public void Configure(EntityTypeBuilder<LeaveAllowanceChange> b)
+    {
+        b.ToTable("LeaveAllowanceChanges");
+        b.Property(x => x.Reason).IsRequired().HasMaxLength(500);
+        b.HasOne(x => x.StudentProfile).WithMany()
+            .HasForeignKey(x => x.StudentProfileId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.ByUser).WithMany()
+            .HasForeignKey(x => x.ByUserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => x.StudentProfileId);
     }
 }
