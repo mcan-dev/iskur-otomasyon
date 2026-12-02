@@ -4,7 +4,8 @@ import type { AbsenceNotice, AttendanceComparison, Leave, LeaveAlert, LeaveBalan
 import { useAuth } from '../auth/AuthContext';
 import { Alert, Badge } from '../components/ui';
 import { Icon } from '../components/Icon';
-import { fmtDate, hoursLabel, planStatusLabels, todayIso } from '../format';
+import { fmtDate, hoursLabel, isEffectivePlan, leaveReasonLabels, planStatusLabels, planTone, todayIso } from '../format';
+import { useTerm } from '../auth/TermContext';
 import { menus, roleLabels } from '../layout/menu';
 import { useLoad } from '../useLoad';
 
@@ -118,7 +119,7 @@ function StudentSummary() {
               <strong>Bu ayın çalışma planı</strong>
               {calendar.data && calendar.data.canEdit && <small>Son düzenleme tarihi {fmtDate(calendar.data.editDeadline)}</small>}
             </span>
-            {planStatus ? <Badge tone={planStatus === 'Approved' ? 'green' : planStatus === 'Rejected' ? 'red' : 'amber'}>{planStatusLabels[planStatus]}</Badge> : <Badge>Gönderilmedi</Badge>}
+            {planStatus ? <Badge tone={planTone[planStatus]}>{planStatusLabels[planStatus]}</Badge> : <Badge>Gönderilmedi</Badge>}
             <Link to="/plan" className="outline-btn small">
               AÇ
             </Link>
@@ -151,11 +152,14 @@ function StudentSummary() {
 
 function StaffSummary({ role }: { role: string }) {
   const now = new Date();
-  const [year, month] = [now.getFullYear(), now.getMonth() + 1];
+  const term = useTerm();
+  // Arşiv dönem görüntülenirken o yılın verisi gösterilir.
+  const year = term.selected?.year ?? now.getFullYear();
+  const month = year === now.getFullYear() ? now.getMonth() + 1 : 12;
   const students = useLoad(() => api.get<Paged<StudentSummary>>('/api/students?page=1&pageSize=1&isActive=true'), []);
   const alerts = useLoad(() => api.get<LeaveAlert[]>(`/api/leaves/alerts?year=${year}`), []);
   const leaves = useLoad(() => api.get<Leave[]>(`/api/leaves?year=${year}&status=Approved`), []);
-  const plans = useLoad(() => (role === 'FacultyAdmin' ? api.get<WorkPlan[]>(`/api/work-plans?year=${year}&month=${month}&status=Pending`) : Promise.resolve([] as WorkPlan[])), [role]);
+  const plans = useLoad(() => (role === 'FacultyAdmin' ? api.get<WorkPlan[]>(`/api/work-plans?year=${year}&month=${month}`) : Promise.resolve([] as WorkPlan[])), [role]);
   const notices = useLoad(() => (role === 'FacultyAdmin' ? Promise.resolve([] as AbsenceNotice[]) : api.get<AbsenceNotice[]>('/api/absence-notices?unreadOnly=true')), [role]);
 
   const a = alerts.data;
@@ -172,7 +176,8 @@ function StaffSummary({ role }: { role: string }) {
         <Tile icon="users" label="Aktif öğrenci" value={students.data?.totalCount ?? '–'} hint="Yetki alanınızdaki kayıtlar" to="/ogrenciler" />
         <Tile icon="mail" label="Yaklaşan izin günü" value={leaves.data ? upcoming.length : '–'} hint="Bugün ve sonrası" tone="amber" to="/izinler" />
         {role === 'FacultyAdmin' ? (
-          <Tile icon="check" label="Onay bekleyen plan" value={plans.data ? plans.data.length : '–'} hint="İçinde bulunulan ay" tone="amber" to="/plan-onaylari" />
+          <Tile icon="check" label="Bu ay gönderilen plan" value={plans.data ? plans.data.filter((p) => isEffectivePlan(p.status)).length : '–'}
+            hint={plans.data ? `${plans.data.filter((p) => p.status === 'RevisionRequested').length} plan düzenleme bekliyor` : 'İçinde bulunulan ay'} tone="amber" to="/plan-onaylari" />
         ) : (
           <Tile icon="bell" label="Okunmamış bildirim" value={notices.data ? notices.data.length : '–'} hint="Devamsızlık bildirimleri" tone="amber" to="/bildirimler" />
         )}
@@ -187,7 +192,7 @@ function StaffSummary({ role }: { role: string }) {
                   <th>Öğrenci</th>
                   <th>İzin günü</th>
                   <th>Alındığı gün</th>
-                  <th>Açıklama</th>
+                  <th>Gerekçe</th>
                 </tr>
               </thead>
               <tbody>
@@ -196,7 +201,7 @@ function StaffSummary({ role }: { role: string }) {
                     <td>{l.studentName}<div className="muted small">{l.departmentName}</div></td>
                     <td>{fmtDate(l.startDate)}</td>
                     <td>{fmtDate(l.appliedOn)}</td>
-                    <td>{l.description ?? '—'}</td>
+                    <td>{leaveReasonLabels[l.reason] ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>

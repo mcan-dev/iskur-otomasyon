@@ -94,8 +94,8 @@ export default function PlanPage() {
     });
   }
 
-  async function save() {
-    if (missing.length > 0) {
+  async function save(submit = true) {
+    if (submit && missing.length > 0) {
       setMessage({ kind: 'warn', text: `Plan gönderilemedi: ${weeksText(missing)} haftasında en az ${cal?.minDaysPerWeek ?? 1} gün seçmelisiniz.` });
       return;
     }
@@ -107,11 +107,17 @@ export default function PlanPage() {
         month,
         studentNote: note.trim() || null,
         days: [...picked].sort().map((date) => ({ date })),
+        submit,
       });
       calendar.reload();
       plan.reload();
       lifetime.reload();
-      setMessage({ kind: 'info', text: 'Planınız onaya gönderildi. Onay bekleniyor; bu süreçte değişiklik yapılamaz.' });
+      setMessage({
+        kind: 'info',
+        text: submit
+          ? 'Planınız gönderildi ve geçerli. Değişiklik gerekirse fakülte sekreteri düzenleme isteyebilir.'
+          : 'Taslak kaydedildi. Taslak gönderilmediği için izin ve devam için geçerli değildir; son tarihe kadar gönderin.',
+      });
     } catch (err) {
       setMessage(failure(err, 'Plan kaydedilemedi.'));
     } finally {
@@ -138,10 +144,22 @@ export default function PlanPage() {
 
           {calendar.error && <Alert>{calendar.error}</Alert>}
           {message && <Alert kind={message.kind}>{message.text}{message.iban && <> <Link to="/profil">Profilime git</Link></>}</Alert>}
-          {cal && status === 'Pending' && <Alert kind="info">Planınız onaya gönderildi ve onay bekliyor. Onay sürecinde değişiklik yapılamaz; reddedilirse yeniden seçim yapabilirsiniz.</Alert>}
-          {cal && status === 'Approved' && <Alert kind="info">Planınız onaylandı; değiştirilemez.</Alert>}
-          {cal && !canEdit && status !== 'Pending' && status !== 'Approved' && <Alert kind="info">Bu ay için plan gönderilemez (plan, ayın {fmtDate(cal.editDeadline)} tarihine kadar gönderilebilir; bir önceki ayın başından itibaren açılır).</Alert>}
-          {status === 'Rejected' && plan.data?.reviewNote && <Alert kind="warn">Planınız reddedildi: {plan.data.reviewNote}</Alert>}
+          {cal && (status === 'Submitted' || status === 'Resubmitted') && (
+            <Alert kind="info">Planınız gönderildi ve geçerli. Değişiklik gerekirse fakülte sekreteri düzenleme isteyebilir ya da planı düzeltebilir.</Alert>
+          )}
+          {cal && status === 'Draft' && canEdit && (
+            <Alert kind="warn">Bu plan taslak; gönderilmediği için izin ve devam için geçerli değil. {fmtDate(cal.editDeadline)} tarihine kadar gönderin.</Alert>
+          )}
+          {cal && !canEdit && !status && <Alert kind="info">Bu ay için plan gönderilemez (plan, ayın {fmtDate(cal.editDeadline)} tarihine kadar gönderilebilir; bir önceki ayın başından itibaren açılır).</Alert>}
+          {status === 'RevisionRequested' && (
+            <Alert kind="warn">
+              <strong>Fakülte sekreteri düzenleme istedi:</strong> {cal?.reviewNote ?? plan.data?.reviewNote}
+              <br />Planınızı düzenleyip yeniden gönderin. Yeniden gönderene kadar mevcut planınız geçerlidir.
+            </Alert>
+          )}
+          {(status === 'Submitted' || status === 'Resubmitted') && cal?.reviewNote && (
+            <Alert kind="info"><strong>Fakülte sekreterinin notu:</strong> {cal.reviewNote}</Alert>
+          )}
 
           {cal && canEdit && missing.length > 0 && (
             <Alert kind="warn">
@@ -193,9 +211,14 @@ export default function PlanPage() {
             <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} disabled={!canEdit} maxLength={1000} />
           </label>
           <div className="row">
-            <button className="btn primary" disabled={!canEdit || busy || picked.size === 0} onClick={save}>
-              {busy ? 'Gönderiliyor…' : 'Planı Gönder'}
+            <button className="btn primary" disabled={!canEdit || busy || picked.size === 0} onClick={() => save(true)}>
+              {busy ? 'Kaydediliyor…' : status === 'RevisionRequested' ? 'Yeniden Gönder' : 'Planı Gönder'}
             </button>
+            {status !== 'RevisionRequested' && (
+              <button className="btn" disabled={!canEdit || busy || picked.size === 0} onClick={() => save(false)}>
+                Taslak olarak kaydet
+              </button>
+            )}
             <span className="muted">{picked.size} gün seçildi · {hoursLabel(picked.size * (cal?.dailyHours ?? 0))} saat</span>
           </div>
         </Card>
@@ -217,8 +240,9 @@ export default function PlanPage() {
               <dt>Planlanan gün</dt><dd>{plan.data.plannedDays}</dd>
               <dt>Planlanan saat</dt><dd>{plan.data.plannedHours}</dd>
               <dt>Son kayıt</dt><dd>{fmtDateTime(plan.data.lastSavedAt)}</dd>
-              {plan.data.reviewedByName && (<><dt>İnceleyen</dt><dd>{plan.data.reviewedByName}</dd></>)}
-              {plan.data.reviewNote && (<><dt>İnceleme notu</dt><dd>{plan.data.reviewNote}</dd></>)}
+              {plan.data.submittedAt && (<><dt>Gönderim</dt><dd>{fmtDateTime(plan.data.submittedAt)}</dd></>)}
+              {plan.data.reviewedByName && (<><dt>Sekreter</dt><dd>{plan.data.reviewedByName}</dd></>)}
+              {plan.data.reviewNote && (<><dt>Sekreter notu</dt><dd>{plan.data.reviewNote}</dd></>)}
             </dl>
           ) : (
             <p className="muted">Bu ay için henüz plan oluşturmadınız.</p>

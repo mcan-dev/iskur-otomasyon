@@ -355,3 +355,24 @@ button.link { background: none; border: 0; padding: 0; color: var(--blue); curso
 .archive-banner .btn { margin-left: auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 800px) { .term-switch { margin-right: 2px; padding: 3px 6px; } .archive-banner { padding: 10px 16px; } }
+
+/* Zaman çizelgesi (plan geçmişi, izin hakkı değişiklikleri) */
+.timeline { list-style: none; margin: 10px 0 0; padding: 0 0 0 14px; border-left: 2px solid var(--line); display: grid; gap: 10px; }
+.timeline li { position: relative; }
+.timeline li::before { content: ''; position: absolute; left: -20px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+
+/* Bildirim kutusu */
+.bell { position: relative; margin-right: 6px; }
+.bell-btn { position: relative; }
+.bell-count { position: absolute; top: 2px; right: 2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--gold); color: var(--navy); font-size: 10px; font-weight: 700; display: grid; place-items: center; }
+.bell-drop { position: absolute; right: 0; top: calc(100% + 8px); width: 340px; max-width: calc(100vw - 24px); background: #fff; color: var(--text); border: 1px solid var(--line); border-top: 4px solid var(--gold); border-radius: 12px; box-shadow: 0 12px 30px rgba(0, 0, 0, .18); z-index: 70; overflow: hidden; }
+.bell-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.bell-drop ul { list-style: none; margin: 0; padding: 0; max-height: 380px; overflow-y: auto; }
+.bell-drop li button { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 10px 14px; font: inherit; cursor: pointer; color: inherit; }
+.bell-drop li button:hover { background: #f5f7fb; }
+.bell-drop li button.unread { background: #fffbea; box-shadow: inset 3px 0 0 var(--gold); }
+.bell-drop li span { font-size: 13px; }
+.bell-drop li small { color: var(--muted); font-size: 11px; }
+.bell-empty { padding: 14px; margin: 0; }
+.link-btn { background: none; border: 0; color: var(--blue); font: inherit; font-size: 12px; cursor: pointer; padding: 0; }
+@media (max-width: 800px) { .bell-drop { position: fixed; left: 12px; right: 12px; top: 60px; width: auto; } }

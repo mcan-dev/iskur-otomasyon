@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useTerm } from '../auth/TermContext';
 import { Icon } from '../components/Icon';
 import { menus, roleLabels } from './menu';
+import NotificationBell from './NotificationBell';
 import { Accessibility, BackToTop, Brand, SiteFooter } from './SiteChrome';
 
 export default function AppLayout() {
@@ -72,6 +73,7 @@ export default function AppLayout() {
                 </select>
               </label>
             )}
+            <NotificationBell />
             <div className="user-menu" ref={menuRef}>
               <button className="user-btn" onClick={() => setUserMenu((u) => !u)} aria-expanded={userMenu}>
                 <span className="avatar">{initials}</span>

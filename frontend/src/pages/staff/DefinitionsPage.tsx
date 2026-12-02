@@ -564,6 +564,7 @@ function Policy() {
         <form onSubmit={submit} style={{ maxWidth: 460 }}>
           <Field label="Yıllık izin hakkı (gün)">{num('leaveDayLimit')}</Field>
           <Field label="İzin uyarısı (kalan gün)" hint="Kalan izin bu değere indiğinde uyarı verilir.">{num('leaveWarningRemainingDays')}</Field>
+          <Field label="Son ayda korunacak asgari bakiye (gün)" hint="Program bitiş tarihinin bulunduğu ayda izin hakkının tamamı kullanılamaz; en az bu kadar gün kalır. 0 yazılırsa kural kapanır.">{num('lastMonthMinRemainingDays')}</Field>
           <button className="btn primary">Kaydet</button>
         </form>
       )}

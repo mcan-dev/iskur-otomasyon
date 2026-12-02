@@ -11,7 +11,7 @@ export default function PlansReviewPage() {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
-  const [status, setStatus] = useState('Pending');
+  const [status, setStatus] = useState('');
   const [departmentId, setDepartmentId] = useState('');
 
   const departments = useLoad(() => api.get<Department[]>('/api/departments'), []);
@@ -21,7 +21,7 @@ export default function PlansReviewPage() {
   const plans = useLoad(() => api.get<WorkPlan[]>(`/api/work-plans?${query}`), [query.toString()]);
 
   return (
-    <Card title="Çalışma planı onayları" subtitle="Öğrencilerin gönderdiği aylık planları onaylayın veya gerekçeyle reddedin.">
+    <Card title="Çalışma planları" subtitle="Planlar onaylanmaz; öğrencinin gönderdiği plan geçerlidir. Gerekirse öğrenciden notla düzenleme isteyin ya da planı notla düzeltin.">
       <div className="row between" style={{ marginBottom: 12 }}>
         <MonthPicker year={year} month={month} onChange={(y, m) => { setYear(y); setMonth(m); }} />
       </div>
@@ -29,9 +29,10 @@ export default function PlansReviewPage() {
         <Field label="Durum">
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">Tümü</option>
-            <option value="Pending">Onay bekleyen</option>
-            <option value="Approved">Onaylanan</option>
-            <option value="Rejected">Reddedilen</option>
+            <option value="Submitted">Gönderildi</option>
+            <option value="RevisionRequested">Düzenleme istendi</option>
+            <option value="Resubmitted">Yeniden gönderildi</option>
+            <option value="Draft">Taslak (gönderilmedi)</option>
           </select>
         </Field>
         <Field label="Bölüm">

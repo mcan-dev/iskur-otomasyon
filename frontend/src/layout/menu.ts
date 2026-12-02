@@ -21,7 +21,7 @@ export const menus: Record<Role, MenuItem[]> = {
   FacultyAdmin: [
     home,
     { path: '/ogrenciler', label: 'Öğrenciler', icon: 'users', desc: 'Öğrenci ekle, düzenle, toplu ata ve incele' },
-    { path: '/plan-onaylari', label: 'Çalışma Planı Onayları', icon: 'check', desc: 'Aylık planları onayla veya reddet' },
+    { path: '/plan-onaylari', label: 'Çalışma Planları', icon: 'check', desc: 'Gönderilen planlar; notla düzenleme iste veya düzelt' },
     { path: '/calisanlar', label: 'Kim Ne Zaman Çalışıyor', icon: 'calendar', desc: 'Günlere göre çalışan öğrenciler ve geçmiş yıllar' },
     { path: '/izinler', label: 'İzinler', icon: 'mail', desc: 'Öğrenci izinlerini izle, gerekirse iptal et' },
     { path: '/devamsizlik', label: 'Devamsızlık', icon: 'alert', desc: 'Devamsızlık kayıtları ve sınır uyarıları' },
