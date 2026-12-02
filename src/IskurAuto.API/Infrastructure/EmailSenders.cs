@@ -14,6 +14,12 @@ public class SmtpOptions
     public string User { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
     public string From { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Development ortamında bu alan adlarına e-posta GÖNDERİLMEZ, içerik kayda yazılır. Demo veride fakültenin gerçek
+    /// personel adresleri bulunduğu için denemeler sırasında gerçek kişilere e-posta gitmesini önler.
+    /// </summary>
+    public string[] DevelopmentBlockedDomains { get; set; } = { "selcuk.edu.tr", "ogr.selcuk.edu.tr" };
 }
 
 /// <summary>
@@ -25,15 +31,24 @@ public class SmtpEmailSender : IEmailSender
 {
     private readonly SmtpOptions _options;
     private readonly ILogger<SmtpEmailSender> _logger;
+    private readonly IHostEnvironment _environment;
 
-    public SmtpEmailSender(SmtpOptions options, ILogger<SmtpEmailSender> logger)
+    public SmtpEmailSender(SmtpOptions options, ILogger<SmtpEmailSender> logger, IHostEnvironment environment)
     {
         _options = options;
         _logger = logger;
+        _environment = environment;
     }
 
     public async Task SendAsync(string to, string subject, string body, CancellationToken ct = default)
     {
+        var domain = to.Split('@').LastOrDefault()?.Trim().ToLowerInvariant() ?? string.Empty;
+        if (_environment.IsDevelopment() && _options.DevelopmentBlockedDomains.Any(d => d.Equals(domain, StringComparison.OrdinalIgnoreCase)))
+        {
+            _logger.LogWarning("Development: {To} adresine e-posta GÖNDERİLMEDİ (gerçek kurum adresi). Konu: {Subject}\n{Body}", to, subject, body);
+            return;
+        }
+
         try
         {
             using var client = new SmtpClient(_options.Host, _options.Port)
