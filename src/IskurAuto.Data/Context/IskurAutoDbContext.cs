@@ -50,6 +50,9 @@ public class IskurAutoDbContext : DbContext, IUnitOfWork
     public DbSet<WorkPlanRevision> WorkPlanRevisions => Set<WorkPlanRevision>();
     public DbSet<LeaveAllowanceChange> LeaveAllowanceChanges => Set<LeaveAllowanceChange>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<Announcement> Announcements => Set<Announcement>();
+    public DbSet<AnnouncementTarget> AnnouncementTargets => Set<AnnouncementTarget>();
+    public DbSet<AnnouncementRecipient> AnnouncementRecipients => Set<AnnouncementRecipient>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -100,6 +103,13 @@ public class IskurAutoDbContext : DbContext, IUnitOfWork
             !_termFilterOn || (_termId == null ? x.StudentTask.StudentProfile.ProgramTerm.IsActive : x.StudentTask.StudentProfile.ProgramTermId == _termId));
         b.Entity<AbsenceNotice>().HasQueryFilter(x =>
             !_termFilterOn || (_termId == null ? x.StudentProfile.ProgramTerm.IsActive : x.StudentProfile.ProgramTermId == _termId));
+        // Duyurular döneme aittir (öğrenciye değil); hedef ve alıcı satırları duyurunun dönemini izler.
+        b.Entity<Announcement>().HasQueryFilter(x =>
+            !_termFilterOn || (_termId == null ? x.ProgramTerm.IsActive : x.ProgramTermId == _termId));
+        b.Entity<AnnouncementTarget>().HasQueryFilter(x =>
+            !_termFilterOn || (_termId == null ? x.Announcement.ProgramTerm.IsActive : x.Announcement.ProgramTermId == _termId));
+        b.Entity<AnnouncementRecipient>().HasQueryFilter(x =>
+            !_termFilterOn || (_termId == null ? x.Announcement.ProgramTerm.IsActive : x.Announcement.ProgramTermId == _termId));
         b.Entity<TerminationDecision>().HasQueryFilter(x =>
             !_termFilterOn || (_termId == null ? x.StudentProfile.ProgramTerm.IsActive : x.StudentProfile.ProgramTermId == _termId));
     }

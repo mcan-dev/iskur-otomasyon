@@ -3,13 +3,14 @@ import { api } from '../../api/client';
 import type { Attendance } from '../../api/types';
 import { Alert, Badge, Card, Empty, MonthPicker } from '../../components/ui';
 import { fmtDate, fmtDateTime } from '../../format';
+import { useTermMonth } from '../../auth/TermContext';
 import { useLoad } from '../../useLoad';
 
 // Sorumlu personel: kendi öğrencilerinin aylık devam kayıtları (kapsamı sunucu daraltır).
 export default function AttendancePage() {
-  const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
+  const termMonth = useTermMonth();
+  const [year, setYear] = useState(termMonth.year);
+  const [month, setMonth] = useState(termMonth.month);
   const records = useLoad(() => api.get<Attendance[]>(`/api/attendance?year=${year}&month=${month}`), [year, month]);
 
   return (

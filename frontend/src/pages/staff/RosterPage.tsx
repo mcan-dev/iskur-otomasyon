@@ -5,6 +5,7 @@ import type { Department, RosterStatus, WorkRoster, YearWorkers } from '../../ap
 import { useAuth } from '../../auth/AuthContext';
 import { Alert, Badge, Card, Empty, Field, MonthPicker } from '../../components/ui';
 import { fmtDate } from '../../format';
+import { useTermMonth } from '../../auth/TermContext';
 import { useLoad } from '../../useLoad';
 import { Filters } from './parts';
 
@@ -44,9 +45,9 @@ function DepartmentFilter({ value, onChange }: { value: string; onChange: (v: st
 
 function Days({ isFaculty }: { isFaculty: boolean }) {
   const navigate = useNavigate();
-  const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
+  const termMonth = useTermMonth();
+  const [year, setYear] = useState(termMonth.year);
+  const [month, setMonth] = useState(termMonth.month);
   const [departmentId, setDepartmentId] = useState('');
   const roster = useLoad(
     () => api.get<WorkRoster>(`/api/work-roster?year=${year}&month=${month}${departmentId ? `&departmentId=${departmentId}` : ''}`),

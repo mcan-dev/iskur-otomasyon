@@ -70,6 +70,17 @@ public interface INotifier
     Task NotifyStudentStaffAsync(StudentProfile student, NotificationType type, string title, string message, string? link = null);
 }
 
+public interface IAnnouncementService
+{
+    /// <summary>Seçili dönemde yayımlanan duyurular (fakülte sekreteri).</summary>
+    Task<IReadOnlyList<AnnouncementDto>> ListAsync(CancellationToken ct = default);
+
+    /// <summary>Oturumdaki kullanıcıya ulaşan duyurular.</summary>
+    Task<IReadOnlyList<AnnouncementDto>> ListMineAsync(CancellationToken ct = default);
+
+    Task<AnnouncementDto> PublishAsync(CreateAnnouncementRequest request, CancellationToken ct = default);
+}
+
 public interface IProgramTermService
 {
     Task<IReadOnlyList<ProgramTermDto>> ListAsync(CancellationToken ct = default);

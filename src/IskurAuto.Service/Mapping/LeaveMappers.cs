@@ -53,7 +53,8 @@ public static class LeaveMappers
 
     private static string Message(LeaveWarning warning, LeaveBalance b) => warning switch
     {
+        LeaveWarning.LeaveNearLimit when b.Remaining <= 0 => "İzin hakkınız bitti; yeni izin alınamaz.",
         LeaveWarning.LeaveNearLimit => $"İzin hakkı azalıyor: {b.Remaining:0.##} gün kaldı.",
-        _ => $"İzin hakkı aşıldı ({b.Used:0.##}/{b.Limit} gün)."
+        _ => $"İzin hakkınız bitti; yeni izin alınamaz (kullanılan {b.Used:0.##} / {b.Limit} gün)."
     };
 }

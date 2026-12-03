@@ -19,8 +19,8 @@ public class LeavesController : ControllerBase
 
     [HttpGet("me/balance")]
     [Authorize(Roles = AppRoles.Student)]
-    public async Task<ActionResult<LeaveBalanceDto>> MyBalance([FromQuery] int year, CancellationToken ct)
-        => Ok(await _leaves.GetMyBalanceAsync(year, ct));
+    public async Task<ActionResult<LeaveBalanceDto>> MyBalance([FromQuery] int? year, CancellationToken ct)
+        => Ok(await _leaves.GetMyBalanceAsync(year ?? DateTime.Today.Year, ct));
 
     [HttpGet("me")]
     [Authorize(Roles = AppRoles.Student)]
@@ -64,14 +64,14 @@ public class LeavesController : ControllerBase
 
     [HttpGet("students/{studentId:int}/balance")]
     [Authorize(Roles = AppRoles.AllStaff)]
-    public async Task<ActionResult<LeaveBalanceDto>> StudentBalance(int studentId, [FromQuery] int year, CancellationToken ct)
-        => Ok(await _leaves.GetStudentBalanceAsync(studentId, year, ct));
+    public async Task<ActionResult<LeaveBalanceDto>> StudentBalance(int studentId, [FromQuery] int? year, CancellationToken ct)
+        => Ok(await _leaves.GetStudentBalanceAsync(studentId, year ?? DateTime.Today.Year, ct));
 
     /// <summary>İzin veya devamsızlık sınırına yaklaşan ya da sınırı aşan öğrenciler.</summary>
     [HttpGet("alerts")]
     [Authorize(Roles = AppRoles.AllStaff)]
-    public async Task<ActionResult<IReadOnlyList<LeaveAlertDto>>> Alerts([FromQuery] int year, CancellationToken ct)
-        => Ok(await _leaves.GetAlertsAsync(year, ct));
+    public async Task<ActionResult<IReadOnlyList<LeaveAlertDto>>> Alerts([FromQuery] int? year, CancellationToken ct)
+        => Ok(await _leaves.GetAlertsAsync(year ?? DateTime.Today.Year, ct));
 }
 
 /// <summary>Devamsızlık kayıtları.</summary>

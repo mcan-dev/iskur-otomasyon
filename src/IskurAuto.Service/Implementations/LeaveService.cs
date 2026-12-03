@@ -276,11 +276,11 @@ public class LeaveService : ILeaveService
     {
         _current.RequireRole(UserRole.FacultyAdmin, UserRole.DepartmentHead, UserRole.Advisor);
 
-        var leaveCriteria = new LeaveSearchCriteria { Year = year };
+        // İzin hakkı program dönemi (akademik yıl) içindir; öğrenci verisi zaten seçili döneme göre süzülür.
+        var leaveCriteria = new LeaveSearchCriteria();
         ApplyScope(leaveCriteria);
         var absenceCriteria = new AbsenceSearchCriteria
         {
-            Year = year,
             DepartmentId = leaveCriteria.DepartmentId,
             AdvisorUserId = leaveCriteria.AdvisorUserId
         };
@@ -337,11 +337,12 @@ public class LeaveService : ILeaveService
         return (await _leaves.GetDetailAsync(leave.Id, ct))!.ToDto();
     }
 
-    private async Task<MonthlyWorkPlan?> ApprovedPlanAsync(int studentId, int year, int month, CancellationToken ct)
-    {
-        var plan = await _plans.GetWithDaysAsync(studentId, year, month, ct);
-        return plan is not null && plan.Status.IsEffective() ? plan : null;
-    }
+    /// <summary>
+    /// O ayın planı. Çalışma günü olarak seçilen her gün için izin alınabilir: plan gönderilmiş ya da henüz taslak
+    /// olsa da (fakülte kararı), bugün dahil.
+    /// </summary>
+    private Task<MonthlyWorkPlan?> ApprovedPlanAsync(int studentId, int year, int month, CancellationToken ct)
+        => _plans.GetWithDaysAsync(studentId, year, month, ct);
 
     private async Task<HashSet<DateOnly>> LeaveDaysAsync(int studentId, int year, int month, CancellationToken ct)
     {
@@ -362,15 +363,20 @@ public class LeaveService : ILeaveService
         return result;
     }
 
+    /// <summary>
+    /// İzin hakkı bakiyesi. Hak program dönemi (akademik yıl, ör. 2026-2027) içindir: öğrencinin bu dönemdeki tüm izin
+    /// ve devamsızlıkları sayılır (öğrenci profili döneme aittir). <paramref name="year"/> yalnızca uyumluluk içindir.
+    /// </summary>
     private async Task<LeaveBalanceDto> BalanceAsync(int studentId, int year, CancellationToken ct)
     {
         var policy = await _policies.GetAsync(ct);
-        var leaves = await _leaves.SearchAsync(new LeaveSearchCriteria { StudentId = studentId, Year = year }, ct);
-        var absences = await _absences.SearchAsync(new AbsenceSearchCriteria { StudentId = studentId, Year = year }, ct);
+        var leaves = await _leaves.SearchAsync(new LeaveSearchCriteria { StudentId = studentId }, ct);
+        var absences = await _absences.SearchAsync(new AbsenceSearchCriteria { StudentId = studentId }, ct);
 
-        var student = await _students.GetByIdAsync(studentId);
+        var student = await _students.GetDetailAsync(studentId, ct);
 
-        return LeaveBalanceCalculator.Calculate(policy, leaves, absences, student?.LeaveDayAllowance).ToDto(year);
+        return LeaveBalanceCalculator.Calculate(policy, leaves, absences, student?.LeaveDayAllowance)
+            .ToDto(student?.ProgramTerm?.Year ?? year);
     }
 
     private void ApplyScope(LeaveSearchCriteria criteria)

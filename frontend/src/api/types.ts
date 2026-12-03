@@ -16,7 +16,10 @@ export interface User {
 /** Program dönemi (yılı). Etkin dönem dışındakiler arşivdir: yalnızca görüntülenir. */
 export interface ProgramTerm {
   id: number;
+  /** Akademik yılın başladığı yıl (2026 → 2026-2027). */
   year: number;
+  /** "2026-2027" */
+  label: string;
   name: string;
   startDate: string;
   endDate: string;
@@ -238,7 +241,7 @@ export interface WorkRoster {
   month: number;
   days: {
     date: string;
-    students: { studentId: number; studentName: string; studentNumber: string; departmentName: string; status: RosterStatus }[];
+    students: { studentId: number; studentName: string; studentNumber: string; departmentName: string; unitName?: string | null; status: RosterStatus }[];
   }[];
 }
 
@@ -444,7 +447,7 @@ export interface LeaveAllowanceChange {
   at: string;
 }
 
-export type NotificationType = 'LeaveTaken' | 'LeaveCancelled' | 'PlanRevisionRequested' | 'PlanCorrected' | 'PlanResubmitted' | 'LeaveAllowanceChanged';
+export type NotificationType = 'LeaveTaken' | 'LeaveCancelled' | 'PlanRevisionRequested' | 'PlanCorrected' | 'PlanResubmitted' | 'LeaveAllowanceChanged' | 'Announcement';
 
 export interface AppNotification {
   id: number;
@@ -471,4 +474,19 @@ export interface AuditLog {
   entityId?: number | null;
   details?: string | null;
   ipAddress?: string | null;
+}
+
+export type AnnouncementAudience = 'Everyone' | 'Students' | 'Staff';
+
+export interface Announcement {
+  id: number;
+  title: string;
+  body: string;
+  audience: AnnouncementAudience;
+  targetLabel: string;
+  departmentIds: number[];
+  workUnitIds: number[];
+  createdByName: string;
+  publishedAt: string;
+  recipientCount: number;
 }

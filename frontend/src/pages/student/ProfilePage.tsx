@@ -1,13 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError, firstError } from '../../api/client';
-import type { StudentProfileFull } from '../../api/types';
+import type { StudentProfileFull, WorkLifetime } from '../../api/types';
 import { Alert, Badge, Card, Field, PhoneInput } from '../../components/ui';
 import { fmtDate } from '../../format';
 import { useLoad } from '../../useLoad';
 
 export default function ProfilePage() {
   const profile = useLoad(() => api.get<StudentProfileFull>('/api/students/me'), []);
+  const lifetime = useLoad(() => api.get<WorkLifetime>('/api/work-plans/me/lifetime'), []);
   const p = profile.data;
+  const l = lifetime.data;
 
   return (
     <div className="two-col">
@@ -25,6 +27,14 @@ export default function ProfilePage() {
               <dt>Durum</dt><dd><Badge tone={p.isActive ? 'green' : 'gray'}>{p.isActive ? 'Aktif' : 'Pasif'}</Badge></dd>
               <dt>Çalıştığı birim</dt><dd>{p.currentUnit?.workUnitName ?? 'Henüz atanmadı'}</dd>
               <dt>Sorumlu personel</dt><dd>{p.currentAdvisor?.advisorName ?? 'Henüz atanmadı'}</dd>
+              {l && (
+                <>
+                  <dt>Çalışılan gün</dt>
+                  <dd>{l.workedDays} gün <span className="muted small">(en fazla {l.limit} gün)</span></dd>
+                  <dt>Kalan gün</dt>
+                  <dd>{l.remainingDays} gün{l.upcomingPlannedDays > 0 && <span className="muted small"> · {l.upcomingPlannedDays} gün planlarda</span>}</dd>
+                </>
+              )}
             </dl>
           )}
         </Card>

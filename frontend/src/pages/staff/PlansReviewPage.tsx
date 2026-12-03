@@ -3,14 +3,15 @@ import { api } from '../../api/client';
 import type { Department, WorkPlan } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
 import { Alert, Card, Empty, Field, MonthPicker } from '../../components/ui';
+import { useTermMonth } from '../../auth/TermContext';
 import { useLoad } from '../../useLoad';
 import { Filters, PlanItem } from './parts';
 
 export default function PlansReviewPage() {
   const { user } = useAuth();
-  const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
+  const termMonth = useTermMonth();
+  const [year, setYear] = useState(termMonth.year);
+  const [month, setMonth] = useState(termMonth.month);
   const [status, setStatus] = useState('');
   const [departmentId, setDepartmentId] = useState('');
 

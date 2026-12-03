@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../api/client';
 import type { Department, ExamPeriod, Holiday, LeavePolicy, ProgramTerm, Role, User, WorkUnit } from '../../api/types';
 import { useTerm } from '../../auth/TermContext';
 import { Alert, Badge, Card, Empty, Field, Modal, PhoneInput } from '../../components/ui';
-import { fmtDate } from '../../format';
+import { academicYearOf, fmtDate } from '../../format';
 import { roleLabels } from '../../layout/menu';
 import { useLoad } from '../../useLoad';
 
@@ -47,8 +47,12 @@ function Terms() {
   const term = useTerm();
   const list = useLoad(() => api.get<ProgramTerm[]>('/api/terms'), []);
   const active = list.data?.find((t) => t.isActive) ?? null;
-  const nextYear = (active?.year ?? new Date().getFullYear()) + 1;
-  const [v, setV] = useState({ year: '', name: '', startDate: '', endDate: '' });
+  // Dönemler akademik yıldır: etkin dönem 2026-2027 ise yeni dönem varsayılan olarak 2027-2028 gelir.
+  const nextYear = active ? active.year + 1 : academicYearOf(new Date());
+  const defaults = (y: number) => ({ year: String(y), name: '', startDate: `${y}-09-01`, endDate: `${y + 1}-06-30` });
+  const [v, setV] = useState(() => defaults(nextYear));
+  useEffect(() => { setV(defaults(nextYear)); }, [nextYear]);
+  const label = (y: number | string) => (y ? `${y}-${Number(y) + 1}` : '');
   const [confirming, setConfirming] = useState(false);
   const [edit, setEdit] = useState<{ name: string; startDate: string; endDate: string } | null>(null);
   const [error, setError] = useState('');
@@ -60,7 +64,7 @@ function Terms() {
     try {
       await api.post('/api/terms', { year: Number(v.year), name: v.name.trim() || null, startDate: v.startDate, endDate: v.endDate });
       setConfirming(false);
-      setV({ year: '', name: '', startDate: '', endDate: '' });
+      setV(defaults(Number(v.year) + 1));
       list.reload();
       await term.reload();
     } catch (err) {
@@ -87,17 +91,17 @@ function Terms() {
 
   return (
     <div className="two-col">
-      <Card title="Program dönemleri" subtitle="Her yıl yeni dönem başlatılır. Personel, bölüm, birim, tatil ve ayarlar aynen kalır; öğrenciler ve tüm işlemler yeni dönemde sıfırdan başlar. Geçmiş dönemler silinmez, üst çubuktan seçilerek aynen görüntülenir ancak değiştirilemez.">
+      <Card title="Program dönemleri" subtitle="Her akademik yıl için yeni dönem başlatılır (ör. 2026-2027). Personel, bölüm, birim, tatil ve ayarlar aynen kalır; öğrenciler ve tüm işlemler yeni dönemde sıfırdan başlar. Geçmiş dönemler silinmez, üst çubuktan seçilerek aynen görüntülenir ancak değiştirilemez.">
         {(error || list.error) && <Alert>{error || list.error}</Alert>}
         {list.data?.length === 0 && <Empty>Henüz dönem yok.</Empty>}
         {list.data && list.data.length > 0 && (
           <div className="scroll-x">
             <table className="table">
-              <thead><tr><th>Yıl</th><th>Ad</th><th>Tarihler</th><th>Durum</th><th /></tr></thead>
+              <thead><tr><th>Dönem</th><th>Ad</th><th>Tarihler</th><th>Durum</th><th /></tr></thead>
               <tbody>
                 {list.data.map((t) => (
                   <tr key={t.id}>
-                    <td><strong>{t.year}</strong></td>
+                    <td><strong>{t.label}</strong></td>
                     <td>{t.name}</td>
                     <td>{fmtDate(t.startDate)} – {fmtDate(t.endDate)}</td>
                     <td><Badge tone={t.isActive ? 'green' : 'gray'}>{t.isActive ? 'Etkin' : 'Arşiv (salt okunur)'}</Badge></td>
@@ -115,13 +119,17 @@ function Terms() {
           </div>
         )}
       </Card>
-      <Card title="Yeni dönem başlat" subtitle={active ? `Başlatıldığında ${active.year} dönemi arşive alınır ve açık program katılımları kapatılır.` : 'İlk program dönemini başlatın.'}>
+      <Card title="Yeni dönem başlat" subtitle={active ? `Başlatıldığında ${active.label} dönemi arşive alınır ve açık program katılımları kapatılır.` : 'İlk program dönemini başlatın.'}>
         {term.isArchive ? (
           <Alert kind="info">Yeni dönemi başlatmak için üst çubuktan etkin dönemi seçin.</Alert>
         ) : (
           <form onSubmit={(e) => { e.preventDefault(); setConfirming(true); }}>
-            <Field label="Yıl"><input type="number" min={2000} max={2100} value={v.year} placeholder={String(nextYear)} onChange={(e) => setV({ ...v, year: e.target.value })} required /></Field>
-            <Field label="Ad (isteğe bağlı)" hint={`Boş bırakılırsa "${v.year || nextYear} İŞKUR Gençlik Programı".`}><input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} maxLength={150} /></Field>
+            <Field label="Dönem" hint="Akademik yılın başladığı yıl; dönem bu yılda başlar, en geç bir sonraki yıl biter.">
+              <select value={v.year} onChange={(e) => setV(defaults(Number(e.target.value)))}>
+                {[0, 1, 2].map((i) => nextYear + i).map((y) => <option key={y} value={y}>{label(y)} dönemi</option>)}
+              </select>
+            </Field>
+            <Field label="Ad (isteğe bağlı)" hint={`Boş bırakılırsa "${label(v.year || nextYear)} Dönemi".`}><input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} maxLength={150} /></Field>
             <Field label="Başlangıç"><input type="date" value={v.startDate} onChange={(e) => setV({ ...v, startDate: e.target.value })} required /></Field>
             <Field label="Bitiş" hint="Bitiş tarihinin bulunduğu ay son ay sayılır; son ayda izin hakkının tamamı kullanılamaz."><input type="date" value={v.endDate} onChange={(e) => setV({ ...v, endDate: e.target.value })} required /></Field>
             <button className="btn primary wide">Dönemi başlat</button>
@@ -129,9 +137,9 @@ function Terms() {
         )}
       </Card>
       {confirming && (
-        <Modal title={`${v.year} dönemi başlatılsın mı?`} onClose={() => setConfirming(false)}>
+        <Modal title={`${label(v.year)} dönemi başlatılsın mı?`} onClose={() => setConfirming(false)}>
           <p>
-            {active ? <><strong>{active.year}</strong> dönemi arşive alınacak ve bundan sonra yalnızca görüntülenebilecek. </> : null}
+            {active ? <><strong>{active.label}</strong> dönemi arşive alınacak ve bundan sonra yalnızca görüntülenebilecek. </> : null}
             Yeni dönemde öğrenci listesi boş başlar; personel, bölümler ve birimler aynen kalır.
           </p>
           <div className="row">

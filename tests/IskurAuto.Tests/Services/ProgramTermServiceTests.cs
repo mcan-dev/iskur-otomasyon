@@ -41,7 +41,8 @@ public class ProgramTermServiceTests
         {
             var started = await scope.Terms.StartNewAsync(Term2027);
             Assert.True(started.IsActive);
-            Assert.Equal("2027 İŞKUR Gençlik Programı", started.Name);
+            Assert.Equal("2027-2028 Dönemi", started.Name);
+            Assert.Equal("2027-2028", started.Label);
         }
 
         using (var scope = db.NewScope())
@@ -110,6 +111,25 @@ public class ProgramTermServiceTests
         var ex = await Assert.ThrowsAsync<ForbiddenException>(() =>
             login.Auth.LoginAsync(new LoginRequest { Username = "elif@test.local", Password = TestData.Password, Kind = LoginKind.Student }));
         Assert.Contains("dönemi", ex.Message);
+    }
+
+    [Fact]
+    public async Task AcademicYearTerm_MaySpanTwoCalendarYears_ButNotThree()
+    {
+        using var db = new TestDb();
+        var seed = TestData.Seed(db);
+        db.Current.As(UserRole.FacultyAdmin, seed.AdminId);
+        using var admin = db.NewScope();
+
+        await Assert.ThrowsAsync<DomainValidationException>(() => admin.Terms.StartNewAsync(new StartTermRequest
+        {
+            Year = 2027, StartDate = new DateOnly(2027, 9, 1), EndDate = new DateOnly(2029, 6, 30)
+        }));
+        var started = await admin.Terms.StartNewAsync(new StartTermRequest
+        {
+            Year = 2027, StartDate = new DateOnly(2027, 9, 1), EndDate = new DateOnly(2028, 6, 30)
+        });
+        Assert.Equal("2027-2028 Dönemi", started.Name);
     }
 
     [Fact]

@@ -307,7 +307,7 @@ public class ReportServiceTests
         var row = Assert.Single(table.Rows);
         Assert.Equal("12345678950", row[0]);
         Assert.Equal("Mehmet Öztürk", row[1]);
-        Assert.Equal("TR400006200000000000000001", row[2]);
+        Assert.Equal("TR40********************01", row[2]);   // ekranda IBAN kısıtlı
         Assert.Equal("Bilgisayar Mühendisliği", row[3]);
         Assert.Equal("Bilgisayar Laboratuvarı", row[4]);
         Assert.Equal("Ekim 2026", row[5]);
@@ -316,6 +316,11 @@ public class ReportServiceTests
 
         using var verify = f.Db.NewContext();
         Assert.True(await verify.AuditLogs.AnyAsync(a => a.Action == AuditActions.ReportViewed));
+
+        // Tam IBAN yalnızca indirilen dökümde.
+        using var scope = f.Db.NewScope();
+        var csv = await scope.Reports.ExportAsync(ReportKind.MonthlyStatement, October, ReportFormat.Csv);
+        Assert.Contains("TR400006200000000000000001", Encoding.UTF8.GetString(csv.Content));
     }
 
     [Theory]

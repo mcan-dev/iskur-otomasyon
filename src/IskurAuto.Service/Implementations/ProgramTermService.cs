@@ -12,7 +12,7 @@ using IskurAuto.Service.Validation;
 namespace IskurAuto.Service.Implementations;
 
 /// <summary>
-/// Program dönemleri (yıllar). Yeni dönem başlatıldığında personel, bölüm, birim, tatil ve ayarlar aynen kalır;
+/// Program dönemleri (akademik yıllar: 2026 → "2026-2027 dönemi"). Yeni dönem başlatıldığında personel, bölüm, birim, tatil ve ayarlar aynen kalır;
 /// öğrenciler ve öğrenciye bağlı tüm işlemler döneme ait olduğu için yeni dönem boş başlar. Önceki dönem
 /// silinmez, arşive geçer: seçildiğinde aynen görüntülenir, değiştirilemez.
 /// </summary>
@@ -45,11 +45,11 @@ public class ProgramTermService : IProgramTermService
         var name = Validate(request.Name, request.Year, request.StartDate, request.EndDate);
 
         if (await _terms.AnyAsync(t => t.Year == request.Year))
-            throw new ConflictException($"{request.Year} dönemi zaten var. Her yıl için tek dönem açılabilir.");
+            throw new ConflictException($"{Label(request.Year)} dönemi zaten var. Her akademik yıl için tek dönem açılabilir.");
 
         var previous = await _terms.GetActiveAsync(ct);
         if (previous is not null && request.Year <= previous.Year)
-            throw new DomainValidationException(nameof(request.Year), $"Yeni dönem, etkin dönemden ({previous.Year}) sonraki bir yıl olmalıdır.");
+            throw new DomainValidationException(nameof(request.Year), $"Yeni dönem, etkin dönemden ({Label(previous.Year)}) sonra gelmelidir.");
 
         await using var tx = await _uow.BeginTransactionAsync(ct);
 
@@ -59,7 +59,7 @@ public class ProgramTermService : IProgramTermService
             previous.IsActive = false;
             previous.ArchivedAt = _clock.UtcNow;
             await _terms.CloseOpenParticipationsAsync(previous.Id, request.StartDate.AddDays(-1),
-                $"{previous.Year} program dönemi sona erdi.", ct);
+                $"{Label(previous.Year)} program dönemi sona erdi.", ct);
             await _uow.SaveChangesAsync(ct);
         }
 
@@ -75,7 +75,7 @@ public class ProgramTermService : IProgramTermService
         await _uow.SaveChangesAsync(ct);
 
         await _audit.RecordAsync(AuditActions.TermStarted, nameof(ProgramTerm), term.Id,
-            previous is null ? $"{term.Year} dönemi başlatıldı." : $"{term.Year} dönemi başlatıldı; {previous.Year} dönemi arşive alındı.", ct: ct);
+            previous is null ? $"{Label(term.Year)} dönemi başlatıldı." : $"{Label(term.Year)} dönemi başlatıldı; {Label(previous.Year)} dönemi arşive alındı.", ct: ct);
         await _uow.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
 
@@ -91,7 +91,7 @@ public class ProgramTermService : IProgramTermService
         term.EndDate = request.EndDate;
 
         await _audit.RecordAsync(AuditActions.TermUpdated, nameof(ProgramTerm), term.Id,
-            $"{term.Year} dönemi: {request.StartDate:dd.MM.yyyy} - {request.EndDate:dd.MM.yyyy}", ct: ct);
+            $"{Label(term.Year)} dönemi: {request.StartDate:dd.MM.yyyy} - {request.EndDate:dd.MM.yyyy}", ct: ct);
         await _uow.SaveChangesAsync(ct);
         return ToDto(term);
     }
@@ -103,19 +103,25 @@ public class ProgramTermService : IProgramTermService
         if (start == default) errors.Add("StartDate", "Başlangıç tarihi zorunludur.");
         if (end == default) errors.Add("EndDate", "Bitiş tarihi zorunludur.");
         if (start != default && end != default && end <= start) errors.Add("EndDate", "Bitiş tarihi başlangıçtan sonra olmalıdır.");
-        // Dönem bir program yılıdır: izin hakkı, raporlar ve arşiv yıl üzerinden yürür.
-        if ((start != default && start.Year != year) || (end != default && end.Year != year))
-            errors.Add("StartDate", $"Dönem tarihleri {year} yılı içinde olmalıdır.");
+        // Dönem bir akademik yıldır (ör. 2026-2027): {year} yılında başlar, en geç {year + 1} yılında biter.
+        if (start != default && start.Year != year)
+            errors.Add("StartDate", $"{Label(year)} dönemi {year} yılı içinde başlamalıdır.");
+        if (end != default && end.Year != year && end.Year != year + 1)
+            errors.Add("EndDate", $"{Label(year)} dönemi en geç {year + 1} yılı içinde bitmelidir.");
         errors.ThrowIfAny();
 
         var trimmed = InputNormalizer.Name(name ?? string.Empty);
-        return trimmed.Length > 0 ? trimmed : $"{year} İŞKUR Gençlik Programı";
+        return trimmed.Length > 0 ? trimmed : $"{Label(year)} Dönemi";
     }
+
+    /// <summary>Akademik yıl etiketi: 2026 → "2026-2027".</summary>
+    public static string Label(int year) => $"{year}-{year + 1}";
 
     internal static ProgramTermDto ToDto(ProgramTerm t) => new()
     {
         Id = t.Id,
         Year = t.Year,
+        Label = Label(t.Year),
         Name = t.Name,
         StartDate = t.StartDate,
         EndDate = t.EndDate,

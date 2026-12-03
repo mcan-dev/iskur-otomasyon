@@ -68,11 +68,10 @@ public class LeaveServiceTests
     }
 
     [Fact]
-    public async Task Calendar_WithoutApprovedPlan_HasNothingToSelect()
+    public async Task Calendar_WithoutAPlan_HasNothingToSelect()
     {
         using var db = new TestDb();
         var seed = TestData.Seed(db);
-        AddPlan(db, seed.MehmetId, 2026, 11, WorkPlanStatus.Draft, 3, 5);
         db.Current.As(UserRole.Student, seed.MehmetUserId);
 
         using var scope = db.NewScope();
@@ -170,15 +169,31 @@ public class LeaveServiceTests
     }
 
     [Fact]
-    public async Task Request_WithoutAnApprovedPlan_IsRejected()
+    public async Task Request_WithoutAPlan_IsRejected()
     {
         using var db = new TestDb();
         var seed = TestData.Seed(db);
-        AddPlan(db, seed.MehmetId, 2026, 11, WorkPlanStatus.Draft, 3, 5, 10);
         db.Current.As(UserRole.Student, seed.MehmetUserId);
 
         using var scope = db.NewScope();
         await Assert.ThrowsAsync<ConflictException>(() => scope.Leaves.RequestAsync(Leave(3)));
+    }
+
+    [Fact]
+    public async Task Request_OnADayOfADraftPlan_AndForToday_IsAllowed()
+    {
+        using var db = new TestDb();
+        var seed = TestData.Seed(db);
+        // Bugün 21 Ekim 2026; taslak plan bugünü de içeriyor.
+        AddPlan(db, seed.MehmetId, 2026, 10, WorkPlanStatus.Draft, 21, 23, 28);
+        db.Current.As(UserRole.Student, seed.MehmetUserId);
+
+        using var scope = db.NewScope();
+        var calendar = await scope.Leaves.GetMyCalendarAsync(2026, 10);
+        Assert.True(calendar.Days.Single(d => d.Date == new DateOnly(2026, 10, 21)).CanSelect);
+
+        var created = await scope.Leaves.RequestAsync(new CreateLeaveRequest { Days = new() { new DateOnly(2026, 10, 21) }, Reason = LeaveReason.Health });
+        Assert.Single(created);
     }
 
     [Fact]

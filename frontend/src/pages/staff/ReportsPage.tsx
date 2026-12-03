@@ -4,6 +4,7 @@ import type { Department, ReportTable, StudentSummary, User } from '../../api/ty
 import StudentPicker from '../../components/StudentPicker';
 import { Alert, Card, Empty, Field } from '../../components/ui';
 import { monthName, reportKinds } from '../../format';
+import { useTermMonth } from '../../auth/TermContext';
 import { useLoad } from '../../useLoad';
 import { Filters } from './parts';
 
@@ -11,10 +12,10 @@ export default function ReportsPage() {
   // Raporlar yalnızca fakülte sekreteri / dekanlık hesabında açılır.
   const kinds = reportKinds;
 
-  const now = new Date();
+  const termMonth = useTermMonth();
   const [kind, setKind] = useState(kinds[0].id);
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
+  const [year, setYear] = useState(termMonth.year);
+  const [month, setMonth] = useState(termMonth.month);
   const [departmentId, setDepartmentId] = useState('');
   const [advisorId, setAdvisorId] = useState('');
   const [active, setActive] = useState('');

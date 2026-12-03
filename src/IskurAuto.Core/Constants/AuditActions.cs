@@ -77,4 +77,5 @@ public static class AuditActions
     public const string WorkPlanSubmitted    = "WorkPlan.Submitted";
     public const string WorkPlanRevisionRequested = "WorkPlan.RevisionRequested";
     public const string WorkPlanCorrected    = "WorkPlan.Corrected";
+    public const string AnnouncementPublished = "Announcement.Published";
 }

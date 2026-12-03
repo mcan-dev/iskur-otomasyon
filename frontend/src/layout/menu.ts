@@ -21,6 +21,7 @@ export const menus: Record<Role, MenuItem[]> = {
   FacultyAdmin: [
     home,
     { path: '/ogrenciler', label: 'Öğrenciler', icon: 'users', desc: 'Öğrenci ekle, düzenle, toplu ata ve incele' },
+    { path: '/duyurular', label: 'Duyurular', icon: 'bell', desc: 'Herkese ya da seçili bölüm ve birimlere duyuru yayımla' },
     { path: '/plan-onaylari', label: 'Çalışma Planları', icon: 'check', desc: 'Gönderilen planlar; notla düzenleme iste veya düzelt' },
     { path: '/calisanlar', label: 'Kim Ne Zaman Çalışıyor', icon: 'calendar', desc: 'Günlere göre çalışan öğrenciler ve geçmiş yıllar' },
     { path: '/izinler', label: 'İzinler', icon: 'mail', desc: 'Öğrenci izinlerini izle, gerekirse iptal et' },
@@ -40,6 +41,7 @@ export const menus: Record<Role, MenuItem[]> = {
     { path: '/izinler', label: 'İzin ve Devamsızlık', icon: 'mail', desc: 'Bölüm izin ve devamsızlık durumu' },
     { path: '/gorevler', label: 'Görevler', icon: 'tasks', desc: 'Görevleri ve durumlarını izle' },
     { path: '/bildirimler', label: 'Devamsızlık Bildirimleri', icon: 'bell', desc: 'Sorumlu personelden gelen bildirimler' },
+    { path: '/duyurular', label: 'Duyurular', icon: 'mail', desc: 'Fakülte sekreterliğinin duyuruları' },
   ],
   Advisor: [
     home,
@@ -49,6 +51,7 @@ export const menus: Record<Role, MenuItem[]> = {
     { path: '/izinler', label: 'İzin Durumu', icon: 'mail', desc: 'Öğrencilerinizin izin durumu' },
     { path: '/gorevler', label: 'Görev ve Değerlendirme', icon: 'tasks', desc: 'Görev ver, değerlendirme notu yaz' },
     { path: '/bildirimler', label: 'Devamsızlık Bildirimi', icon: 'bell', desc: 'Birim sorumlusuna bildirim gönder' },
+    { path: '/duyurular', label: 'Duyurular', icon: 'mail', desc: 'Fakülte sekreterliğinin duyuruları' },
   ],
   Student: [
     home,
@@ -57,6 +60,7 @@ export const menus: Record<Role, MenuItem[]> = {
     { path: '/devam-kaydi', label: 'Karekod ile Devam', icon: 'qr', desc: 'Günlük devam kaydını karekodla yap' },
     { path: '/gorevlerim', label: 'Görevlerim', icon: 'tasks', desc: 'Verilen görevler ve değerlendirmeler' },
     { path: '/gecmis', label: 'Geçmiş Kayıtlarım', icon: 'clock', desc: 'Plan, izin, devamsızlık ve devam geçmişi' },
+    { path: '/duyurular', label: 'Duyurular', icon: 'bell', desc: 'Fakülte sekreterliğinin duyuruları' },
     { path: '/profil', label: 'Profilim', icon: 'user', desc: 'Kişisel bilgiler, IBAN ve çalışma günü hakkı' },
   ],
 };

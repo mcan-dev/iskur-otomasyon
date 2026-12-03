@@ -7,17 +7,13 @@ import { fmtDate, terminationBasisLabels, todayIso } from '../../format';
 import { useLoad } from '../../useLoad';
 
 export default function TerminationsPage() {
-  const [year, setYear] = useState(new Date().getFullYear());
-  const list = useLoad(() => api.get<Termination[]>(`/api/terminations?year=${year}`), [year]);
+  const list = useLoad(() => api.get<Termination[]>('/api/terminations'), []);
 
   return (
     <div className="two-col">
       <Card title="İlişik kesme kararları" subtitle="Karar kaydedilince öğrencinin program katılımı sona erer; kayıtlar silinmez.">
-        <div className="row" style={{ marginBottom: 12 }}>
-          <label className="row">Yıl <input type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} style={{ width: 90 }} /></label>
-        </div>
         {list.error && <Alert>{list.error}</Alert>}
-        {list.data && list.data.length === 0 && <Empty>Bu yıl için ilişik kesme kararı yok.</Empty>}
+        {list.data && list.data.length === 0 && <Empty>Bu dönemde ilişik kesme kararı yok.</Empty>}
         {list.data && list.data.length > 0 && (
           <div className="scroll-x">
             <table className="table">
