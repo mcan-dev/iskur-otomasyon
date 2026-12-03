@@ -56,7 +56,7 @@ public class StudentService : IStudentService
     {
         _current.RequireRole(UserRole.Student);
         var student = await LoadMineAsync(ct);
-        return student.ToDetail(revealPersonalData: true);   // kendi verisi: ham gösterilir
+        return student.ToDetail(revealPersonalData: true, revealIban: true);   // kendi verisi: ham gösterilir
     }
 
     public async Task<StudentDetailDto> UpdateMyProfileAsync(UpdateMyProfileRequest request, CancellationToken ct = default)
@@ -88,7 +88,7 @@ public class StudentService : IStudentService
             "Telefon ve IBAN güncellendi.", ct: ct);
         await _uow.SaveChangesAsync(ct);
 
-        return student.ToDetail(revealPersonalData: true);
+        return student.ToDetail(revealPersonalData: true, revealIban: true);
     }
 
     // ─── Personel: listeleme ve görüntüleme ───────────────────────────────────

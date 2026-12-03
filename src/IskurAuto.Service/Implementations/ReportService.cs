@@ -53,7 +53,23 @@ public class ReportService : IReportService
         _current = current;
     }
 
+    /// <summary>Ekranda gösterilen rapor: IBAN kısıtlı görünür (tam IBAN yalnızca Excel/CSV dökümünde).</summary>
     public async Task<ReportTable> GetAsync(ReportKind kind, ReportQuery query, CancellationToken ct = default)
+    {
+        var table = await BuildAsync(kind, query, ct);
+        var ibanColumn = table.Columns.ToList().IndexOf("IBAN");
+        if (ibanColumn < 0) return table;
+
+        return new ReportTable
+        {
+            Title = table.Title,
+            Columns = table.Columns,
+            Rows = table.Rows.Select(r => (IReadOnlyList<object?>)r.Select((cell, i) =>
+                i == ibanColumn && cell is string iban ? PersonalDataMasker.MaskIban(iban) : cell).ToList()).ToList()
+        };
+    }
+
+    private async Task<ReportTable> BuildAsync(ReportKind kind, ReportQuery query, CancellationToken ct)
     {
         Authorize(kind);
         Validate(kind, query);
@@ -86,7 +102,8 @@ public class ReportService : IReportService
 
     public async Task<ReportFile> ExportAsync(ReportKind kind, ReportQuery query, ReportFormat format, CancellationToken ct = default)
     {
-        var table = await GetAsync(kind, query, ct);
+        // Döküm dosyası: IBAN tam yazılır (yalnızca fakülte sekreteri bu raporu indirebilir).
+        var table = await BuildAsync(kind, query, ct);
 
         await _audit.RecordAsync(AuditActions.ReportExported, nameof(ReportKind),
             details: $"{TurkishText.Report(kind)}; {(format == ReportFormat.Csv ? "CSV" : "Excel")}; {table.Rows.Count} satır", ct: ct);

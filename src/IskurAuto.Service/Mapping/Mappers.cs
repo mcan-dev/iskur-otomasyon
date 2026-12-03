@@ -58,7 +58,11 @@ public static class Mappers
     };
 
     /// <param name="revealPersonalData">true ise TC ve IBAN ham; false ise maskeli döner.</param>
-    public static StudentDetailDto ToDetail(this StudentProfile s, bool revealPersonalData) => new()
+    /// <summary>
+    /// Öğrenci ayrıntısı. IBAN yalnızca öğrencinin kendisine tam gösterilir; personel ekranlarında (fakülte sekreteri dahil)
+    /// her zaman kısıtlıdır. Tam IBAN'ı yalnızca fakülte sekreteri Excel/CSV dökümünde görür.
+    /// </summary>
+    public static StudentDetailDto ToDetail(this StudentProfile s, bool revealPersonalData, bool revealIban = false) => new()
     {
         LeaveDayAllowance = s.LeaveDayAllowance,
         Id = s.Id,
@@ -68,7 +72,7 @@ public static class Mappers
         PhoneNumber = s.User.PhoneNumber,
         IsPersonalDataMasked = !revealPersonalData,
         NationalId = revealPersonalData ? s.NationalId : PersonalDataMasker.MaskNationalId(s.NationalId),
-        Iban = revealPersonalData ? s.Iban : PersonalDataMasker.MaskIban(s.Iban),
+        Iban = revealIban ? s.Iban : PersonalDataMasker.MaskIban(s.Iban),
         StudentNumber = s.StudentNumber,
         DepartmentId = s.DepartmentId,
         DepartmentName = s.Department.Name,

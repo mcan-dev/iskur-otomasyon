@@ -76,7 +76,9 @@ function General({ student: s, role, onChanged }: { student: StudentDetailStaff;
             <dt>T.C. kimlik no</dt><dd>{s.nationalId}</dd>
             <dt>IBAN</dt><dd>{s.iban}</dd>
           </dl>
-          {s.isPersonalDataMasked && <p className="muted small" style={{ marginTop: 8 }}>T.C. ve IBAN bilgisi yetkiniz gereği maskelidir.</p>}
+          <p className="muted small" style={{ marginTop: 8 }}>
+            {s.isPersonalDataMasked ? 'T.C. ve IBAN bilgisi yetkiniz gereği maskelidir.' : 'IBAN ekranda kısıtlı gösterilir; tam hâli yalnızca sekreterin indirdiği Excel dökümünde yer alır.'}
+          </p>
         </Card>
         <Card title="Geçmiş">
           <h3 className="sub">Programa katılım</h3>
