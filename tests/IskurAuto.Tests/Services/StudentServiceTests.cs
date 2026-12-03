@@ -261,8 +261,10 @@ public class StudentManagementTests
     private static async Task<int> AddStudentAsync(TestDb db, int departmentId, string number, string nationalId)
     {
         using var ctx = db.NewContext();
+        var termId = ctx.ProgramTerms.Single(t => t.IsActive).Id;
         var profile = new IskurAuto.Core.Entities.StudentProfile
         {
+            ProgramTermId = termId,
             User = new IskurAuto.Core.Entities.User { FullName = $"Öğrenci {number}", Email = $"{number}@ogr.test", PasswordHash = "x", Role = UserRole.Student },
             NationalId = nationalId, Iban = "TR400006200000000000000001", StudentNumber = number, DepartmentId = departmentId, RegistrationYear = 2025
         };

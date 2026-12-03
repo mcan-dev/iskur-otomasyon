@@ -411,7 +411,7 @@ public class WorkPlanServiceTests
             await scope.WorkPlans.SaveMyPlanAsync(ValidPlan());
 
         using var verify = db.NewContext();
-        var log = await verify.AuditLogs.SingleAsync(a => a.Action == AuditActions.WorkPlanSaved);
+        var log = await verify.AuditLogs.SingleAsync(a => a.Action == AuditActions.WorkPlanSubmitted);
         Assert.Equal("Kasım 2026 planı gönderildi, 4 gün seçildi", log.Details);
     }
 }
