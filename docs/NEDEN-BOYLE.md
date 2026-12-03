@@ -12,13 +12,13 @@ anlaşılır ve test edilir.
 
 ### Neden Repository + UnitOfWork?
 Repository sorguyu saklar, UnitOfWork "birden çok değişikliği tek seferde kaydet / hepsi olmazsa hiçbiri olmasın" garantisi verir
-(örn. eski danışmanı kapat + yenisini ekle + denetim yaz = tek transaction).
+(örn. eski sorumlu personeli kapat + yenisini ekle + denetim yaz = tek transaction).
 
 ### Neden DTO? Entity'yi neden doğrudan dönmüyoruz?
 `PasswordHash` gibi alanlar yanlışlıkla dışarı çıkmasın; tablo değişse bile frontend'in gördüğü sözleşme sabit kalsın.
 
 ### Neden kayıtlar silinmiyor, `EndDate` ile kapatılıyor?
-Belge madde 9: geçmiş kaybolmamalı. "Mehmet 2025'te hangi birimde, hangi danışmanla çalıştı?" sorusu yalnızca geçmiş tutulursa cevaplanır.
+Belge madde 9: geçmiş kaybolmamalı. "Mehmet 2025'te hangi birimde, hangi sorumlu personelle çalıştı?" sorusu yalnızca geçmiş tutulursa cevaplanır.
 
 ### Neden "tek açık kayıt" kuralı veritabanında da var?
 Uygulama kodu bir gün hata yapsa bile veritabanı mükerrer açık kaydı reddeder (filtreli unique index). Kural iki yerde: kullanıcıya güzel mesaj için kodda,
@@ -85,11 +85,11 @@ Her 30 saniyede yeni bir kayıt üretmek hem gereksiz yazma hem de temizlik işi
 ### Karekodun paylaşılması nasıl engelleniyor?
 Tamamen engellenemez: fotoğrafı başkasına iletilebilir. Önlemler: jeton hemen eskir, öğrenci kendi hesabıyla giriş yapmış olmalıdır, oturum başına tek kayıt vardır ve o gün için onaylı planı bulunmayan öğrenci kayıt oluşturamaz. Reddedilen denemeler denetim kaydına düşer.
 
-### Okutma neden onaylı plana bağlı?
+### Okutma neden gönderilmiş plana bağlı?
 Belge, devamın çalışma planı ve izinle ilişkilendirilmesini ve planlanan ile gerçekleşenin karşılaştırılmasını istiyor. Planı olmayan ya da o gün izinli bir öğrencinin kaydı, karşılaştırmayı anlamsız kılardı.
 
 ### Oturumu kim açıyor?
-Belge "yetkili kullanıcı" diyor. Fakülte yönetimi tüm fakülte için, bölüm başkanı yalnızca kendi bölümü için açabilir. Danışman ve öğrenci açamaz.
+Belge "yetkili kullanıcı" diyor. Fakülte yönetimi tüm fakülte için, birim sorumlusu yalnızca kendi bölümü için açabilir. Sorumlu personel ve öğrenci açamaz.
 
 ### Neden otomatik devamsızlık yazılmıyor?
 Devamsızlık idari bir karardır ve izin hakkını etkiler. Planlı günde kayıt yoksa sistem bunu karşılaştırmada "kayıt yok" olarak gösterir; devamsızlık kaydını fakülte yönetimi girer.
@@ -104,13 +104,13 @@ Belge önceki değerlendirmelerin ve değişikliklerin korunmasını istiyor. G�
 Değerlendirme geçmişi o görevin belirli bir tanımına bağlı. Tanım sonradan değişirse eski notlar yanlış bağlama kalırdı. Yanlış atanan görev için yeni görev açılır.
 
 ### Kim değerlendirebiliyor?
-Belge danışman öğretim elemanını söylüyor. Bu yüzden yalnızca öğrencinin şu anki danışmanı not ekler ve durum değiştirir. Bölüm başkanı ve fakülte yönetimi görüntüler. Danışman değişirse eski notlar kalır.
+Belge sorumlu personel öğretim elemanını söylüyor. Bu yüzden yalnızca öğrencinin şu anki sorumlu personeli not ekler ve durum değiştirir. Birim sorumlusu ve fakülte yönetimi görüntüler. Sorumlu personel değişirse eski notlar kalır.
 
-### Öğrenci danışman notlarını görüyor mu?
+### Öğrenci sorumlu personel notlarını görüyor mu?
 Evet. Görevin ne durumda olduğunu ve nedenini bilmesi gerekir. Notları öğrenciden gizli tutmak istenirse tek bir alanla ayrılabilir; belge bunu belirtmiyor.
 
 ### Devamsızlık bildirimi neden devamsızlık kaydından ayrı?
-Danışmanın bildirimi bir ihbar, devamsızlık kaydı ise izin hakkını etkileyen idari karardır. Bildirim bölüm başkanını bilgilendirir; kaydı fakülte yönetimi kendi incelemesiyle girer.
+Sorumlu personelin bildirimi bir ihbar, devamsızlık kaydı ise izin hakkını etkileyen idari karardır. Bildirim birim sorumlusunu bilgilendirir; kaydı fakülte yönetimi kendi incelemesiyle girer.
 
 ### Raporlar neden hep aynı tablo biçiminde?
 Belge her raporun hem ekranda hem Excel/CSV olarak, aynı filtrelerle alınmasını istiyor. Her rapora ayrı sınıf yazmak yerine hepsi başlık, sütun ve satırdan oluşan tek bir biçimde döner; ekran bunu çizer, dosya yazıcısı aynı tablodan dosya üretir. İki çıktı birbirinden ayrılamaz.
@@ -119,7 +119,7 @@ Belge her raporun hem ekranda hem Excel/CSV olarak, aynı filtrelerle alınması
 Plan, devam, izin ve devamsızlık kayıtları zaten saklı ve silinmiyor. Rapor bunlardan her seferinde hesaplandığı için geçmiş bir ay sorgulandığında da o günkü kayıtlarla doğru sonuç verir ve ayrı bir tabloyla senkron tutma derdi olmaz.
 
 ### Çalışma saati nasıl hesaplanıyor?
-Öğrencinin onaylı planındaki günlerden devam kaydı olanlar sayılır, her gün tam gündür. Sonuç günlük saatle çarpılır (ayarda, varsayılan 7,5: İŞKUR programında haftada 3 gün ve en fazla 22,5 saat çalışılır). Plan dışı bir güne elle yazılan kayıt saate eklenmez: belge planlanan ile gerçekleşenin karşılaştırılmasını istiyor ve plansız çalışma bu karşılaştırmayı bozardı.
+Öğrencinin gönderilmiş planındaki günlerden devam kaydı olanlar sayılır, her gün tam gündür. Sonuç günlük saatle çarpılır (ayarda, varsayılan 7,5: İŞKUR programında haftada 3 gün ve en fazla 22,5 saat çalışılır). Plan dışı bir güne elle yazılan kayıt saate eklenmez: belge planlanan ile gerçekleşenin karşılaştırılmasını istiyor ve plansız çalışma bu karşılaştırmayı bozardı.
 
 ### Excel dosyası neden kütüphanesiz yazılıyor?
 Yalnızca başlıklı bir tablo gerekiyor. Dış kütüphane eklemek bağımlılık, lisans ve sürüm yükü getirirdi. .xlsx zaten bir zip içindeki küçük XML dosyalarıdır; yazıcı kısa ve testle doğrulanıyor. Biçimlendirme veya formül gerekirse o noktada kütüphaneye geçilebilir.

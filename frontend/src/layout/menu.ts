@@ -8,8 +8,8 @@ export interface MenuItem {
 }
 
 export const roleLabels: Record<Role, string> = {
-  FacultyAdmin: 'Fakülte Sekreterliği',
-  DepartmentHead: 'Birim Yetkilisi',
+  FacultyAdmin: 'Fakülte Sekreteri',
+  DepartmentHead: 'Birim Sorumlusu',
   Advisor: 'Sorumlu Personel',
   Student: 'Öğrenci',
 };
@@ -21,7 +21,7 @@ export const menus: Record<Role, MenuItem[]> = {
   FacultyAdmin: [
     home,
     { path: '/ogrenciler', label: 'Öğrenciler', icon: 'users', desc: 'Öğrenci ekle, düzenle, toplu ata ve incele' },
-    { path: '/plan-onaylari', label: 'Çalışma Planı Onayları', icon: 'check', desc: 'Aylık planları onayla veya reddet' },
+    { path: '/plan-onaylari', label: 'Çalışma Planları', icon: 'check', desc: 'Gönderilen planlar; notla düzenleme iste veya düzelt' },
     { path: '/calisanlar', label: 'Kim Ne Zaman Çalışıyor', icon: 'calendar', desc: 'Günlere göre çalışan öğrenciler ve geçmiş yıllar' },
     { path: '/izinler', label: 'İzinler', icon: 'mail', desc: 'Öğrenci izinlerini izle, gerekirse iptal et' },
     { path: '/devamsizlik', label: 'Devamsızlık', icon: 'alert', desc: 'Devamsızlık kayıtları ve sınır uyarıları' },
@@ -48,7 +48,7 @@ export const menus: Record<Role, MenuItem[]> = {
     { path: '/devam', label: 'Devam Durumu', icon: 'qr', desc: 'Öğrencilerin karekodlu devam kayıtları' },
     { path: '/izinler', label: 'İzin Durumu', icon: 'mail', desc: 'Öğrencilerinizin izin durumu' },
     { path: '/gorevler', label: 'Görev ve Değerlendirme', icon: 'tasks', desc: 'Görev ver, değerlendirme notu yaz' },
-    { path: '/bildirimler', label: 'Devamsızlık Bildirimi', icon: 'bell', desc: 'Birim yetkilisine bildirim gönder' },
+    { path: '/bildirimler', label: 'Devamsızlık Bildirimi', icon: 'bell', desc: 'Birim sorumlusuna bildirim gönder' },
   ],
   Student: [
     home,

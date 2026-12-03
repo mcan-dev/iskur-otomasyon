@@ -39,7 +39,6 @@ public class ReportServiceTests
                 Year = 2026, Month = 10,
                 Days = new[] { 1, 6, 14, 21, 28 }.Select(d => new WorkPlanDayInput { Date = new DateOnly(2026, 10, d) }).ToList()
             });
-            await scope.WorkPlans.ReviewAsync(plan.Id, new ReviewWorkPlanRequest { Approve = true });
         }
 
         SessionDto session;
@@ -236,7 +235,7 @@ public class ReportServiceTests
         await Assert.ThrowsAsync<ForbiddenException>(() => scope.Reports.GetAsync(ReportKind.TerminationReview, new ReportQuery { Year = 2026 }));
     }
 
-    // ─── Danışman ve öğrenci listeleri ───────────────────────────────────────
+    // ─── Sorumlu personel ve öğrenci listeleri ───────────────────────────────────────
 
     [Fact]
     public async Task AdvisorReport_CountsStudentsAndTasksPerAdvisor()
@@ -273,6 +272,29 @@ public class ReportServiceTests
         Assert.Equal(2, (await ReportAsync(f, ReportKind.StudentList, new ReportQuery())).Rows.Count);
     }
 
+    // ─── Detaylı puantaj ─────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task DetailedTimesheet_Marks1_I_G_AndTotalsComeFromTheSameRecords()
+    {
+        using var f = await CreateAsync();
+        TestData.AddLeaveDays(f.Db, f.Seed.MehmetId, new DateOnly(2026, 10, 28), new DateOnly(2026, 10, 28));
+
+        var table = await ReportAsync(f, ReportKind.DetailedTimesheet, October);
+
+        var row = Assert.Single(table.Rows);
+        Assert.Equal(4 + 31 + 3, table.Columns.Count);
+        string Day(int d) => (string)row[3 + d]!;
+        Assert.Equal("G", Day(1));
+        Assert.Equal("", Day(2));      // plansız gün boş
+        Assert.Equal("G", Day(6));
+        Assert.Equal("1", Day(21));    // karekodla devam
+        Assert.Equal("İ", Day(28));
+        Assert.Equal(1, row[^3]);
+        Assert.Equal(1, row[^2]);
+        Assert.Equal(3, row[^1]);
+    }
+
     // ─── Aylık döküm ─────────────────────────────────────────────────────────
 
     [Fact]
@@ -289,7 +311,8 @@ public class ReportServiceTests
         Assert.Equal("Bilgisayar Mühendisliği", row[3]);
         Assert.Equal("Bilgisayar Laboratuvarı", row[4]);
         Assert.Equal("Ekim 2026", row[5]);
-        Assert.Equal(7.5m, row[9]);
+        Assert.Equal(3m, row[9]);       // gelmedi: 1, 6 ve 14 Ekim
+        Assert.Equal(7.5m, row[10]);
 
         using var verify = f.Db.NewContext();
         Assert.True(await verify.AuditLogs.AnyAsync(a => a.Action == AuditActions.ReportViewed));

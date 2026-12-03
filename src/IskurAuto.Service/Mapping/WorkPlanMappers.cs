@@ -23,6 +23,7 @@ public static class WorkPlanMappers
             Status = plan.Status,
             StudentNote = plan.StudentNote,
             LastSavedAt = plan.LastSavedAt,
+            SubmittedAt = plan.SubmittedAt,
             ReviewedByName = plan.ReviewedByUser?.FullName,
             ReviewedAt = plan.ReviewedAt,
             ReviewNote = plan.ReviewNote,
@@ -34,6 +35,14 @@ public static class WorkPlanMappers
                 IsLessonDay = d.IsLessonDay,
                 Note = d.Note,
                 Hours = settings.DailyHours
+            }).ToList(),
+            Revisions = plan.Revisions.OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id).Select(r => new WorkPlanRevisionDto
+            {
+                Action = r.Action,
+                Note = r.Note,
+                Days = r.Days.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => DateOnly.ParseExact(x, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)).ToList(),
+                ByName = r.ByUser?.FullName,
+                At = r.CreatedAt
             }).ToList()
         };
     }

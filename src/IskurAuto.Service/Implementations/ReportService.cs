@@ -71,10 +71,11 @@ public class ReportService : IReportService
             ReportKind.Advisor => await AdvisorReportAsync(query, scope, students, ct),
             ReportKind.StudentList => StudentList(students),
             ReportKind.MonthlyStatement => await MonthlyStatementAsync(query, scope, students, ct),
+            ReportKind.DetailedTimesheet => await DetailedTimesheetAsync(query, scope, students, ct),
             _ => throw new DomainValidationException(nameof(kind), "Bilinmeyen rapor türü.")
         };
 
-        if (kind == ReportKind.MonthlyStatement)
+        if (kind is ReportKind.MonthlyStatement or ReportKind.DetailedTimesheet)
         {
             await _audit.RecordAsync(AuditActions.ReportViewed, nameof(ReportKind), details: $"{TurkishText.Report(kind)}; {table.Rows.Count} satır", ct: ct);
             await _uow.SaveChangesAsync(ct);
@@ -102,7 +103,7 @@ public class ReportService : IReportService
 
     // ── Yetki ve kapsam ──────────────────────────────────────────────────────
 
-    // Raporların tamamı (ay sonu dökümü dahil) yalnızca fakülte sekreterliği / dekanlık içindir.
+    // Raporların tamamı (ay sonu dökümü dahil) yalnızca fakülte sekreteri / dekanlık içindir.
     private void Authorize(ReportKind kind) => _current.RequireRole(UserRole.FacultyAdmin);
 
     private static void Validate(ReportKind kind, ReportQuery query)
@@ -110,7 +111,7 @@ public class ReportService : IReportService
         var errors = new ValidationErrors();
 
         var needsYear = kind is not ReportKind.StudentList;
-        var needsMonth = kind is ReportKind.MonthlyWork or ReportKind.MonthlyStatement;
+        var needsMonth = kind is ReportKind.MonthlyWork or ReportKind.MonthlyStatement or ReportKind.DetailedTimesheet;
 
         if (needsYear && query.Year is null) errors.Add(nameof(query.Year), "Yıl seçmelisiniz.");
         if (needsMonth && query.Month is null) errors.Add(nameof(query.Month), "Ay seçmelisiniz.");
@@ -206,17 +207,86 @@ public class ReportService : IReportService
                 var f = figures[s.Id];
                 return Row(s.NationalId, s.User.FullName, s.Iban, s.Department.Name,
                     s.CurrentUnitAssignment?.WorkUnit.Name ?? "", $"{MonthNames[month - 1]} {year}",
-                    f.PlannedDays, f.AttendedDays, f.LeaveDays, f.Hours);
+                    f.PlannedDays, f.AttendedDays, f.LeaveDays, f.RecordedAbsenceDays + f.MissingDays, f.Hours);
             }).ToList();
 
         return new ReportTable
         {
-            Title = $"Aylık çalışma dökümü - {MonthNames[month - 1]} {year}",
+            Title = $"Aylık çalışma dökümü (icmal) - {MonthNames[month - 1]} {year}",
             Columns = new[]
             {
                 "T.C. Kimlik No", "Ad Soyad", "IBAN", "Bölüm", "Çalışma Birimi", "Dönem",
-                "Planlanan Gün", "Gerçekleşen Gün", "İzinli Gün", "Toplam Çalışma Saati"
+                "Planlanan Gün", "Gerçekleşen Gün", "İzinli Gün", "Gelmedi", "Toplam Çalışma Saati"
             },
+            Rows = rows
+        };
+    }
+
+    /// <summary>
+    /// Detaylı puantaj (rapor 10): her gün hücresinde 1 = çalıştı, İ = izinli, G = gelmedi; plansız ve henüz
+    /// gelmemiş günler boş kalır. Sonda çalıştı / izinli / gelmedi toplamları. Kaynak, icmal ile aynı kayıtlardır.
+    /// </summary>
+    private async Task<ReportTable> DetailedTimesheetAsync(ReportQuery query, StudentSearchCriteria scope,
+        IReadOnlyList<StudentProfile> students, CancellationToken ct)
+    {
+        var (year, month) = (query.Year!.Value, query.Month!.Value);
+        var first = new DateOnly(year, month, 1);
+        var dayCount = DateTime.DaysInMonth(year, month);
+        var today = _clock.Today;
+
+        var plans = (await _plans.SearchAsync(new WorkPlanSearchCriteria
+        {
+            Year = year, Month = month, StudentId = scope.StudentId, DepartmentId = scope.DepartmentId,
+            AdvisorUserId = scope.AdvisorUserId, EffectiveOnly = true
+        }, ct)).ToDictionary(p => p.StudentProfileId, p => p.Days.Select(d => d.Date).ToHashSet());
+        var attended = (await _records.SearchAsync(new AttendanceSearchCriteria
+        {
+            Year = year, Month = month, StudentId = scope.StudentId, DepartmentId = scope.DepartmentId, AdvisorUserId = scope.AdvisorUserId
+        }, ct)).ToLookup(r => r.StudentProfileId, r => r.Date);
+        var leaves = (await _leaves.SearchAsync(new LeaveSearchCriteria
+        {
+            Year = year, Month = month, StudentId = scope.StudentId, DepartmentId = scope.DepartmentId,
+            AdvisorUserId = scope.AdvisorUserId, Status = LeaveStatus.Approved
+        }, ct)).ToLookup(l => l.StudentProfileId, l => l.StartDate);
+        var absences = (await _absences.SearchAsync(new AbsenceSearchCriteria
+        {
+            Year = year, Month = month, StudentId = scope.StudentId, DepartmentId = scope.DepartmentId, AdvisorUserId = scope.AdvisorUserId
+        }, ct)).Where(a => !a.IsRevoked).ToLookup(a => a.StudentProfileId, a => a.Date);
+
+        var rows = new List<IReadOnlyList<object?>>();
+        foreach (var s in students)
+        {
+            if (!plans.TryGetValue(s.Id, out var planned)) continue;
+            var worked = attended[s.Id].ToHashSet();
+            var onLeave = leaves[s.Id].ToHashSet();
+            var absent = absences[s.Id].ToHashSet();
+
+            var cells = new List<object?> { s.NationalId, s.User.FullName, s.Department.Name, s.CurrentUnitAssignment?.WorkUnit.Name ?? "" };
+            int w = 0, l = 0, g = 0;
+            for (var d = 0; d < dayCount; d++)
+            {
+                var date = first.AddDays(d);
+                string code = "";
+                if (planned.Contains(date))
+                {
+                    if (onLeave.Contains(date)) { code = "İ"; l++; }
+                    else if (worked.Contains(date)) { code = "1"; w++; }
+                    else if (absent.Contains(date) || date < today) { code = "G"; g++; }
+                }
+                cells.Add(code);
+            }
+            cells.Add(w);
+            cells.Add(l);
+            cells.Add(g);
+            rows.Add(cells);
+        }
+
+        return new ReportTable
+        {
+            Title = $"Detaylı puantaj - {MonthNames[month - 1]} {year} (1 = çalıştı, İ = izinli, G = gelmedi)",
+            Columns = new[] { "T.C. Kimlik No", "Ad Soyad", "Bölüm", "Çalışma Birimi" }
+                .Concat(Enumerable.Range(1, dayCount).Select(d => d.ToString()))
+                .Concat(new[] { "Çalıştı", "İzinli", "Gelmedi" }).ToList(),
             Rows = rows
         };
     }
@@ -228,7 +298,7 @@ public class ReportService : IReportService
         var plans = (await _plans.SearchAsync(new WorkPlanSearchCriteria
         {
             Year = year, Month = month, StudentId = scope.StudentId, DepartmentId = scope.DepartmentId,
-            AdvisorUserId = scope.AdvisorUserId, Status = WorkPlanStatus.Approved
+            AdvisorUserId = scope.AdvisorUserId, EffectiveOnly = true
         }, ct)).ToDictionary(p => p.StudentProfileId);
 
         var attended = (await _records.SearchAsync(new AttendanceSearchCriteria

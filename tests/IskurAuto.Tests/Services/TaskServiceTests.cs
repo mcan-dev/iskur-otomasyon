@@ -70,7 +70,7 @@ public class TaskServiceTests
         using (var scope = db.NewScope())
             await Assert.ThrowsAsync<NotFoundException>(() => scope.Tasks.AssignAsync(Task(seed.ElifId)));
 
-        db.Current.As(UserRole.Advisor, seed.AdvisorYmId, seed.YmId);     // Mehmet'in danışmanı değil
+        db.Current.As(UserRole.Advisor, seed.AdvisorYmId, seed.YmId);     // Mehmet'in sorumlu personeli değil
         using (var scope = db.NewScope())
             await Assert.ThrowsAsync<NotFoundException>(() => scope.Tasks.AssignAsync(Task(seed.MehmetId)));
     }
@@ -185,7 +185,7 @@ public class TaskServiceTests
 
         db.Current.As(UserRole.Advisor, seed.AdvisorId, seed.BmId);
         using (var scope = db.NewScope())
-            await scope.Tasks.EvaluateAsync(task.Id, new EvaluateTaskRequest { Note = "Eski danışmanın notu" });
+            await scope.Tasks.EvaluateAsync(task.Id, new EvaluateTaskRequest { Note = "Eski sorumlu personelin notu" });
 
         using (var ctx = db.NewContext())
         {
@@ -205,8 +205,8 @@ public class TaskServiceTests
         db.Current.As(UserRole.Advisor, seed.AdvisorYmId, seed.YmId);
         using (var scope = db.NewScope())
         {
-            var updated = await scope.Tasks.EvaluateAsync(task.Id, new EvaluateTaskRequest { Note = "Yeni danışmanın notu" });
-            Assert.Equal(new[] { "Eski danışmanın notu", "Yeni danışmanın notu" }, updated.Evaluations.Select(e => e.Note).ToArray());
+            var updated = await scope.Tasks.EvaluateAsync(task.Id, new EvaluateTaskRequest { Note = "Yeni sorumlu personelin notu" });
+            Assert.Equal(new[] { "Eski sorumlu personelin notu", "Yeni sorumlu personelin notu" }, updated.Evaluations.Select(e => e.Note).ToArray());
         }
     }
 

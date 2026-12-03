@@ -29,7 +29,7 @@ public class WorkPlanServiceTests
     }
 
     [Fact]
-    public async Task SaveMyPlan_WithValidDays_StoresPendingPlanWithHours()
+    public async Task SaveMyPlan_WithValidDays_SubmitsPlanWithHours()
     {
         var (db, _) = StudentSession();
         using var _ = db;
@@ -37,7 +37,8 @@ public class WorkPlanServiceTests
 
         var plan = await scope.WorkPlans.SaveMyPlanAsync(ValidPlan());
 
-        Assert.Equal(WorkPlanStatus.Pending, plan.Status);
+        Assert.Equal(WorkPlanStatus.Submitted, plan.Status);
+        Assert.NotNull(plan.SubmittedAt);
         Assert.Equal(4, plan.PlannedDays);
         Assert.Equal(30m, plan.PlannedHours);
     }
@@ -56,7 +57,7 @@ public class WorkPlanServiceTests
     }
 
     [Fact]
-    public async Task SaveMyPlan_WhileWaitingForApproval_IsRejectedAndKeepsOriginalDays()
+    public async Task SaveMyPlan_AfterSubmission_IsRejectedAndKeepsOriginalDays()
     {
         var (db, _) = StudentSession();
         using var _ = db;
@@ -68,7 +69,7 @@ public class WorkPlanServiceTests
 
         using var verify = db.NewContext();
         var plan = await verify.WorkPlans.Include(p => p.Days).SingleAsync();
-        Assert.Equal(WorkPlanStatus.Pending, plan.Status);
+        Assert.Equal(WorkPlanStatus.Submitted, plan.Status);
         Assert.Contains(plan.Days, d => d.Date == new DateOnly(2026, 11, 3));
         Assert.DoesNotContain(plan.Days, d => d.Date == new DateOnly(2026, 11, 4));
     }
@@ -178,39 +179,37 @@ public class WorkPlanServiceTests
     }
 
     [Fact]
-    public async Task Review_Approve_LocksThePlanForTheStudent_ButNotForAdmin()
+    public async Task SaveMyPlan_AsDraft_CanBeChangedAndSubmittedLater_AndDraftIsNotEffective()
     {
         var (db, seed) = StudentSession();
         using var _ = db;
 
-        WorkPlanDto plan;
-        using (var scope = db.NewScope())
-            plan = await scope.WorkPlans.SaveMyPlanAsync(ValidPlan());
-
-        db.Current.As(UserRole.FacultyAdmin, seed.AdminId);
         using (var scope = db.NewScope())
         {
-            var reviewed = await scope.WorkPlans.ReviewAsync(plan.Id, new ReviewWorkPlanRequest { Approve = true });
-            Assert.Equal(WorkPlanStatus.Approved, reviewed.Status);
-            Assert.Equal("Ayşe Kaya", reviewed.ReviewedByName);
-            Assert.NotNull(reviewed.ReviewedAt);
+            var draft = ValidPlan();
+            draft.Submit = false;
+            var saved = await scope.WorkPlans.SaveMyPlanAsync(draft);
+            Assert.Equal(WorkPlanStatus.Draft, saved.Status);
+            Assert.Null(saved.SubmittedAt);
         }
 
-        db.Current.As(UserRole.Student, seed.MehmetUserId);
+        // Taslak plan izin üretmez.
         using (var scope = db.NewScope())
-            await Assert.ThrowsAsync<ConflictException>(() => scope.WorkPlans.SaveMyPlanAsync(ValidPlan()));
+            await Assert.ThrowsAsync<ConflictException>(() => scope.Leaves.RequestAsync(new CreateLeaveRequest
+            {
+                Days = [new DateOnly(2026, 11, 3)], Reason = LeaveReason.Personal
+            }));
 
-        db.Current.As(UserRole.FacultyAdmin, seed.AdminId);
         using (var scope = db.NewScope())
         {
-            var changed = await scope.WorkPlans.SaveForStudentAsync(seed.MehmetId, NovemberPlan(4, 10, 17, 24));
-            Assert.Equal(WorkPlanStatus.Pending, changed.Status);
-            Assert.Null(changed.ReviewedByName);
+            var submitted = await scope.WorkPlans.SaveMyPlanAsync(NovemberPlan(4, 10, 17, 24));
+            Assert.Equal(WorkPlanStatus.Submitted, submitted.Status);
+            Assert.Equal(new[] { WorkPlanAction.Submitted, WorkPlanAction.DraftSaved }, submitted.Revisions.Select(r => r.Action));
         }
     }
 
     [Fact]
-    public async Task Review_Reject_RequiresReason_AndKeepsPlanEditableAfterDeadline()
+    public async Task RevisionRequest_RequiresNote_StudentResubmitsEvenAfterDeadline()
     {
         var (db, seed) = StudentSession();
         using var _ = db;
@@ -223,25 +222,67 @@ public class WorkPlanServiceTests
         using (var scope = db.NewScope())
         {
             await Assert.ThrowsAsync<DomainValidationException>(() =>
-                scope.WorkPlans.ReviewAsync(plan.Id, new ReviewWorkPlanRequest { Approve = false }));
+                scope.WorkPlans.RequestRevisionAsync(plan.Id, new RequestRevisionRequest { Note = " " }));
 
-            var rejected = await scope.WorkPlans.ReviewAsync(plan.Id,
-                new ReviewWorkPlanRequest { Approve = false, Note = "Üçüncü hafta değişmeli" });
-            Assert.Equal(WorkPlanStatus.Rejected, rejected.Status);
-            Assert.Equal("Üçüncü hafta değişmeli", rejected.ReviewNote);
+            var requested = await scope.WorkPlans.RequestRevisionAsync(plan.Id, new RequestRevisionRequest { Note = "Üçüncü hafta değişmeli" });
+            Assert.Equal(WorkPlanStatus.RevisionRequested, requested.Status);
+            Assert.Equal("Üçüncü hafta değişmeli", requested.ReviewNote);
+            Assert.Equal("Ayşe Kaya", requested.ReviewedByName);
+
+            await Assert.ThrowsAsync<ConflictException>(() =>
+                scope.WorkPlans.RequestRevisionAsync(plan.Id, new RequestRevisionRequest { Note = "Tekrar" }));
         }
 
-        db.Clock.AdvanceDays(17);
+        db.Clock.AdvanceDays(17);   // düzenleme süresi geçti, ama düzenleme istenen plan yeniden gönderilebilir
         db.Current.As(UserRole.Student, seed.MehmetUserId);
         using (var scope = db.NewScope())
         {
-            var fixedPlan = await scope.WorkPlans.SaveMyPlanAsync(NovemberPlan(4, 10, 17, 24));
-            Assert.Equal(WorkPlanStatus.Pending, fixedPlan.Status);
+            var calendar = await scope.WorkPlans.GetMyCalendarAsync(2026, 11);
+            Assert.True(calendar.CanEdit);
+            Assert.Equal("Üçüncü hafta değişmeli", calendar.ReviewNote);
+
+            var draft = NovemberPlan(4, 10, 17, 24);
+            draft.Submit = false;
+            await Assert.ThrowsAsync<ConflictException>(() => scope.WorkPlans.SaveMyPlanAsync(draft));
+
+            var resubmitted = await scope.WorkPlans.SaveMyPlanAsync(NovemberPlan(4, 10, 17, 24));
+            Assert.Equal(WorkPlanStatus.Resubmitted, resubmitted.Status);
         }
     }
 
     [Fact]
-    public async Task Review_IsOnlyForFacultyAdmin()
+    public async Task Correction_BySecretary_NeedsNoteForSubmittedPlan_AndRefundsLeavesOnRemovedDays()
+    {
+        var (db, seed) = StudentSession();
+        using var _ = db;
+
+        using (var scope = db.NewScope())
+            await scope.WorkPlans.SaveMyPlanAsync(ValidPlan());
+        using (var scope = db.NewScope())
+            await scope.Leaves.RequestAsync(new CreateLeaveRequest { Days = [new DateOnly(2026, 11, 3)], Reason = LeaveReason.Health });
+
+        db.Current.As(UserRole.FacultyAdmin, seed.AdminId);
+        using (var scope = db.NewScope())
+        {
+            await Assert.ThrowsAsync<DomainValidationException>(() =>
+                scope.WorkPlans.SaveForStudentAsync(seed.MehmetId, NovemberPlan(4, 10, 17, 24)));
+
+            var request = NovemberPlan(4, 10, 17, 24);
+            request.CorrectionNote = "3 Kasım yerine 4 Kasım";
+            var corrected = await scope.WorkPlans.SaveForStudentAsync(seed.MehmetId, request);
+            Assert.Equal(WorkPlanStatus.Submitted, corrected.Status);
+            Assert.Equal("3 Kasım yerine 4 Kasım", corrected.ReviewNote);
+            Assert.Equal(WorkPlanAction.Corrected, corrected.Revisions[0].Action);
+            Assert.DoesNotContain(corrected.Days, d => d.Date == new DateOnly(2026, 11, 3));
+        }
+
+        using var verify = db.NewContext();
+        var leave = await verify.LeaveRequests.SingleAsync();
+        Assert.Equal(LeaveStatus.Cancelled, leave.Status);
+    }
+
+    [Fact]
+    public async Task RevisionRequest_AndCorrection_AreOnlyForFacultyAdmin()
     {
         var (db, seed) = StudentSession();
         using var _ = db;
@@ -252,8 +293,12 @@ public class WorkPlanServiceTests
 
         db.Current.As(UserRole.DepartmentHead, seed.HeadId, seed.BmId);
         using (var scope = db.NewScope())
+        {
             await Assert.ThrowsAsync<ForbiddenException>(() =>
-                scope.WorkPlans.ReviewAsync(plan.Id, new ReviewWorkPlanRequest { Approve = true }));
+                scope.WorkPlans.RequestRevisionAsync(plan.Id, new RequestRevisionRequest { Note = "x" }));
+            await Assert.ThrowsAsync<ForbiddenException>(() =>
+                scope.WorkPlans.SaveForStudentAsync(seed.MehmetId, NovemberPlan(4, 10, 17, 24)));
+        }
     }
 
     [Fact]
@@ -268,12 +313,12 @@ public class WorkPlanServiceTests
         using (var scope = db.NewScope())
         {
             var calendar = await scope.WorkPlans.GetMyCalendarAsync(2026, 11);
-            Assert.False(calendar.CanEdit);   // onaya gönderildi, onay bekliyor
+            Assert.False(calendar.CanEdit);   // gönderildi; değişiklik için sekreter düzenleme ister
             Assert.Equal(new DateOnly(2026, 11, 5), calendar.EditDeadline);
             Assert.Equal(1, calendar.MinDaysPerWeek);
             Assert.Equal(3, calendar.MaxDaysPerWeek);
             Assert.Equal(14, calendar.MaxDaysPerMonth);
-            Assert.Equal(WorkPlanStatus.Pending, calendar.PlanStatus);
+            Assert.Equal(WorkPlanStatus.Submitted, calendar.PlanStatus);
             Assert.Equal(30, calendar.Days.Count);
             Assert.Equal(CalendarColor.Green, calendar.Days.Single(d => d.Date == new DateOnly(2026, 11, 3)).Color);
             Assert.Equal(CalendarColor.Red, calendar.Days.Single(d => d.Date == new DateOnly(2026, 11, 1)).Color);

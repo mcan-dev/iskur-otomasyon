@@ -1,3 +1,4 @@
+using IskurAuto.Core.Entities;
 using IskurAuto.Core.Enums;
 using IskurAuto.Core.Models;
 using IskurAuto.Service.DTOs;
@@ -37,6 +38,7 @@ public interface IStudentService
     Task<StudentDetailDto> EndParticipationAsync(int studentId, EndParticipationRequest request, CancellationToken ct = default);
     Task<StudentDetailDto> StartParticipationAsync(int studentId, StartParticipationRequest request, CancellationToken ct = default);
     Task<StudentDetailDto> SetLeaveAllowanceAsync(int studentId, SetLeaveAllowanceRequest request, CancellationToken ct = default);
+    Task<IReadOnlyList<LeaveAllowanceChangeDto>> GetAllowanceHistoryAsync(int studentId, CancellationToken ct = default);
     Task<StudentDetailDto> AssignUnitAsync(int studentId, AssignUnitRequest request, CancellationToken ct = default);
     Task<StudentDetailDto> AssignAdvisorAsync(int studentId, AssignAdvisorRequest request, CancellationToken ct = default);
     Task<BulkAssignResultDto> BulkAssignAsync(BulkAssignRequest request, CancellationToken ct = default);
@@ -50,6 +52,29 @@ public interface IUserService
     Task<UserDto> CreateStaffAsync(CreateStaffUserRequest request, CancellationToken ct = default);
     Task<UserDto> UpdateStaffAsync(int userId, UpdateStaffUserRequest request, CancellationToken ct = default);
     Task<UserDto> SetActiveAsync(int userId, bool isActive, CancellationToken ct = default);
+}
+
+public interface INotificationService
+{
+    Task<NotificationInboxDto> GetMineAsync(bool unreadOnly, CancellationToken ct = default);
+    Task MarkReadAsync(int id, CancellationToken ct = default);
+    Task MarkAllReadAsync(CancellationToken ct = default);
+}
+
+/// <summary>Servislerin bildirim eklemesi için (kaydetme çağıranın işlemiyle birlikte yapılır).</summary>
+public interface INotifier
+{
+    Task NotifyAsync(int recipientUserId, NotificationType type, string title, string message, string? link = null);
+
+    /// <summary>Öğrencinin sorumlu personeline; sorumlu atanmamışsa bölümün birim sorumlularına bildirir.</summary>
+    Task NotifyStudentStaffAsync(StudentProfile student, NotificationType type, string title, string message, string? link = null);
+}
+
+public interface IProgramTermService
+{
+    Task<IReadOnlyList<ProgramTermDto>> ListAsync(CancellationToken ct = default);
+    Task<ProgramTermDto> StartNewAsync(StartTermRequest request, CancellationToken ct = default);
+    Task<ProgramTermDto> UpdateActiveAsync(UpdateTermRequest request, CancellationToken ct = default);
 }
 
 public interface IDepartmentService
@@ -89,7 +114,7 @@ public interface IWorkPlanService
     Task<WorkPlanDto> GetByIdAsync(int planId, CancellationToken ct = default);
     Task<WorkPlanCalendarDto> GetStudentCalendarAsync(int studentId, int year, int month, CancellationToken ct = default);
     Task<WorkPlanDto> SaveForStudentAsync(int studentId, SaveWorkPlanRequest request, CancellationToken ct = default);
-    Task<WorkPlanDto> ReviewAsync(int planId, ReviewWorkPlanRequest request, CancellationToken ct = default);
+    Task<WorkPlanDto> RequestRevisionAsync(int planId, RequestRevisionRequest request, CancellationToken ct = default);
     Task<WorkLifetimeDto> GetMyLifetimeAsync(CancellationToken ct = default);
     Task<WorkLifetimeDto> GetStudentLifetimeAsync(int studentId, CancellationToken ct = default);
 }

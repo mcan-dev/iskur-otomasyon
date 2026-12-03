@@ -3,6 +3,8 @@ using IskurAuto.Data.Context;
 using IskurAuto.Data.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace IskurAuto.Data;
 
@@ -21,6 +23,8 @@ public static class DependencyInjection
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IStudentRepository, StudentRepository>();
+        services.AddScoped<IProgramTermRepository, ProgramTermRepository>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IDepartmentRepository, DepartmentRepository>();
         services.AddScoped<IWorkUnitRepository, WorkUnitRepository>();
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
@@ -54,5 +58,64 @@ public static class DependencyInjection
             await db.Database.MigrateAsync(ct);
         else
             await db.Database.EnsureCreatedAsync(ct);
+    }
+
+    /// <summary>
+    /// Yalnızca geliştirmede kullanılır. Koddaki veritabanı yapısı (tablolar, sütunlar) veritabanında
+    /// kurulu olandan farklıysa veritabanını siler; ardından <see cref="InitializeDatabaseAsync"/> onu
+    /// yeni yapıyla, seeder da demo verisiyle yeniden kurar. Böylece yapı değişikliğinden sonra
+    /// sıfırlama betiğini elle çalıştırmak gerekmez. Kurulu yapının özeti SemaSurumu tablosunda tutulur.
+    /// Migration kullanılıyorsa hiçbir şey yapmaz (o durumda Migrate yapıyı kendisi günceller).
+    /// </summary>
+    /// <returns>Veritabanı silindiyse true.</returns>
+    public static async Task<bool> ResetIfSchemaChangedAsync(this IServiceProvider services, CancellationToken ct = default)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IskurAutoDbContext>();
+
+        if (db.Database.GetMigrations().Any() || !db.Database.IsSqlServer())
+            return false;
+        if (!await db.Database.CanConnectAsync(ct))
+            return false;   // veritabanı henüz yok; EnsureCreated sıfırdan kuracak
+
+        var expected = CurrentSchemaHash(db);
+        string? installed = null;
+        try
+        {
+            installed = await db.Database
+                .SqlQueryRaw<string>("SELECT Ozet AS [Value] FROM SemaSurumu")
+                .FirstOrDefaultAsync(ct);
+        }
+        catch (Exception)
+        {
+            // SemaSurumu tablosu yok: eski bir kurulum, yapısı bilinmiyor.
+        }
+
+        if (installed == expected)
+            return false;
+
+        await db.Database.EnsureDeletedAsync(ct);
+        return true;
+    }
+
+    /// <summary>Kurulu veritabanı yapısının özetini SemaSurumu tablosuna yazar (yalnızca geliştirmede).</summary>
+    public static async Task SaveSchemaHashAsync(this IServiceProvider services, CancellationToken ct = default)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IskurAutoDbContext>();
+        if (db.Database.GetMigrations().Any() || !db.Database.IsSqlServer())
+            return;
+
+        var hash = CurrentSchemaHash(db);
+        await db.Database.ExecuteSqlRawAsync(
+            "IF OBJECT_ID(N'SemaSurumu', N'U') IS NULL CREATE TABLE SemaSurumu (Ozet nvarchar(64) NOT NULL); " +
+            "DELETE FROM SemaSurumu; INSERT INTO SemaSurumu (Ozet) VALUES ({0});",
+            new object[] { hash }, ct);
+    }
+
+    private static string CurrentSchemaHash(IskurAutoDbContext db)
+    {
+        var script = db.Database.GenerateCreateScript();
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(script)));
     }
 }

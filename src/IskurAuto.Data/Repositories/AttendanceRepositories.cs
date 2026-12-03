@@ -43,6 +43,12 @@ public class AttendanceRecordRepository : GenericRepository<AttendanceRecord>, I
     public Task<AttendanceRecord?> GetDetailAsync(int id, CancellationToken ct = default)
         => WithDetails().FirstOrDefaultAsync(r => r.Id == id, ct);
 
+    public async Task<HashSet<DateOnly>> GetWorkedDatesOfUserAsync(int userId, CancellationToken ct = default)
+        => (await Context.AttendanceRecords.IgnoreQueryFilters().AsNoTracking()
+                .Where(r => r.StudentProfile.UserId == userId && r.VoidedAt == null)
+                .Select(r => r.Date).Distinct().ToListAsync(ct))
+            .ToHashSet();
+
     public async Task<IReadOnlyList<AttendanceRecord>> SearchAsync(AttendanceSearchCriteria criteria, CancellationToken ct = default)
     {
         var query = WithDetails().AsNoTracking().AsQueryable();

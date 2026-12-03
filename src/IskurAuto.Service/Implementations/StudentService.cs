@@ -28,12 +28,17 @@ public class StudentService : IStudentService
     private readonly IClock _clock;
     private readonly IAuditService _audit;
     private readonly ICurrentUser _current;
+    private readonly IProgramTermRepository _terms;
+    private readonly INotifier _notifier;
 
     public StudentService(
         IStudentRepository students, IUserRepository users, IWorkUnitRepository units,
         IDepartmentRepository departments, IPasswordHasher hasher,
-        IUnitOfWork uow, IClock clock, IAuditService audit, ICurrentUser current)
+        IUnitOfWork uow, IClock clock, IAuditService audit, ICurrentUser current, IProgramTermRepository terms,
+        INotifier notifier)
     {
+        _notifier = notifier;
+        _terms = terms;
         _departments = departments;
         _hasher = hasher;
         _students = students;
@@ -102,7 +107,7 @@ public class StudentService : IStudentService
             Text = query.Text
         };
 
-        // Rol kapsamı kullanıcının gönderdiği filtrenin ÜZERİNE yazılır: bölüm başkanı başka bölümün
+        // Rol kapsamı kullanıcının gönderdiği filtrenin ÜZERİNE yazılır: birim sorumlusu başka bölümün
         // Id'sini yollasa bile kendi bölümüyle sınırlanır. Yetki sınırı asla istemciye bırakılmaz.
         switch (_current.Role)
         {
@@ -163,7 +168,7 @@ public class StudentService : IStudentService
         open.EndDate = endDate;
         open.EndReason = request.Reason.Trim();
 
-        // Programdan ayrılan öğrencinin açık birim/danışman atamaları da kapanır; geçmiş olarak kalır.
+        // Programdan ayrılan öğrencinin açık birim/sorumlu personel atamaları da kapanır; geçmiş olarak kalır.
         if (student.CurrentUnitAssignment is { } unit)
             unit.EndDate = Latest(endDate, unit.StartDate);
         if (student.CurrentAdvisorAssignment is { } advisor)
@@ -212,14 +217,42 @@ public class StudentService : IStudentService
     {
         _current.RequireRole(UserRole.FacultyAdmin);
         var student = await LoadAsync(studentId, ct);
+        var reason = request.Reason?.Trim();
+        if (string.IsNullOrEmpty(reason))
+            throw new DomainValidationException(nameof(request.Reason), "İzin hakkı değişikliğinin gerekçesini yazın.");
 
+        var old = student.LeaveDayAllowance;
         student.LeaveDayAllowance = request.Days;
+        await _students.AddAllowanceChangeAsync(new LeaveAllowanceChange
+        {
+            StudentProfileId = student.Id,
+            OldDays = old,
+            NewDays = request.Days,
+            Reason = reason,
+            ByUserId = _current.UserId
+        }, ct);
+        await _notifier.NotifyAsync(student.UserId, NotificationType.LeaveAllowanceChanged, "İzin hakkınız güncellendi",
+            (request.Days is int d ? $"Toplam izin hakkınız {d} gün olarak belirlendi." : "Genel izin hakkı uygulanıyor.") + $" Gerekçe: {reason}", "/izinlerim");
 
         await _audit.RecordAsync(AuditActions.LeaveAllowanceChanged, nameof(StudentProfile), student.Id,
-            request.Days is int days ? $"Öğrenciye özel izin hakkı {days} gün olarak belirlendi." : "Öğrenci genel izin hakkına döndürüldü.", ct: ct);
+            (request.Days is int days ? $"Öğrenciye özel izin hakkı {days} gün olarak belirlendi." : "Öğrenci genel izin hakkına döndürüldü.") + $" Gerekçe: {reason}", ct: ct);
         await _uow.SaveChangesAsync(ct);
 
         return student.ToDetail(revealPersonalData: true);
+    }
+
+    public async Task<IReadOnlyList<LeaveAllowanceChangeDto>> GetAllowanceHistoryAsync(int studentId, CancellationToken ct = default)
+    {
+        _current.RequireRole(UserRole.FacultyAdmin, UserRole.DepartmentHead, UserRole.Advisor);
+        var student = await LoadAsync(studentId, ct);
+        return (await _students.GetAllowanceChangesAsync(student.Id, ct)).Select(c => new LeaveAllowanceChangeDto
+        {
+            OldDays = c.OldDays,
+            NewDays = c.NewDays,
+            Reason = c.Reason,
+            ByName = c.ByUser?.FullName,
+            At = c.CreatedAt
+        }).ToList();
     }
 
     public async Task<StudentDetailDto> AssignUnitAsync(int studentId, AssignUnitRequest request, CancellationToken ct = default)
@@ -237,7 +270,7 @@ public class StudentService : IStudentService
         _current.RequireRole(UserRole.FacultyAdmin, UserRole.DepartmentHead);
         var student = await LoadAsync(studentId, ct);
 
-        // Birim yetkilisi yalnızca kendi bölümünün öğrencisine sorumlu personel atayabilir.
+        // Birim sorumlusu yalnızca kendi bölümünün öğrencisine sorumlu personel atayabilir.
         if (_current.Role == UserRole.DepartmentHead && _current.DepartmentId != student.DepartmentId)
             throw new NotFoundException("Öğrenci bulunamadı.");
 
@@ -259,7 +292,7 @@ public class StudentService : IStudentService
         if (request.WorkUnitId is null && !wantsAdvisor)
             throw new DomainValidationException("Atama", "Bir çalışma birimi veya sorumlu personel seçin.");
         if (request.WorkUnitId is not null && _current.Role != UserRole.FacultyAdmin)
-            throw new ForbiddenException("Çalışma birimi atamasını yalnızca fakülte sekreterliği yapar.");
+            throw new ForbiddenException("Çalışma birimi atamasını yalnızca fakülte sekreteri yapar.");
 
         var studentIds = (request.StudentIds ?? new List<int>()).Distinct().ToList();
         if (studentIds.Count == 0)
@@ -307,7 +340,7 @@ public class StudentService : IStudentService
         return result;
     }
 
-    // ─── Öğrenci hesabı açma ve düzenleme (sekreterlik) ───────────────────────
+    // ─── Öğrenci hesabı açma ve düzenleme (sekreter) ───────────────────────
 
     public async Task<StudentDetailDto> CreateAsync(CreateStudentRequest request, CancellationToken ct = default)
     {
@@ -337,24 +370,31 @@ public class StudentService : IStudentService
             errors.Add(nameof(request.DepartmentId), "Seçilen bölüm bulunamadı.");
         errors.ThrowIfAny();
 
-        if (await _users.EmailExistsAsync(email, ct))
-            throw new ConflictException("Bu e-posta adresiyle kayıtlı bir hesap zaten var.");
+        // Öğrenci her program döneminde yeniden kaydedilir; kayıt etkin döneme yapılır.
+        var term = await _terms.GetActiveAsync(ct)
+            ?? throw new ConflictException("Etkin program dönemi yok. Önce Tanımlar sayfasından yeni dönemi başlatın.");
+
+        // Önceki yıllarda programa katılmış öğrencinin hesabı (e-postası) korunur; bu dönem için yeni profil açılır.
+        var existingUser = await _users.GetByEmailAsync(email, ct);
+        if (existingUser is not null && existingUser.Role != UserRole.Student)
+            throw new ConflictException("Bu e-posta adresi bir personel hesabına ait.");
+        if (existingUser is not null && await _students.GetDetailByUserIdAsync(existingUser.Id, ct) is not null)
+            throw new ConflictException("Bu e-posta adresiyle bu dönemde kayıtlı bir öğrenci zaten var.");
         if (await _students.NationalIdExistsAsync(nationalId, ct: ct))
-            throw new ConflictException("Bu T.C. kimlik numarasıyla kayıtlı bir öğrenci zaten var.");
+            throw new ConflictException("Bu T.C. kimlik numarasıyla bu dönemde kayıtlı bir öğrenci zaten var.");
         if (await _students.StudentNumberExistsAsync(studentNumber, ct: ct))
-            throw new ConflictException("Bu öğrenci numarasıyla kayıtlı bir öğrenci zaten var.");
+            throw new ConflictException("Bu öğrenci numarasıyla bu dönemde kayıtlı bir öğrenci zaten var.");
+
+        var user = existingUser ?? new User { Email = email, Role = UserRole.Student };
+        user.FullName = fullName;
+        user.PhoneNumber = phone;
+        user.PasswordHash = _hasher.Hash(request.ObisPassword);
+        user.IsActive = true;
 
         var profile = new StudentProfile
         {
-            User = new User
-            {
-                FullName = fullName,
-                Email = email,
-                PhoneNumber = phone,
-                PasswordHash = _hasher.Hash(request.ObisPassword),
-                Role = UserRole.Student,
-                IsActive = true
-            },
+            User = user,
+            ProgramTermId = term.Id,
             NationalId = nationalId,
             StudentNumber = studentNumber,
             DepartmentId = department!.Id,
@@ -433,7 +473,7 @@ public class StudentService : IStudentService
 
         // Yeni değerler denetim kaydına yazılmaz (kişisel veri).
         await _audit.RecordAsync(AuditActions.StudentUpdated, nameof(StudentProfile), student.Id,
-            "Öğrenci bilgileri sekreterlik tarafından güncellendi.", ct: ct);
+            "Öğrenci bilgileri sekreter tarafından güncellendi.", ct: ct);
         await _uow.SaveChangesAsync(ct);
 
         return student.ToDetail(revealPersonalData: true);

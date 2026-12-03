@@ -10,13 +10,13 @@ using Xunit;
 namespace IskurAuto.Tests.Services;
 
 /// <summary>
-/// Giriş: öğrenci öğrenci e-postası + OBİS şifresiyle, personel sicil numarası + şifresiyle girer.
-/// Sistemde kayıt olma yoktur; öğrenci hesabını bilgi işlemden gelen bilgilerle sekreterlik açar.
+/// Giriş: öğrenci öğrenci e-postası + OBİS şifresiyle, personel kurumsal e-posta + şifresiyle aynı sayfadan girer.
+/// Sistemde kayıt olma yoktur; öğrenci hesabını bilgi işlemden gelen bilgilerle sekreter açar.
 /// </summary>
 public class AuthServiceTests
 {
-    private static LoginRequest Student(string email, string password) => new() { Username = email, Password = password, Role = UserRole.Student };
-    private static LoginRequest Staff(string registry, string password, UserRole role) => new() { Username = registry, Password = password, Role = role };
+    private static LoginRequest Student(string email, string password) => new() { Username = email, Password = password, Kind = LoginKind.Student };
+    private static LoginRequest Staff(string email, string password) => new() { Username = email, Password = password, Kind = LoginKind.Staff };
 
     private static CreateStudentRequest NewStudent(int departmentId) => new()
     {
@@ -30,7 +30,7 @@ public class AuthServiceTests
         RegistrationYear = 2025
     };
 
-    // ─── Öğrenci hesabını sekreterlik açar ────────────────────────────────────
+    // ─── Öğrenci hesabını sekreter açar ────────────────────────────────────
 
     [Fact]
     public async Task CreateStudent_ByFaculty_CreatesUserProfileAndOpenParticipation_AndStudentCanLogInWithObisPassword()
@@ -186,32 +186,41 @@ public class AuthServiceTests
         Assert.Equal(unknown.Message, wrong.Message);
     }
 
-    // ─── Personel girişi: sicil numarası ──────────────────────────────────────
+    // ─── Personel girişi: kurumsal e-posta, tüm roller aynı sayfadan ──────────
 
-    [Fact]
-    public async Task StaffLogin_WithRegistryNumber_Succeeds_ButEmailIsNotAccepted()
+    [Theory]
+    [InlineData("advisor@test.local", "Advisor")]
+    [InlineData(" ADMIN@test.local ", "FacultyAdmin")]
+    [InlineData("head@test.local", "DepartmentHead")]
+    public async Task StaffLogin_WithEmail_SucceedsForEveryStaffRole_FromTheSamePage(string email, string role)
     {
         using var db = new TestDb();
         TestData.Seed(db);
         using var scope = db.NewScope();
 
-        var response = await scope.Auth.LoginAsync(Staff(" 300001 ", TestData.Password, UserRole.Advisor));
-        Assert.Equal("Advisor", response.User.Role);
-        Assert.Equal("300001", response.User.RegistryNumber);
-
-        await Assert.ThrowsAsync<AuthenticationFailedException>(() =>
-            scope.Auth.LoginAsync(Staff("advisor@test.local", TestData.Password, UserRole.Advisor)));
+        var response = await scope.Auth.LoginAsync(Staff(email, TestData.Password));
+        Assert.Equal(role, response.User.Role);
     }
 
     [Fact]
-    public async Task StaffLogin_WithWrongPassword_SaysSicilOrPasswordIsWrong()
+    public async Task StaffLogin_WithRegistryNumber_IsNotAccepted()
     {
         using var db = new TestDb();
         TestData.Seed(db);
         using var scope = db.NewScope();
 
-        var ex = await Assert.ThrowsAsync<AuthenticationFailedException>(() => scope.Auth.LoginAsync(Staff("100001", "Yanlis123", UserRole.FacultyAdmin)));
-        Assert.Contains("Sicil", ex.Message);
+        await Assert.ThrowsAsync<AuthenticationFailedException>(() => scope.Auth.LoginAsync(Staff("300001", TestData.Password)));
+    }
+
+    [Fact]
+    public async Task StaffLogin_WithWrongPassword_SaysEmailOrPasswordIsWrong()
+    {
+        using var db = new TestDb();
+        TestData.Seed(db);
+        using var scope = db.NewScope();
+
+        var ex = await Assert.ThrowsAsync<AuthenticationFailedException>(() => scope.Auth.LoginAsync(Staff("admin@test.local", "Yanlis123")));
+        Assert.Contains("e-posta", ex.Message);
     }
 
     [Fact]
@@ -226,25 +235,28 @@ public class AuthServiceTests
         }
 
         using var scope = db.NewScope();
-        var ex = await Assert.ThrowsAsync<ForbiddenException>(() => scope.Auth.LoginAsync(Staff("300001", TestData.Password, UserRole.Advisor)));
+        var ex = await Assert.ThrowsAsync<ForbiddenException>(() => scope.Auth.LoginAsync(Staff("advisor@test.local", TestData.Password)));
         Assert.Contains("Hesabınız aktif değil", ex.Message);
 
         // Yanlış parolada hesabın durumu açıklanmaz.
-        await Assert.ThrowsAsync<AuthenticationFailedException>(() => scope.Auth.LoginAsync(Staff("300001", "Yanlis123", UserRole.Advisor)));
+        await Assert.ThrowsAsync<AuthenticationFailedException>(() => scope.Auth.LoginAsync(Staff("advisor@test.local", "Yanlis123")));
     }
 
     [Fact]
-    public async Task Login_ThroughAnotherRolesPage_IsRejectedAndNoTokenIsIssued()
+    public async Task Login_StudentThroughStaffTab_AndStaffThroughStudentTab_AreRejected()
     {
         using var db = new TestDb();
         TestData.Seed(db);
 
         using (var scope = db.NewScope())
-            await Assert.ThrowsAsync<ForbiddenException>(() => scope.Auth.LoginAsync(Staff("300001", TestData.Password, UserRole.FacultyAdmin)));
+        {
+            await Assert.ThrowsAsync<ForbiddenException>(() => scope.Auth.LoginAsync(Staff("mehmet@test.local", TestData.Password)));
+            await Assert.ThrowsAsync<ForbiddenException>(() => scope.Auth.LoginAsync(Student("advisor@test.local", TestData.Password)));
+        }
 
         using var verify = db.NewContext();
         Assert.True(await verify.AuditLogs.AnyAsync(a => a.Action == AuditActions.LoginFailed));
-        Assert.Null((await verify.Users.SingleAsync(u => u.RegistryNumber == "300001")).LastLoginAt);
+        Assert.Null((await verify.Users.SingleAsync(u => u.Email == "advisor@test.local")).LastLoginAt);
     }
 
     // ─── Şifre değiştirme ─────────────────────────────────────────────────────
@@ -261,8 +273,8 @@ public class AuthServiceTests
 
         db.Current.Anonymous();
         using var login = db.NewScope();
-        await login.Auth.LoginAsync(Staff("300001", "YeniParola9", UserRole.Advisor));
-        await Assert.ThrowsAsync<AuthenticationFailedException>(() => login.Auth.LoginAsync(Staff("300001", TestData.Password, UserRole.Advisor)));
+        await login.Auth.LoginAsync(Staff("advisor@test.local", "YeniParola9"));
+        await Assert.ThrowsAsync<AuthenticationFailedException>(() => login.Auth.LoginAsync(Staff("advisor@test.local", TestData.Password)));
     }
 
     [Fact]

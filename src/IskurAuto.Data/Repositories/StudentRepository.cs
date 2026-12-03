@@ -75,7 +75,7 @@ public class StudentRepository : GenericRepository<StudentProfile>, IStudentRepo
         if (criteria.RegistrationYear.HasValue)
             query = query.Where(s => s.RegistrationYear == criteria.RegistrationYear.Value);
 
-        // "Şu anki" danışman/birim = bitiş tarihi boş olan atama.
+        // "Şu anki" sorumlu personel/birim = bitiş tarihi boş olan atama.
         if (criteria.AdvisorUserId.HasValue)
             query = query.Where(s => s.AdvisorAssignments.Any(a =>
                 a.EndDate == null && a.AdvisorUserId == criteria.AdvisorUserId.Value));
@@ -103,9 +103,19 @@ public class StudentRepository : GenericRepository<StudentProfile>, IStudentRepo
         return query;
     }
 
+    public async Task AddAllowanceChangeAsync(LeaveAllowanceChange change, CancellationToken ct = default)
+        => await Context.LeaveAllowanceChanges.AddAsync(change, ct);
+
+    public async Task<IReadOnlyList<LeaveAllowanceChange>> GetAllowanceChangesAsync(int studentId, CancellationToken ct = default)
+        => await Context.LeaveAllowanceChanges.AsNoTracking().Include(c => c.ByUser)
+            .Where(c => c.StudentProfileId == studentId)
+            .OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id)
+            .ToListAsync(ct);
+
     private static IQueryable<StudentProfile> WithDetails(IQueryable<StudentProfile> source)
         => source
             .Include(s => s.User)
+            .Include(s => s.ProgramTerm)
             .Include(s => s.Department)
             .Include(s => s.Participations)
             .Include(s => s.UnitAssignments).ThenInclude(a => a.WorkUnit)

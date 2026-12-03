@@ -48,7 +48,7 @@ public class AttendanceService : IAttendanceService
 
     public async Task<SessionDto> CreateSessionAsync(CreateSessionRequest request, CancellationToken ct = default)
     {
-        _current.RequireRole(UserRole.FacultyAdmin);   // karekod ve oturum kurallarını yalnızca fakülte sekreterliği yönetir
+        _current.RequireRole(UserRole.FacultyAdmin);   // karekod ve oturum kurallarını yalnızca fakülte sekreteri yönetir
 
         var departmentId = _current.Role == UserRole.DepartmentHead
             ? _current.DepartmentId ?? throw new ForbiddenException("Hesabınıza bir bölüm atanmamış.")
@@ -82,7 +82,7 @@ public class AttendanceService : IAttendanceService
 
     public async Task<SessionDto> CloseSessionAsync(int sessionId, CancellationToken ct = default)
     {
-        _current.RequireRole(UserRole.FacultyAdmin);   // karekod ve oturum kurallarını yalnızca fakülte sekreterliği yönetir
+        _current.RequireRole(UserRole.FacultyAdmin);   // karekod ve oturum kurallarını yalnızca fakülte sekreteri yönetir
 
         var session = await LoadSessionInScopeAsync(sessionId, ct);
         if (session.IsClosed)
@@ -97,7 +97,7 @@ public class AttendanceService : IAttendanceService
 
     public async Task<IReadOnlyList<SessionDto>> ListSessionsAsync(DateOnly? from, DateOnly? to, CancellationToken ct = default)
     {
-        _current.RequireRole(UserRole.FacultyAdmin);   // karekod ve oturum kurallarını yalnızca fakülte sekreterliği yönetir
+        _current.RequireRole(UserRole.FacultyAdmin);   // karekod ve oturum kurallarını yalnızca fakülte sekreteri yönetir
 
         var today = _clock.Today;
         var departmentId = _current.Role == UserRole.DepartmentHead ? _current.DepartmentId : null;
@@ -109,7 +109,7 @@ public class AttendanceService : IAttendanceService
 
     public async Task<QrCodeDto> GetCurrentQrAsync(int sessionId, CancellationToken ct = default)
     {
-        _current.RequireRole(UserRole.FacultyAdmin);   // karekod ve oturum kurallarını yalnızca fakülte sekreterliği yönetir
+        _current.RequireRole(UserRole.FacultyAdmin);   // karekod ve oturum kurallarını yalnızca fakülte sekreteri yönetir
 
         var session = await LoadSessionInScopeAsync(sessionId, ct);
         if (!session.IsActiveAt(_clock.LocalNow))
@@ -156,7 +156,7 @@ public class AttendanceService : IAttendanceService
 
         var planDay = await FindApprovedPlanDayAsync(student.Id, session.Date, ct);
         if (planDay is null)
-            throw await RejectAsync("Bu gün için onaylanmış bir çalışma planınız bulunmuyor.", session.Id, ct);
+            throw await RejectAsync("Bu gün için gönderilmiş bir çalışma planınız bulunmuyor.", session.Id, ct);
 
         if (await HasApprovedFullDayLeaveAsync(student.Id, session.Date, ct))
             throw await RejectAsync("Bu gün için onaylı izniniz bulunuyor.", session.Id, ct);
@@ -328,7 +328,7 @@ public class AttendanceService : IAttendanceService
         errors.ThrowIfAny();
     }
 
-    /// <summary>Bölüm başkanı yalnızca kendi bölümünün (ve fakülte geneli) oturumlarını görür.</summary>
+    /// <summary>Birim sorumlusu yalnızca kendi bölümünün (ve fakülte geneli) oturumlarını görür.</summary>
     private async Task<AttendanceSession> LoadSessionInScopeAsync(int sessionId, CancellationToken ct)
     {
         var session = await _sessions.GetDetailAsync(sessionId, ct)
@@ -345,7 +345,7 @@ public class AttendanceService : IAttendanceService
     private async Task<WorkPlanDay?> FindApprovedPlanDayAsync(int studentId, DateOnly date, CancellationToken ct)
     {
         var plan = await _plans.GetWithDaysAsync(studentId, date.Year, date.Month, ct);
-        return plan is { Status: WorkPlanStatus.Approved }
+        return plan is not null && plan.Status.IsEffective()
             ? plan.Days.FirstOrDefault(d => d.Date == date)
             : null;
     }
@@ -367,7 +367,7 @@ public class AttendanceService : IAttendanceService
             throw new DomainValidationException("Yıl veya ay geçersiz.");
 
         var plan = await _plans.GetWithDaysAsync(student.Id, year, month, ct);
-        var approvedPlan = plan is { Status: WorkPlanStatus.Approved } ? plan : null;
+        var approvedPlan = plan is not null && plan.Status.IsEffective() ? plan : null;
 
         var attended = (await _records.SearchAsync(new AttendanceSearchCriteria { StudentId = student.Id, Year = year, Month = month }, ct))
             .Select(r => r.Date).ToHashSet();

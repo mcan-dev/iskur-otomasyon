@@ -7,6 +7,17 @@ public enum LeaveStatus
     Cancelled = 4
 }
 
+/// <summary>İzin gerekçesi listeden seçilir; serbest açıklama yazılmaz.</summary>
+public enum LeaveReason
+{
+    Personal = 1,
+    Health = 2,
+    Family = 3,
+    Official = 4,
+    Exam = 5,
+    Other = 6
+}
+
 public enum AbsenceType
 {
     Unexcused = 1,

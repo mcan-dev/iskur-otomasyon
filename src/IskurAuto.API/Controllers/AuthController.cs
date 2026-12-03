@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace IskurAuto.API.Controllers;
 
-/// <summary>Giriş ve hesap işlemleri. Sistemde kayıt olma yoktur; hesaplar bilgi işlemden gelen bilgilerle sekreterlik tarafından açılır.</summary>
+/// <summary>Giriş ve hesap işlemleri. Sistemde kayıt olma yoktur; hesaplar bilgi işlemden gelen bilgilerle sekreter tarafından açılır.</summary>
 [ApiController]
 [Route("api/auth")]
 [Produces("application/json")]

@@ -8,7 +8,7 @@ import { useLoad } from '../../useLoad';
 import { Filters } from './parts';
 
 export default function ReportsPage() {
-  // Raporlar yalnızca fakülte sekreterliği / dekanlık hesabında açılır.
+  // Raporlar yalnızca fakülte sekreteri / dekanlık hesabında açılır.
   const kinds = reportKinds;
 
   const now = new Date();
@@ -113,7 +113,7 @@ export default function ReportsPage() {
                 <thead><tr>{report.data.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
                 <tbody>
                   {report.data.rows.map((row, i) => (
-                    <tr key={i}>{row.map((cell, j) => <td key={j}>{cell === null || cell === '' ? '—' : String(cell)}</td>)}</tr>
+                    <tr key={i}>{row.map((cell, j) => <td key={j} className={kind === 'DetailedTimesheet' && j > 3 ? 'center-cell' : undefined}>{cell === null || cell === '' ? (kind === 'DetailedTimesheet' ? '' : '—') : String(cell)}</td>)}</tr>
                   ))}
                 </tbody>
               </table>

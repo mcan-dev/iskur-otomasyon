@@ -3,7 +3,7 @@ import { api } from '../../api/client';
 import type { Absence, Attendance, AttendanceComparison, Leave, WorkPlan } from '../../api/types';
 import { Alert, Badge, Card, Empty, MonthPicker } from '../../components/ui';
 import {
-  fmtDate, fmtDateTime, hoursLabel, leaveStatusLabels, leaveTone, monthYear, outcomeLabels, outcomeTone, planStatusLabels, planTone,
+  fmtDate, fmtDateTime, hoursLabel, leaveStatusLabels, leaveTone, monthYear, outcomeLabels, outcomeTone, planStatusLabels, planTone, leaveReasonLabels,
 } from '../../format';
 import { useLoad } from '../../useLoad';
 
@@ -61,7 +61,7 @@ function Summary() {
     <div className="stack">
       <MonthPicker year={year} month={month} onChange={(y, m) => { setYear(y); setMonth(m); }} />
       {data.error && <Alert>{data.error}</Alert>}
-      {c && !c.hasApprovedPlan && <Empty>Bu ay için onaylı çalışma planı yok.</Empty>}
+      {c && !c.hasApprovedPlan && <Empty>Bu ay için gönderilmiş çalışma planı yok.</Empty>}
       {c && c.hasApprovedPlan && (
         <>
           <div className="tiles">
@@ -135,13 +135,13 @@ function Leaves({ year }: { year: number }) {
   if (!leaves.data?.length) return <Empty>Bu yıl için izin kaydı yok.</Empty>;
   return (
     <table className="table">
-      <thead><tr><th>Tarih</th><th>Süre</th><th>Açıklama</th><th>Durum</th></tr></thead>
+      <thead><tr><th>Tarih</th><th>Süre</th><th>Gerekçe</th><th>Durum</th></tr></thead>
       <tbody>
         {leaves.data.map((l) => (
           <tr key={l.id}>
             <td>{fmtDate(l.startDate)}{l.startDate !== l.endDate && ` – ${fmtDate(l.endDate)}`}</td>
             <td>{l.daysCounted} gün</td>
-            <td>{l.description ?? '—'}</td>
+            <td>{leaveReasonLabels[l.reason] ?? '—'}</td>
             <td><Badge tone={leaveTone[l.status]}>{leaveStatusLabels[l.status]}</Badge></td>
           </tr>
         ))}

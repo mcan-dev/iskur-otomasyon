@@ -70,7 +70,7 @@ function RecordTermination({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <Card title="İlişik kesme kararı gir" subtitle="Yalnızca fakülte sekreterliği karar girer. İzin ve devamsızlık sınırlarını Raporlar bölümündeki inceleme listesinden görebilirsiniz.">
+    <Card title="İlişik kesme kararı gir" subtitle="Yalnızca fakülte sekreteri karar girer. İzin ve devamsızlık sınırlarını Raporlar bölümündeki inceleme listesinden görebilirsiniz.">
       <form onSubmit={submit}>
         {error && <Alert>{error}</Alert>}
         {done && <Alert kind="info">Karar kaydedildi.</Alert>}

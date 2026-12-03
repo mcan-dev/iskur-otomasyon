@@ -14,8 +14,8 @@ using IskurAuto.Service.Mapping;
 namespace IskurAuto.Service.Implementations;
 
 /// <summary>
-/// İzinler. Öğrenci izin günlerini o ayın onaylı çalışma planından seçer; izin onay beklemeden geçerli olur ve
-/// sekreterlik bilgilendirilir. Sekreterlik izni onaylamaz, gerekirse iptal eder ve öğrencinin toplam hakkını ayarlar.
+/// İzinler. Öğrenci izin günlerini o ayın gönderilmiş çalışma planından seçer; izin onay beklemeden geçerli olur ve
+/// sekreter bilgilendirilir. Sekreter izni onaylamaz, gerekirse iptal eder ve öğrencinin toplam hakkını ayarlar.
 /// </summary>
 public class LeaveService : ILeaveService
 {
@@ -28,12 +28,14 @@ public class LeaveService : ILeaveService
     private readonly IClock _clock;
     private readonly IAuditService _audit;
     private readonly ICurrentUser _current;
+    private readonly INotifier _notifier;
 
     public LeaveService(
         ILeaveRepository leaves, IAbsenceRepository absences, IStudentRepository students,
         IWorkPlanRepository plans, ILeavePolicyProvider policies, IUnitOfWork uow, IClock clock,
-        IAuditService audit, ICurrentUser current)
+        IAuditService audit, ICurrentUser current, INotifier notifier)
     {
+        _notifier = notifier;
         _leaves = leaves;
         _absences = absences;
         _students = students;
@@ -110,6 +112,9 @@ public class LeaveService : ILeaveService
         if (!student.IsActive)
             throw new ConflictException("Programda aktif olmadığınız için izin talep edemezsiniz.");
 
+        if (!Enum.IsDefined(request.Reason))
+            throw new DomainValidationException(nameof(request.Reason), "İzin gerekçesini seçin.");
+
         var days = (request.Days ?? new List<DateOnly>()).Distinct().OrderBy(d => d).ToList();
         if (days.Count == 0)
             throw new DomainValidationException(nameof(request.Days), "İzin almak istediğiniz en az bir çalışma gününü seçin.");
@@ -120,7 +125,7 @@ public class LeaveService : ILeaveService
             throw new DomainValidationException(nameof(request.Days), "Bir talepte yalnızca aynı ayın günleri seçilebilir.");
 
         var plan = await ApprovedPlanAsync(student.Id, year, month, ct)
-            ?? throw new ConflictException($"{TurkishText.MonthYear(year, month)} için onaylanmış bir çalışma planınız yok; izin yalnızca çalışma günleri için alınabilir.");
+            ?? throw new ConflictException($"{TurkishText.MonthYear(year, month)} için gönderilmiş bir çalışma planınız yok; izin yalnızca çalışma günleri için alınabilir.");
 
         var workDays = plan.Days.Select(d => d.Date).ToHashSet();
         var alreadyOnLeave = await LeaveDaysAsync(student.Id, year, month, ct);
@@ -147,10 +152,22 @@ public class LeaveService : ILeaveService
         var balance = await BalanceAsync(student.Id, year, ct);
         if (balance.Remaining < days.Count)
             throw new ConflictException(balance.Remaining <= 0
-                ? "İzin hakkınız kalmadı. Fakülte sekreterliği ile görüşün."
+                ? "İzin hakkınız kalmadı. Fakülte sekreteri ile görüşün."
                 : $"İzin hakkınız {balance.Remaining:0.##} gün; {days.Count} gün seçtiniz.");
 
-        var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+        // Son ay kuralı: program bitişinin bulunduğu ayda hakkın tamamı kullanılamaz.
+        var policy = await _policies.GetAsync(ct);
+        var term = student.ProgramTerm;
+        if (term is not null && policy.LastMonthMinRemainingDays > 0
+            && year == term.EndDate.Year && month == term.EndDate.Month
+            && balance.Remaining - days.Count < policy.LastMonthMinRemainingDays)
+        {
+            var allowed = Math.Max(0, balance.Remaining - policy.LastMonthMinRemainingDays);
+            throw new ConflictException(
+                $"Programın son ayında izin hakkının tamamı kullanılamaz; en az {policy.LastMonthMinRemainingDays} gün bakiyede kalmalıdır. " +
+                (allowed > 0 ? $"Bu ay en fazla {allowed:0.##} gün izin alabilirsiniz." : "Bu ay yeni izin alamazsınız."));
+        }
+
         var created = days.Select(day => new LeaveRequest
         {
             StudentProfileId = student.Id,
@@ -158,18 +175,23 @@ public class LeaveService : ILeaveService
             StartDate = day,
             EndDate = day,
             DaysCounted = 1,
-            Description = description,
+            Reason = request.Reason,
             AppliedOn = today
         }).ToList();
 
         foreach (var leave in created)
             await _leaves.AddAsync(leave);
 
+        // Rapor 07: izin anında kesinleşir; bildirim sorumlu personele (yoksa birim sorumlusuna) gider.
+        var dayText = string.Join(", ", days.Select(Format));
+        await _notifier.NotifyStudentStaffAsync(student, NotificationType.LeaveTaken, "İzin kullanıldı",
+            $"{student.User.FullName}: {dayText} ({TurkishText.LeaveReason(request.Reason)}). Kalan hak: {balance.Remaining - days.Count:0.##} gün.", "/izinler");
+
         await using var tx = await _uow.BeginTransactionAsync(ct);
         await _uow.SaveChangesAsync(ct);
         foreach (var leave in created)
             await _audit.RecordAsync(AuditActions.LeaveRequested, nameof(LeaveRequest), leave.Id,
-                $"{Format(leave.StartDate)} izin günü (sekreterliğe bildirildi)", ct: ct);
+                $"{Format(leave.StartDate)} izin günü, gerekçe: {TurkishText.LeaveReason(leave.Reason)}", ct: ct);
         await _uow.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
 
@@ -229,7 +251,7 @@ public class LeaveService : ILeaveService
 
     public async Task<LeaveDto> CancelAsync(int leaveId, CancelLeaveRequest request, CancellationToken ct = default)
     {
-        // İzni yalnızca fakülte sekreterliği iptal eder; onaylama diye bir adım yoktur.
+        // İzni yalnızca fakülte sekreteri iptal eder; onaylama diye bir adım yoktur.
         _current.RequireRole(UserRole.FacultyAdmin);
 
         var leave = await _leaves.GetDetailAsync(leaveId, ct)
@@ -306,6 +328,10 @@ public class LeaveService : ILeaveService
 
         await _audit.RecordAsync(AuditActions.LeaveCancelled, nameof(LeaveRequest), leave.Id,
             $"{Format(leave.StartDate)} izni iptal edildi", ct: ct);
+        if (_current.Role != UserRole.Student)
+            await _notifier.NotifyAsync(leave.StudentProfile.UserId, NotificationType.LeaveCancelled, "İzniniz iptal edildi",
+                $"{Format(leave.StartDate)} tarihli izniniz fakülte sekreteri tarafından iptal edildi; izin hakkınız iade edildi." +
+                (string.IsNullOrWhiteSpace(note) ? "" : $" Not: {note}"), "/izinlerim");
         await _uow.SaveChangesAsync(ct);
 
         return (await _leaves.GetDetailAsync(leave.Id, ct))!.ToDto();
@@ -314,7 +340,7 @@ public class LeaveService : ILeaveService
     private async Task<MonthlyWorkPlan?> ApprovedPlanAsync(int studentId, int year, int month, CancellationToken ct)
     {
         var plan = await _plans.GetWithDaysAsync(studentId, year, month, ct);
-        return plan is { Status: WorkPlanStatus.Approved } ? plan : null;
+        return plan is not null && plan.Status.IsEffective() ? plan : null;
     }
 
     private async Task<HashSet<DateOnly>> LeaveDaysAsync(int studentId, int year, int month, CancellationToken ct)

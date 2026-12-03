@@ -41,7 +41,7 @@ public class WorkPlansController : ControllerBase
     public async Task<ActionResult<WorkLifetimeDto>> MyLifetime(CancellationToken ct)
         => Ok(await _plans.GetMyLifetimeAsync(ct));
 
-    /// <summary>Planı kaydeder; aynı ay için tekrar çağrılırsa planı günceller.</summary>
+    /// <summary>Planı taslak olarak kaydeder (<c>submit=false</c>) ya da gönderir; düzenleme istenen plan yeniden gönderilir.</summary>
     [HttpPut("me")]
     [Authorize(Roles = AppRoles.Student)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
@@ -70,17 +70,17 @@ public class WorkPlansController : ControllerBase
     public async Task<ActionResult<WorkLifetimeDto>> StudentLifetime(int studentId, CancellationToken ct)
         => Ok(await _plans.GetStudentLifetimeAsync(studentId, ct));
 
-    /// <summary>Fakülte yönetimi öğrenci adına plan girer veya düzeltir.</summary>
+    /// <summary>Fakülte sekreteri öğrenci adına plan girer veya notla düzeltir (gönderilmiş planda not zorunlu).</summary>
     [HttpPut("students/{studentId:int}")]
     [Authorize(Roles = AppRoles.FacultyAdmin)]
     public async Task<ActionResult<WorkPlanDto>> SaveForStudent(int studentId, [FromBody] SaveWorkPlanRequest request, CancellationToken ct)
         => Ok(await _plans.SaveForStudentAsync(studentId, request, ct));
 
-    /// <summary>Planı onaylar veya gerekçeyle reddeder.</summary>
-    [HttpPost("{id:int}/review")]
+    /// <summary>Öğrenciden notla düzenleme ister (plan onayı yoktur). Öğrenci yeniden gönderene kadar plan geçerlidir.</summary>
+    [HttpPost("{id:int}/revision-request")]
     [Authorize(Roles = AppRoles.FacultyAdmin)]
-    public async Task<ActionResult<WorkPlanDto>> Review(int id, [FromBody] ReviewWorkPlanRequest request, CancellationToken ct)
-        => Ok(await _plans.ReviewAsync(id, request, ct));
+    public async Task<ActionResult<WorkPlanDto>> RequestRevision(int id, [FromBody] RequestRevisionRequest request, CancellationToken ct)
+        => Ok(await _plans.RequestRevisionAsync(id, request, ct));
 }
 
 /// <summary>Öğrencinin beyan ettiği ders günleri.</summary>

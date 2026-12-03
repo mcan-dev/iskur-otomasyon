@@ -41,7 +41,7 @@ public class WorkUnitUpsertRequest
     public bool IsActive { get; set; } = true;
 }
 
-/// <summary>Personel (Fakülte sekreterliği / Birim yetkilisi / Sorumlu personel) hesabı oluşturma.</summary>
+/// <summary>Personel (Fakülte sekreteri / Birim sorumlusu / Sorumlu personel) hesabı oluşturma.</summary>
 public class CreateStaffUserRequest
 {
     [Required, StringLength(200, MinimumLength = 2)]
@@ -68,7 +68,7 @@ public class CreateStaffUserRequest
     public int? DepartmentId { get; set; }
 }
 
-/// <summary>Sekreterliğin personel bilgilerini düzeltmesi. Şifre boş bırakılırsa değişmez.</summary>
+/// <summary>Sekreterin personel bilgilerini düzeltmesi. Şifre boş bırakılırsa değişmez.</summary>
 public class UpdateStaffUserRequest
 {
     [Required, StringLength(200, MinimumLength = 2)]

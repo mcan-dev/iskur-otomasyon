@@ -1,6 +1,6 @@
 namespace IskurAuto.Core.Entities;
 
-/// <summary>Danışmanın bir öğrencinin devamsızlığını bölüm başkanına bildirmesi.</summary>
+/// <summary>Sorumlu personelin bir öğrencinin devamsızlığını birim sorumlusuna bildirmesi.</summary>
 public class AbsenceNotice : BaseEntity
 {
     public int StudentProfileId { get; set; }

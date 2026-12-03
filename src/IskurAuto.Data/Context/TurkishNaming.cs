@@ -34,7 +34,11 @@ public static class TurkishNaming
         ["StudentProfiles"] = "Ogrenciler",
         ["ProgramParticipations"] = "ProgramKatilimlari",
         ["StudentUnitAssignments"] = "BirimAtamalari",
-        ["AdvisorAssignments"] = "SorumluPersonelAtamalari"
+        ["AdvisorAssignments"] = "SorumluPersonelAtamalari",
+        ["ProgramTerms"] = "ProgramDonemleri",
+        ["WorkPlanRevisions"] = "PlanDegisiklikleri",
+        ["LeaveAllowanceChanges"] = "IzinHakkiDegisiklikleri",
+        ["Notifications"] = "Bildirimler"
     };
 
     private static readonly Dictionary<string, string> Columns = new()
@@ -130,7 +134,18 @@ public static class TurkishNaming
         ["Role"] = "Rol",
         ["LastLoginAt"] = "SonGirisZamani",
         ["MonthlyWorkPlanId"] = "AylikPlanId",
-        ["IsLessonDay"] = "DersliGunMu"
+        ["IsLessonDay"] = "DersliGunMu",
+        ["ProgramTermId"] = "DonemId",
+        ["ArchivedAt"] = "ArsivZamani",
+        ["SubmittedAt"] = "GonderimZamani",
+        ["Days"] = "Gunler",
+        ["DayCount"] = "GunSayisi",
+        ["ByUserId"] = "IslemYapanKullaniciId",
+        ["OldDays"] = "EskiGun",
+        ["NewDays"] = "YeniGun",
+        ["Reason"] = "Gerekce",
+        ["RecipientUserId"] = "AliciKullaniciId",
+        ["Link"] = "Baglanti"
     };
 
     /// <summary>Yapılandırmalar uygulandıktan sonra çağrılır; tablo, sütun ve indeks süzgeçlerini Türkçe adlara çevirir.</summary>

@@ -15,7 +15,7 @@ public class AttendanceRecord : BaseEntity
 
     public DateTime CheckedInAt { get; set; }
 
-    /// <summary>Kayıt anında öğrencinin o gün için onaylı planındaki gün (karşılaştırma için).</summary>
+    /// <summary>Kayıt anında öğrencinin o gün için gönderilmiş planındaki gün (karşılaştırma için).</summary>
     public int? WorkPlanDayId { get; set; }
 
     public bool IsManual { get; set; }

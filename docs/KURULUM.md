@@ -42,14 +42,27 @@ Ayarlar `src/IskurAuto.API/appsettings.json` içindedir. Gizli değerler dosyaya
 | `WorkPlan:MaxDaysPerMonth` | 14 | Bir ayda seçilebilecek en fazla çalışma günü. |
 | `WorkPlan:EditDeadlineDay` | 5 | Plan düzeltmesi için ayın son günü. |
 | `WorkPlan:DailyHours` | 7,5 | Günlük çalışma süresi (saat). İŞKUR programında haftada 3 gün ve en fazla 22,5 saat çalışılır. Çalışılan her gün tam gündür, yarım gün yoktur. |
-| `Bootstrap:AdminRegistryNumber` / `AdminEmail` / `AdminPassword` | boş | Sistemde hiç Fakülte Sekreterliği hesabı yoksa ilk sekreterlik hesabı bununla oluşturulur; giriş sicil numarasıyla yapılır. |
+| `Bootstrap:AdminRegistryNumber` / `AdminEmail` / `AdminPassword` | boş | Sistemde hiç Fakülte Sekreteri hesabı yoksa ilk sekreter hesabı bununla oluşturulur; giriş bu e-posta ile (Personel sekmesi) yapılır. İlk program dönemi Tanımlar > Program dönemleri sekmesinden başlatılır. |
 
-Genel izin hakkı ve uyarı eşiği dosyada değil veritabanındadır; Fakülte Sekreterliği hesabıyla
+Genel izin hakkı ve uyarı eşiği dosyada değil veritabanındadır; Fakülte Sekreteri hesabıyla
 `PUT /api/settings/leave` üzerinden değiştirilir. Değişiklik denetim kaydına yazılır.
 
 ## Demo verisini sıfırlama
 
-Şema değiştiğinde ya da demo verisi bozulduğunda veritabanı silinip yeniden kurulabilir (yalnızca Development):
+**Yapı değişince otomatik:** Development ortamında API her açılışta koddaki tablo/sütun yapısını veritabanında
+kurulu olanla karşılaştırır (özet `SemaSurumu` tablosunda tutulur). Farklıysa geliştirme veritabanını kendiliğinden
+silip demo verisiyle yeniden kurar; `git pull` sonrası elle bir şey yapmak gerekmez. Kapatmak için
+`Development:SemaDegisinceSifirla=false`. Üretimde bu kontrol çalışmaz.
+
+Uygulamanın hangi veritabanına bağlandığı `ConnectionStrings:IskurAutoDb` ayarına bağlıdır (varsayılan LocalDB).
+Kendi SQL Server'ınızı kullanıyorsanız bunu bir kez user-secrets ile kaydedin; Visual Studio da betik de aynı
+veritabanını kullanır:
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:IskurAutoDb" "Server=DESKTOP-B3EQC6H;Database=IskurAuto;Trusted_Connection=True;TrustServerCertificate=True" --project src/IskurAuto.API
+```
+
+Demo verisi bozulduğunda veritabanı elle de silinip yeniden kurulabilir (yalnızca Development):
 
 ```powershell
 .\scripts\sifirla.ps1
@@ -115,12 +128,14 @@ Gmail ile göndermek için:
    ```
 
 4. API'yi yeniden başlatın. Açılışta "E-posta: SMTP açık (smtp.gmail.com:587 ...)" satırını görmelisiniz.
-5. Denemek için kayıtlı ve **aktif** bir hesabın e-postasını (örn. kendi Gmail adresinizle kaydolmuş öğrenci) "Parolamı unuttum"
+5. Denemek için kayıtlı ve **aktif** bir personel hesabının e-postasını (örn. kendi Gmail adresinizle açtığınız personel) "Parolamı unuttum"
    ekranına yazın. Başarıda konsolda "E-posta gönderildi" yazar; hata olursa nedeni ("kimlik doğrulamayı kabul etmedi",
    bağlantı hatası vb.) aynı yerde görünür. Gelen kutusunda yoksa spam klasörüne bakın.
 
 Notlar: Port 465 (örtük SSL) desteklenmez, 587 kullanın. Sistem, kayıtlı olmayan ya da pasif hesaplar için sessizce çıkar
-(bilgi sızdırmamak için); bu yüzden demo hesapların uydurma adreslerine (`@teknoloji.edu.tr`) e-posta gitmez. Bağlantıdaki adres
+(bilgi sızdırmamak için). Demo personel fakültenin gerçek adresleriyle eklendiği için Development ortamında `@selcuk.edu.tr` ve
+`@ogr.selcuk.edu.tr` adreslerine e-posta **gönderilmez**, içerik konsola yazılır (`Smtp:DevelopmentBlockedDomains` ile değiştirilebilir).
+Denemeyi kendi adresinizle açtığınız bir personel hesabıyla yapın. Bağlantıdaki adres
 `PasswordReset:FrontendBaseUrl` değeridir; arayüzü başka adreste çalıştırıyorsanız onu da değiştirin.
 
 ## Yeni sürüme geçiş

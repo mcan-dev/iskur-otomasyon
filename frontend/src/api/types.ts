@@ -13,6 +13,17 @@ export interface User {
   isActive: boolean;
 }
 
+/** Program dönemi (yılı). Etkin dönem dışındakiler arşivdir: yalnızca görüntülenir. */
+export interface ProgramTerm {
+  id: number;
+  year: number;
+  name: string;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+  archivedAt?: string | null;
+}
+
 export interface LoginResponse {
   accessToken: string;
   expiresAtUtc: string;
@@ -82,7 +93,17 @@ export interface LeaveAlert {
   balance: LeaveBalance;
 }
 
-export type PlanStatus = 'Pending' | 'Approved' | 'Rejected';
+/** Taslak → Gönderildi → Düzenleme İstendi → Yeniden Gönderildi. Planlar onaylanmaz; gönderilen plan geçerlidir. */
+export type PlanStatus = 'Draft' | 'Submitted' | 'RevisionRequested' | 'Resubmitted';
+export type PlanAction = 'DraftSaved' | 'Submitted' | 'RevisionRequested' | 'Resubmitted' | 'Corrected';
+
+export interface PlanRevision {
+  action: PlanAction;
+  note?: string | null;
+  days: string[];
+  byName?: string | null;
+  at: string;
+}
 export type CourseSession = 'FullDay' | 'Morning' | 'Afternoon';
 
 export interface CourseDay {
@@ -108,6 +129,8 @@ export interface PlanCalendar {
   year: number;
   month: number;
   planStatus?: PlanStatus | null;
+  /** Sekreterin düzenleme talebi ya da düzeltme notu. */
+  reviewNote?: string | null;
   canEdit: boolean;
   editDeadline: string;
   dailyHours: number;
@@ -134,15 +157,19 @@ export interface WorkPlan {
   status: PlanStatus;
   studentNote?: string | null;
   lastSavedAt: string;
+  submittedAt?: string | null;
   reviewedByName?: string | null;
   reviewedAt?: string | null;
   reviewNote?: string | null;
   plannedDays: number;
   plannedHours: number;
   days: WorkPlanDay[];
+  revisions?: PlanRevision[];
 }
 
 export type LeaveStatus = 'Approved' | 'Cancelled';
+/** İzin gerekçesi listeden seçilir; serbest açıklama yoktur. */
+export type LeaveReason = 'Personal' | 'Health' | 'Family' | 'Official' | 'Exam' | 'Other';
 
 /** Bir izin günü (her gün ayrı kayıttır; onay beklemez). */
 export interface Leave {
@@ -155,7 +182,7 @@ export interface Leave {
   startDate: string;
   endDate: string;
   daysCounted: number;
-  description?: string | null;
+  reason: LeaveReason;
   appliedOn: string;
   cancelledByName?: string | null;
   cancelledAt?: string | null;
@@ -405,6 +432,33 @@ export interface ExamPeriod {
 export interface LeavePolicy {
   leaveDayLimit: number;
   leaveWarningRemainingDays: number;
+  /** Programın son ayında bakiyede kalması gereken asgari gün (0 = kural kapalı). */
+  lastMonthMinRemainingDays: number;
+}
+
+export interface LeaveAllowanceChange {
+  oldDays?: number | null;
+  newDays?: number | null;
+  reason: string;
+  byName?: string | null;
+  at: string;
+}
+
+export type NotificationType = 'LeaveTaken' | 'LeaveCancelled' | 'PlanRevisionRequested' | 'PlanCorrected' | 'PlanResubmitted' | 'LeaveAllowanceChanged';
+
+export interface AppNotification {
+  id: number;
+  type: NotificationType;
+  title: string;
+  message: string;
+  link?: string | null;
+  createdAt: string;
+  isRead: boolean;
+}
+
+export interface NotificationInbox {
+  unreadCount: number;
+  items: AppNotification[];
 }
 
 export interface AuditLog {

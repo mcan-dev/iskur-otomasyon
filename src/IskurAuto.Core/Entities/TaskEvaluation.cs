@@ -3,7 +3,7 @@ using IskurAuto.Core.Enums;
 namespace IskurAuto.Core.Entities;
 
 /// <summary>
-/// Danışmanın göreve eklediği not ve/veya durum değişikliği. Yalnızca eklenir; böylece
+/// Sorumlu personelin göreve eklediği not ve/veya durum değişikliği. Yalnızca eklenir; böylece
 /// önceki değerlendirmeler ve durum değişiklikleri korunur.
 /// </summary>
 public class TaskEvaluation : BaseEntity

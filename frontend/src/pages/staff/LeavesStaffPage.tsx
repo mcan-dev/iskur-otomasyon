@@ -42,7 +42,7 @@ function Leaves({ year, canCancel }: { year: number; canCancel: boolean }) {
   return (
     <Card
       title="Öğrenci izinleri"
-      subtitle="İzinler öğrenci tarafından çalışma günlerinden seçilir ve onay beklemeden geçerli olur. Fakülte sekreterliği gerekirse iptal eder."
+      subtitle="İzinler öğrenci tarafından çalışma günlerinden seçilir ve onay beklemeden geçerli olur. Fakülte sekreteri gerekirse iptal eder."
     >
       <Filters>
         <Field label="Durum">

@@ -15,13 +15,17 @@ public class StudentProfileConfiguration : IEntityTypeConfiguration<StudentProfi
         b.Property(x => x.StudentNumber).IsRequired().HasMaxLength(9);
 
         // Belge madde 9: "Mükerrer öğrenci kayıtlarını önlemek için benzersizlik kontrolleri".
-        b.HasIndex(x => x.NationalId).IsUnique();
-        b.HasIndex(x => x.StudentNumber).IsUnique();
+        // Öğrenci her program döneminde yeniden kaydedilir; benzersizlik dönem içindedir.
+        b.HasIndex(x => new { x.ProgramTermId, x.NationalId }).IsUnique();
+        b.HasIndex(x => new { x.ProgramTermId, x.StudentNumber }).IsUnique();
 
-        // Bir kullanıcının en fazla bir öğrenci profili olur (1-1).
-        b.HasIndex(x => x.UserId).IsUnique();
-        b.HasOne(x => x.User).WithOne(u => u.StudentProfile)
-            .HasForeignKey<StudentProfile>(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        // Bir kullanıcının her dönemde en fazla bir öğrenci profili olur.
+        b.HasIndex(x => new { x.ProgramTermId, x.UserId }).IsUnique();
+        b.HasOne(x => x.User).WithMany(u => u.StudentProfiles)
+            .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+
+        b.HasOne(x => x.ProgramTerm).WithMany()
+            .HasForeignKey(x => x.ProgramTermId).OnDelete(DeleteBehavior.Restrict);
 
         b.HasOne(x => x.Department).WithMany()
             .HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.Restrict);
@@ -83,7 +87,7 @@ public class AdvisorAssignmentConfiguration : IEntityTypeConfiguration<AdvisorAs
         b.HasOne(x => x.StudentProfile).WithMany(s => s.AdvisorAssignments)
             .HasForeignKey(x => x.StudentProfileId).OnDelete(DeleteBehavior.Restrict);
 
-        // User tablosuna iki ayrı yabancı anahtar var (danışman ve atayan): ikisi de açıkça belirtilir.
+        // User tablosuna iki ayrı yabancı anahtar var (sorumlu personel ve atayan): ikisi de açıkça belirtilir.
         b.HasOne(x => x.AdvisorUser).WithMany()
             .HasForeignKey(x => x.AdvisorUserId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.AssignedByUser).WithMany()
@@ -92,7 +96,7 @@ public class AdvisorAssignmentConfiguration : IEntityTypeConfiguration<AdvisorAs
         b.HasIndex(x => x.StudentProfileId).IsUnique().HasFilter("[EndDate] IS NULL")
             .HasDatabaseName("UX_AdvisorAssignments_OneOpenPerStudent");
 
-        // "Bu danışmanın açık öğrencileri" sorgusu için.
+        // "Bu sorumlu personelin açık öğrencileri" sorgusu için.
         b.HasIndex(x => x.AdvisorUserId);
     }
 }

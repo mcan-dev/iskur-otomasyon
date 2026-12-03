@@ -54,6 +54,12 @@ public sealed class FakeCurrentUser : ICurrentUser
     }
 }
 
+/// <summary>Personelin üst çubuktan seçtiği dönem taklidi. Varsayılan: etkin dönem (seçim yok).</summary>
+public sealed class FakeTermContext : ITermContext
+{
+    public int? SelectedTermId { get; set; }
+}
+
 public sealed class FakeDocumentStore : IDocumentStore
 {
     private readonly Dictionary<string, byte[]> _files = new();
@@ -107,6 +113,7 @@ public sealed class TestDb : IDisposable
 
     public FakeClock Clock { get; } = new(new DateTime(2026, 10, 21, 9, 0, 0, DateTimeKind.Utc));
     public FakeCurrentUser Current { get; } = new();
+    public FakeTermContext Term { get; } = new();
     public WorkPlanSettings WorkPlanSettings { get; } = new();
     public FakeDocumentStore Documents { get; } = new();
 
@@ -123,7 +130,8 @@ public sealed class TestDb : IDisposable
         context.Database.EnsureCreated();
     }
 
-    public IskurAutoDbContext NewContext() => new(_options);
+    /// <summary>Dönem süzgeci açık bağlam (uygulamadaki gibi); <see cref="Term"/> ile geçmiş dönem seçilebilir.</summary>
+    public IskurAutoDbContext NewContext() => new(_options, Term);
 
     /// <summary>
     /// Yeni bir "HTTP isteği" gibi davranır: taze DbContext + taze servisler.
@@ -142,6 +150,8 @@ public sealed class TestScope : IDisposable
     public IPasswordResetService PasswordReset { get; }
     public FakeEmailSender Email { get; } = new();
     public IStudentService Students { get; }
+    public IProgramTermService Terms { get; }
+    public INotificationService Notifications { get; }
     public IUserService Users { get; }
     public IDepartmentService Departments { get; }
     public IWorkUnitService WorkUnits { get; }
@@ -171,10 +181,13 @@ public sealed class TestScope : IDisposable
         var audit = new AuditService(new AuditLogRepository(context), db.Clock, db.Current);
 
         Audit = audit;
-        Auth = new AuthService(users, context, db.Hasher, new FakeTokenService(), db.Clock, audit, db.Current);
+        var notifier = new NotificationService(new NotificationRepository(context), users, context, db.Clock, db.Current);
+        Notifications = notifier;
+        Auth = new AuthService(users, context, db.Hasher, new FakeTokenService(), db.Clock, audit, db.Current, students);
         PasswordReset = new PasswordResetService(users, new PasswordResetTokenRepository(context), context, db.Hasher,
             Email, db.Clock, audit, new PasswordResetSettings { FrontendBaseUrl = "http://localhost:5173", TokenMinutes = 30 });
-        Students = new StudentService(students, users, units, departments, db.Hasher, context, db.Clock, audit, db.Current);
+        Terms = new ProgramTermService(new ProgramTermRepository(context), context, db.Clock, audit, db.Current);
+        Students = new StudentService(students, users, units, departments, db.Hasher, context, db.Clock, audit, db.Current, new ProgramTermRepository(context), notifier);
         Users = new UserService(users, departments, context, db.Hasher, audit, db.Current);
         Departments = new DepartmentService(departments, context, audit, db.Current);
         WorkUnits = new WorkUnitService(units, context, audit, db.Current);
@@ -183,7 +196,7 @@ public sealed class TestScope : IDisposable
         var examPeriods = new ExamPeriodRepository(context);
         var courseDays = new StudentCourseDayRepository(context);
         WorkPlans = new WorkPlanService(new WorkPlanRepository(context), students, holidays, examPeriods, courseDays,
-            new AttendanceRecordRepository(context), context, db.Clock, audit, db.Current, db.WorkPlanSettings);
+            new AttendanceRecordRepository(context), context, db.Clock, audit, db.Current, db.WorkPlanSettings, new LeaveRepository(context), notifier);
         CourseDays = new CourseDayService(students, courseDays, context, audit, db.Current);
         Calendar = new CalendarService(holidays, examPeriods, context, audit, db.Current);
 
@@ -192,7 +205,7 @@ public sealed class TestScope : IDisposable
         var policy = new LeavePolicyService(new SystemSettingRepository(context), context, audit, db.Current);
         LeaveSettings = policy;
         Leaves = new LeaveService(leaveRepository, absenceRepository, students, new WorkPlanRepository(context),
-            policy, context, db.Clock, audit, db.Current);
+            policy, context, db.Clock, audit, db.Current, notifier);
         Absences = new AbsenceService(absenceRepository, students, context, db.Clock, audit, db.Current);
         Attendance = new AttendanceService(new AttendanceSessionRepository(context), new AttendanceRecordRepository(context),
             students, new WorkPlanRepository(context), leaveRepository, absenceRepository, context, db.Clock, audit, db.Current, db.WorkPlanSettings);
@@ -217,15 +230,16 @@ public sealed class SeedResult
     public int BmId { get; init; }
     public int YmId { get; init; }
     public int AdminId { get; init; }
-    public int HeadId { get; init; }          // BM bölüm başkanı
-    public int AdvisorId { get; init; }       // BM danışmanı
-    public int AdvisorYmId { get; init; }     // YM danışmanı
+    public int HeadId { get; init; }          // BM birim sorumlusu
+    public int AdvisorId { get; init; }       // BM sorumlu personeli
+    public int AdvisorYmId { get; init; }     // YM sorumlu personeli
     public int LabId { get; init; }
     public int LibraryId { get; init; }
-    public int MehmetId { get; init; }        // BM öğrencisi, laboratuvar + danışman atanmış
+    public int MehmetId { get; init; }        // BM öğrencisi, laboratuvar + sorumlu personel atanmış
     public int MehmetUserId { get; init; }
     public int ElifId { get; init; }          // YM öğrencisi, atama yok
     public int ElifUserId { get; init; }
+    public int TermId { get; init; }          // etkin program dönemi (2026)
 }
 
 public static class TestData
@@ -238,6 +252,11 @@ public static class TestData
         var hash = db.Hasher.Hash(Password);
         var start = db.Clock.Today.AddDays(-30);
 
+        var term = new ProgramTerm
+        {
+            Year = 2026, Name = "2026 İŞKUR Gençlik Programı", IsActive = true,
+            StartDate = new DateOnly(2026, 1, 1), EndDate = new DateOnly(2026, 12, 31)
+        };
         var bm = new Department { Name = "Bilgisayar Mühendisliği", Code = "BM" };
         var ym = new Department { Name = "Yazılım Mühendisliği", Code = "YM" };
         var lab = new WorkUnit { Name = "Bilgisayar Laboratuvarı" };
@@ -248,20 +267,21 @@ public static class TestData
         var advisor = new User { FullName = "Zeynep Arslan", RegistryNumber = "300001", Email = "advisor@test.local", PasswordHash = hash, Role = UserRole.Advisor, Department = bm };
         var advisorYm = new User { FullName = "Can Er", RegistryNumber = "300002", Email = "advisor.ym@test.local", PasswordHash = hash, Role = UserRole.Advisor, Department = ym };
 
-        var mehmet = NewStudent("Mehmet Öztürk", "mehmet@test.local", "12345678950", "TR400006200000000000000001", "230000001", bm, hash, start);
-        var elif = NewStudent("Elif Yıldız", "elif@test.local", "23456789138", "TR130006200000000000000002", "240000002", ym, hash, start);
+        var mehmet = NewStudent("Mehmet Öztürk", "mehmet@test.local", "12345678950", "TR400006200000000000000001", "230000001", bm, hash, start, term);
+        var elif = NewStudent("Elif Yıldız", "elif@test.local", "23456789138", "TR130006200000000000000002", "240000002", ym, hash, start, term);
 
         mehmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = lab, StartDate = start, AssignedByUser = admin });
         mehmet.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisor, StartDate = start, AssignedByUser = head });
 
-        ctx.AddRange(bm, ym, lab, lib, admin, head, advisor, advisorYm, mehmet, elif);
+        ctx.AddRange(term, bm, ym, lab, lib, admin, head, advisor, advisorYm, mehmet, elif);
         ctx.SaveChanges();
 
         return new SeedResult
         {
             BmId = bm.Id, YmId = ym.Id, AdminId = admin.Id, HeadId = head.Id,
             AdvisorId = advisor.Id, AdvisorYmId = advisorYm.Id, LabId = lab.Id, LibraryId = lib.Id,
-            MehmetId = mehmet.Id, MehmetUserId = mehmet.UserId, ElifId = elif.Id, ElifUserId = elif.UserId
+            MehmetId = mehmet.Id, MehmetUserId = mehmet.UserId, ElifId = elif.Id, ElifUserId = elif.UserId,
+            TermId = term.Id
         };
     }
 
@@ -294,10 +314,11 @@ public static class TestData
     }
 
     private static StudentProfile NewStudent(string name, string email, string nationalId, string iban,
-        string number, Department department, string hash, DateOnly start)
+        string number, Department department, string hash, DateOnly start, ProgramTerm term)
     {
         var profile = new StudentProfile
         {
+            ProgramTerm = term,
             User = new User { FullName = name, Email = email, PhoneNumber = "05321234567", PasswordHash = hash, Role = UserRole.Student },
             NationalId = nationalId,
             Iban = iban,

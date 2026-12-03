@@ -128,6 +128,19 @@ public class SetLeaveAllowanceRequest
     /// <summary>Öğrenciye özel yıllık izin hakkı (gün). Boş bırakılırsa genel hak geçerli olur.</summary>
     [Range(0, 365)]
     public int? Days { get; set; }
+
+    /// <summary>Değişikliğin gerekçesi (zorunlu); önceki ve yeni değerle birlikte saklanır.</summary>
+    [StringLength(500)]
+    public string? Reason { get; set; }
+}
+
+public class LeaveAllowanceChangeDto
+{
+    public int? OldDays { get; set; }
+    public int? NewDays { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public string? ByName { get; set; }
+    public DateTime At { get; set; }
 }
 
 public class AssignUnitRequest
@@ -175,7 +188,7 @@ public class BulkAssignErrorDto
 }
 
 /// <summary>
-/// Bilgi işlemden gelen öğrenci bilgileriyle öğrenci hesabı açma (yalnızca fakülte sekreterliği).
+/// Bilgi işlemden gelen öğrenci bilgileriyle öğrenci hesabı açma (yalnızca fakülte sekreteri).
 /// Öğrenci sisteme öğrenci e-postası ve OBİS şifresiyle girer; kendi kendine kayıt olamaz.
 /// </summary>
 public class CreateStudentRequest
@@ -207,7 +220,7 @@ public class CreateStudentRequest
     public int RegistrationYear { get; set; }
 }
 
-/// <summary>Sekreterliğin öğrenci bilgilerini düzeltmesi (süper yetki). Boş bırakılan şifre ve IBAN değişmez.</summary>
+/// <summary>Sekreterin öğrenci bilgilerini düzeltmesi (süper yetki). Boş bırakılan şifre ve IBAN değişmez.</summary>
 public class UpdateStudentRequest
 {
     [Required, StringLength(200, MinimumLength = 2)]

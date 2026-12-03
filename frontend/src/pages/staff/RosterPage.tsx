@@ -12,7 +12,7 @@ const statusLabels: Record<RosterStatus, string> = { Planned: 'Planlı', Attende
 const statusTone: Record<RosterStatus, 'blue' | 'green' | 'gray' | 'amber'> = { Planned: 'blue', Attended: 'green', OnLeave: 'gray', Missing: 'amber' };
 const dayNames = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
-/** Hangi gün kimin çalıştığı (sorumlu personel, birim yetkilisi, sekreterlik) ve geçmiş yıllarda çalışanlar. */
+/** Hangi gün kimin çalıştığı (sorumlu personel, birim sorumlusu, sekreter) ve geçmiş yıllarda çalışanlar. */
 export default function RosterPage() {
   const { user } = useAuth();
   const canSeeYears = user?.role === 'FacultyAdmin' || user?.role === 'DepartmentHead';
@@ -54,13 +54,13 @@ function Days({ isFaculty }: { isFaculty: boolean }) {
   );
 
   return (
-    <Card title="Kim ne zaman çalışıyor" subtitle="Onaylı çalışma planlarına göre her gün çalışan öğrenciler; devam ve izin durumuyla.">
+    <Card title="Kim ne zaman çalışıyor" subtitle="Gönderilmiş çalışma planlarına göre her gün çalışan öğrenciler; devam ve izin durumuyla.">
       <Filters>
         <Field label="Ay"><MonthPicker year={year} month={month} onChange={(y, m) => { setYear(y); setMonth(m); }} /></Field>
         {isFaculty && <DepartmentFilter value={departmentId} onChange={setDepartmentId} />}
       </Filters>
       {roster.error && <Alert>{roster.error}</Alert>}
-      {roster.data?.days.length === 0 && <Empty>Bu ay için onaylı çalışma planı yok.</Empty>}
+      {roster.data?.days.length === 0 && <Empty>Bu ay için gönderilmiş çalışma planı yok.</Empty>}
       <div className="stack">
         {roster.data?.days.map((d) => (
           <div key={d.date} className="roster-day">
@@ -94,7 +94,7 @@ function Years({ isFaculty }: { isFaculty: boolean }) {
   );
 
   return (
-    <Card title="Geçmiş yıllarda çalışanlar" subtitle="Seçilen yılda çalışma planı onaylanmış veya devam kaydı olan öğrenciler.">
+    <Card title="Geçmiş yıllarda çalışanlar" subtitle="Seçilen yılda gönderilmiş çalışma planı veya devam kaydı olan öğrenciler.">
       <Filters>
         <Field label="Yıl">
           <input type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} style={{ width: 100 }} />

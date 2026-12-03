@@ -1,4 +1,4 @@
-import type { CourseSession, LeaveStatus, PlanStatus, PlannedDayOutcome, TaskStatus, TerminationBasis } from './api/types';
+import type { CourseSession, LeaveReason, LeaveStatus, PlanAction, PlanStatus, PlannedDayOutcome, TaskStatus, TerminationBasis } from './api/types';
 
 const months = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 export const monthName = (m: number) => months[m - 1] ?? '';
@@ -28,7 +28,29 @@ export function isoDate(d: Date): string {
 
 export const todayIso = () => isoDate(new Date());
 
-export const planStatusLabels: Record<PlanStatus, string> = { Pending: 'Onay bekliyor', Approved: 'Onaylandı', Rejected: 'Reddedildi' };
+export const planStatusLabels: Record<PlanStatus, string> = {
+  Draft: 'Taslak',
+  Submitted: 'Gönderildi',
+  RevisionRequested: 'Düzenleme istendi',
+  Resubmitted: 'Yeniden gönderildi',
+};
+export const planActionLabels: Record<PlanAction, string> = {
+  DraftSaved: 'Taslak kaydedildi',
+  Submitted: 'Gönderildi',
+  RevisionRequested: 'Düzenleme istendi',
+  Resubmitted: 'Yeniden gönderildi',
+  Corrected: 'Sekreter düzeltti',
+};
+/** Gönderilmiş (geçerli) plan mı? İzin ve devam yalnızca geçerli planlarda. */
+export const isEffectivePlan = (s?: PlanStatus | null) => s === 'Submitted' || s === 'RevisionRequested' || s === 'Resubmitted';
+export const leaveReasonLabels: Record<LeaveReason, string> = {
+  Personal: 'Kişisel mazeret',
+  Health: 'Sağlık',
+  Family: 'Ailevi',
+  Official: 'Resmî işlem',
+  Exam: 'Sınav',
+  Other: 'Diğer',
+};
 export const leaveStatusLabels: Record<LeaveStatus, string> = { Approved: 'Geçerli', Cancelled: 'İptal edildi' };
 export const courseSessionLabels: Record<CourseSession, string> = { FullDay: 'Tam gün', Morning: 'Öğleden önce', Afternoon: 'Öğleden sonra' };
 export const taskStatusLabels: Record<TaskStatus, string> = { Open: 'Açık', Completed: 'Tamamlandı', NotCompleted: 'Tamamlanmadı' };
@@ -52,7 +74,7 @@ export const weekdays = [
 ] as const;
 
 type Tone = 'green' | 'amber' | 'red' | 'gray' | 'blue';
-export const planTone: Record<PlanStatus, Tone> = { Pending: 'amber', Approved: 'green', Rejected: 'red' };
+export const planTone: Record<PlanStatus, Tone> = { Draft: 'gray', Submitted: 'green', RevisionRequested: 'amber', Resubmitted: 'blue' };
 export const leaveTone: Record<LeaveStatus, Tone> = { Approved: 'green', Cancelled: 'gray' };
 export const taskTone: Record<TaskStatus, Tone> = { Open: 'blue', Completed: 'green', NotCompleted: 'red' };
 export const outcomeTone: Record<PlannedDayOutcome, Tone> = {
@@ -73,7 +95,8 @@ export const reportKinds: { id: string; label: string; needsMonth?: boolean }[] 
   { id: 'StudentList', label: 'Öğrenci listesi (aktif / pasif)' },
   { id: 'NearLeaveLimit', label: 'İzin sınırına yaklaşanlar' },
   { id: 'TerminationReview', label: 'İlişik kesme incelemesi' },
-  { id: 'MonthlyStatement', label: 'Ay sonu dökümü (TC ve IBAN içerir)', needsMonth: true },
+  { id: 'DetailedTimesheet', label: 'Detaylı puantaj (1 / İ / G)', needsMonth: true },
+  { id: 'MonthlyStatement', label: 'Ay sonu dökümü / icmal (TC ve IBAN içerir)', needsMonth: true },
 ];
 
 /** Saat değerini Türkçe ondalık ayracıyla yazar: 7.5 → "7,5". */

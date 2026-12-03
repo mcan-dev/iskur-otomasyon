@@ -10,4 +10,10 @@ public class LeavePolicy
 
     /// <summary>Kalan hak bu değere veya altına inince uyarı verilir.</summary>
     public int LeaveWarningRemainingDays { get; set; } = 2;
+
+    /// <summary>
+    /// Son ay kuralı: program bitiş tarihinin bulunduğu ayda, izin hakkının tamamını tüketecek izin alınamaz;
+    /// en az bu kadar gün bakiyede kalmalıdır. 0 ise kural kapalıdır.
+    /// </summary>
+    public int LastMonthMinRemainingDays { get; set; } = 1;
 }

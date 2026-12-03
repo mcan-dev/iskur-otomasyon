@@ -15,8 +15,8 @@ public static class TurkishText
     {
         UserRole.Student => "Öğrenci",
         UserRole.Advisor => "Sorumlu personel",
-        UserRole.DepartmentHead => "Birim yetkilisi",
-        UserRole.FacultyAdmin => "Fakülte sekreterliği / dekanlık",
+        UserRole.DepartmentHead => "Birim sorumlusu",
+        UserRole.FacultyAdmin => "Fakülte sekreteri",
         _ => role.ToString()
     };
 
@@ -29,7 +29,18 @@ public static class TurkishText
         ReportKind.TerminationReview => "İlişik kesme inceleme listesi",
         ReportKind.Advisor => "Sorumlu personel özet raporu",
         ReportKind.StudentList => "Öğrenci listesi",
-        ReportKind.MonthlyStatement => "Ay sonu dökümü",
+        ReportKind.MonthlyStatement => "Ay sonu dökümü (icmal)",
+        ReportKind.DetailedTimesheet => "Detaylı puantaj",
         _ => kind.ToString()
+    };
+
+    public static string LeaveReason(Core.Enums.LeaveReason reason) => reason switch
+    {
+        Core.Enums.LeaveReason.Personal => "Kişisel mazeret",
+        Core.Enums.LeaveReason.Health => "Sağlık",
+        Core.Enums.LeaveReason.Family => "Ailevi",
+        Core.Enums.LeaveReason.Official => "Resmî işlem",
+        Core.Enums.LeaveReason.Exam => "Sınav",
+        _ => "Diğer"
     };
 }

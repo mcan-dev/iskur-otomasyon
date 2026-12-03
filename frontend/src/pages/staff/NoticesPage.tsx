@@ -26,7 +26,7 @@ export default function NoticesPage() {
 
   return (
     <div className={user?.role === 'Advisor' ? 'two-col' : undefined}>
-      <Card title="Devamsızlık bildirimleri" subtitle={isHead ? 'Sorumlu personelden gelen bildirimleri inceleyip okundu olarak işaretleyin.' : 'Birim yetkilisine gönderilen bildirimler.'}>
+      <Card title="Devamsızlık bildirimleri" subtitle={isHead ? 'Sorumlu personelden gelen bildirimleri inceleyip okundu olarak işaretleyin.' : 'Birim sorumlusuna gönderilen bildirimler.'}>
         <label className="row" style={{ marginBottom: 12 }}>
           <input type="checkbox" checked={unreadOnly} onChange={(e) => setUnreadOnly(e.target.checked)} /> Yalnızca okunmamışlar
         </label>
@@ -77,7 +77,7 @@ function SendNotice({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <Card title="Bildirim gönder" subtitle="Öğrencinin gelmediği veya devamda sorun yaşandığı günü birim yetkilisine bildirin.">
+    <Card title="Bildirim gönder" subtitle="Öğrencinin gelmediği veya devamda sorun yaşandığı günü birim sorumlusuna bildirin.">
       <form onSubmit={submit}>
         {error && <Alert>{error}</Alert>}
         {ok && <Alert kind="info">Bildirim gönderildi.</Alert>}

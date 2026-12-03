@@ -17,12 +17,12 @@ public class WorkRosterController : ControllerBase
 
     public WorkRosterController(IWorkRosterService roster) => _roster = roster;
 
-    /// <summary>Seçilen ayın her günü için o gün çalışan öğrenciler (sorumlu personel, birim yetkilisi, sekreterlik).</summary>
+    /// <summary>Seçilen ayın her günü için o gün çalışan öğrenciler (sorumlu personel, birim sorumlusu, sekreter).</summary>
     [HttpGet]
     public async Task<ActionResult<WorkRosterDto>> Month([FromQuery] RosterQuery query, CancellationToken ct)
         => Ok(await _roster.GetMonthAsync(query, ct));
 
-    /// <summary>Seçilen yılda çalışan öğrenciler (birim yetkilisi ve sekreterlik).</summary>
+    /// <summary>Seçilen yılda çalışan öğrenciler (birim sorumlusu ve sekreter).</summary>
     [HttpGet("year")]
     [Authorize(Roles = AppRoles.FacultyAdmin + "," + AppRoles.DepartmentHead)]
     public async Task<ActionResult<YearWorkersDto>> Year([FromQuery] YearWorkersQuery query, CancellationToken ct)

@@ -1,3 +1,4 @@
+using IskurAuto.Core.Enums;
 using IskurAuto.Core.Entities;
 using IskurAuto.Core.Interfaces;
 using IskurAuto.Core.Models;
@@ -69,6 +70,9 @@ public class WorkPlanRepository : GenericRepository<MonthlyWorkPlan>, IWorkPlanR
             query = query.Where(p => p.StudentProfile.DepartmentId == departmentId);
         if (criteria.Status is { } status)
             query = query.Where(p => p.Status == status);
+        if (criteria.EffectiveOnly)
+            query = query.Where(p => p.Status == WorkPlanStatus.Submitted || p.Status == WorkPlanStatus.RevisionRequested
+                                     || p.Status == WorkPlanStatus.Resubmitted);
         if (criteria.AdvisorUserId is int advisorId)
             query = query.Where(p => p.StudentProfile.AdvisorAssignments
                 .Any(a => a.AdvisorUserId == advisorId && a.EndDate == null));
@@ -94,6 +98,7 @@ public class WorkPlanRepository : GenericRepository<MonthlyWorkPlan>, IWorkPlanR
         => Context.WorkPlans
             .Include(p => p.Days)
             .Include(p => p.ReviewedByUser)
+            .Include(p => p.Revisions).ThenInclude(r => r.ByUser)
             .Include(p => p.StudentProfile).ThenInclude(s => s.User)
             .Include(p => p.StudentProfile).ThenInclude(s => s.Department)
             .Include(p => p.StudentProfile).ThenInclude(s => s.AdvisorAssignments)

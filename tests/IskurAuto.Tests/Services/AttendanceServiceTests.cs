@@ -39,8 +39,13 @@ public class AttendanceServiceTests
             Month = 10,
             Days = new[] { 1, 6, 14, 21, 28 }.Select(d => new WorkPlanDayInput { Date = new DateOnly(2026, 10, d) }).ToList()
         });
-        if (approvePlan)
-            await scope.WorkPlans.ReviewAsync(plan.Id, new ReviewWorkPlanRequest { Approve = true });
+        if (!approvePlan)
+        {
+            // Gönderilmemiş (taslak) plan: izin ve devam üretmez.
+            using var ctx = db.NewContext();
+            (await ctx.WorkPlans.SingleAsync(p => p.Id == plan.Id)).Status = WorkPlanStatus.Draft;
+            await ctx.SaveChangesAsync();
+        }
 
         return new Fixture { Db = db, Seed = seed };
     }

@@ -1,4 +1,24 @@
 const TOKEN_KEY = 'iskur.token';
+const TERM_KEY = 'iskur.term';
+
+/** Personelin görüntülediği program dönemi (boşsa etkin dönem). Her isteğe X-Donem başlığıyla eklenir. */
+export function getSelectedTerm(): number | null {
+  try {
+    const v = sessionStorage.getItem(TERM_KEY);
+    return v ? Number(v) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setSelectedTerm(termId: number | null) {
+  try {
+    if (termId) sessionStorage.setItem(TERM_KEY, String(termId));
+    else sessionStorage.removeItem(TERM_KEY);
+  } catch {
+    // depolama kapalıysa seçim yalnızca bu sayfada geçerli olur
+  }
+}
 
 export function getToken(): string | null {
   try {
@@ -38,6 +58,8 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
   const headers: Record<string, string> = {};
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
+  const term = getSelectedTerm();
+  if (term) headers['X-Donem'] = String(term);
 
   let payload: BodyInit | undefined;
   if (body instanceof FormData) {

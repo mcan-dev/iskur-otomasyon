@@ -17,7 +17,7 @@ public interface ICurrentUser
     /// <summary>Kimliği doğrulanmamışsa null.</summary>
     UserRole? Role { get; }
 
-    /// <summary>Bölüm Başkanı / Danışman için bölüm Id'si (token'daki değer).</summary>
+    /// <summary>Birim Sorumlusu / Sorumlu personel için bölüm Id'si (token'daki değer).</summary>
     int? DepartmentId { get; }
 
     string? Email { get; }

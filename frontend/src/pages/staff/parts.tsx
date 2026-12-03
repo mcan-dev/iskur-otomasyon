@@ -5,14 +5,13 @@ import { Alert, Badge, Empty, Field, Modal } from '../../components/ui';
 import { PlanMonthView } from '../../planColors';
 import { useLoad } from '../../useLoad';
 import {
-  fmtDate, fmtDateTime, hoursLabel, leaveStatusLabels, leaveTone, monthYear, planStatusLabels, planTone,
+  fmtDate, fmtDateTime, hoursLabel, leaveReasonLabels, leaveStatusLabels, leaveTone, monthYear, planActionLabels, planStatusLabels, planTone,
 } from '../../format';
 
 const msg = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
 
-/** Onay / ret penceresi: gerekçe notu ile birlikte. */
-function ReviewModal({ title, onClose, onDone, url }: { title: string; onClose: () => void; onDone: () => void; url: string }) {
-  const [approve, setApprove] = useState(true);
+/** Sekreterin öğrenciden notla düzenleme istemesi (plan onayı yoktur). */
+function RevisionModal({ plan, onClose, onDone }: { plan: WorkPlan; onClose: () => void; onDone: () => void }) {
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -22,35 +21,109 @@ function ReviewModal({ title, onClose, onDone, url }: { title: string; onClose: 
     setBusy(true);
     setError('');
     try {
-      await api.post(url, { approve, note: note.trim() || null });
+      await api.post(`/api/work-plans/${plan.id}/revision-request`, { note: note.trim() });
       onDone();
       onClose();
     } catch (err) {
-      setError(msg(err, 'İşlem yapılamadı.'));
+      setError(msg(err, 'Düzenleme istenemedi.'));
       setBusy(false);
     }
   }
 
   return (
-    <Modal title={title} onClose={onClose}>
+    <Modal title={`${plan.studentName ?? 'Öğrenci'} · ${monthYear(plan.year, plan.month)} için düzenleme iste`} onClose={onClose}>
       <form onSubmit={submit}>
         {error && <Alert>{error}</Alert>}
-        <div className="checks" style={{ marginBottom: 12 }}>
-          <label><input type="radio" checked={approve} onChange={() => setApprove(true)} /> Onayla</label>
-          <label><input type="radio" checked={!approve} onChange={() => setApprove(false)} /> Reddet</label>
-        </div>
-        <Field label={approve ? 'Not (isteğe bağlı)' : 'Ret gerekçesi'}>
-          <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} required={!approve} maxLength={1000} />
+        <p className="muted small">Öğrenci notu bildirim olarak görür, planı düzenleyip yeniden gönderir. Yeniden gönderilene kadar mevcut plan geçerlidir.</p>
+        <Field label="Öğrenciye not">
+          <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} required maxLength={1000} placeholder="Örn. ikinci haftaya bir gün daha ekleyin." />
         </Field>
-        <button className="btn primary wide" disabled={busy}>Kaydet</button>
+        <button className="btn primary wide" disabled={busy}>{busy ? 'Gönderiliyor…' : 'Düzenleme iste'}</button>
+      </form>
+    </Modal>
+  );
+}
+
+/**
+ * Sekreterin notlu plan düzeltmesi: günleri takvimden değiştirir. Plandan çıkarılan günlerdeki izinler iptal
+ * edilir ve hak iade edilir; devam kaydı olan gün çıkarılamaz.
+ */
+function CorrectionModal({ plan, onClose, onDone }: { plan: WorkPlan; onClose: () => void; onDone: () => void }) {
+  const cal = useLoad(() => api.get<PlanCalendar>(`/api/work-plans/students/${plan.studentId}/calendar?year=${plan.year}&month=${plan.month}`), [plan.id]);
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(plan.days.map((d) => d.date)));
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const headers = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+  const days = cal.data?.days ?? [];
+  const offset = days.length ? (new Date(days[0].date + 'T00:00:00').getDay() + 6) % 7 : 0;
+
+  function toggle(date: string) {
+    setPicked((p) => {
+      const copy = new Set(p);
+      if (copy.has(date)) copy.delete(date);
+      else copy.add(date);
+      return copy;
+    });
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await api.put(`/api/work-plans/students/${plan.studentId}`, {
+        year: plan.year,
+        month: plan.month,
+        days: [...picked].sort().map((date) => ({ date })),
+        correctionNote: note.trim(),
+      });
+      onDone();
+      onClose();
+    } catch (err) {
+      setError(msg(err, 'Plan düzeltilemedi.'));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal title={`${plan.studentName ?? 'Öğrenci'} · ${monthYear(plan.year, plan.month)} planını düzelt`} onClose={onClose}>
+      <form onSubmit={submit}>
+        {error && <Alert>{error}</Alert>}
+        {cal.error && <Alert>{cal.error}</Alert>}
+        <p className="muted small">Günlere dokunarak ekleyin veya çıkarın. Çıkarılan günlerdeki izinler iptal edilir ve öğrencinin izin hakkı iade edilir.</p>
+        <div className="cal" style={{ margin: '8px 0 12px' }}>
+          {headers.map((h) => <div key={h} className="cal-head">{h}</div>)}
+          {Array.from({ length: offset }).map((_, i) => <div key={`o${i}`} className="cal-cell empty-cell" />)}
+          {days.map((d) => {
+            const on = picked.has(d.date);
+            const can = d.isSelectable || on;
+            return (
+              <div key={d.date} className={`cal-cell ${on ? 'pickGreen' : d.isSelectable ? 'Gray' : 'Red'} ${can ? 'clickable' : ''}`}
+                onClick={() => can && toggle(d.date)} role={can ? 'button' : undefined} title={d.label}>
+                <span className="num">{Number(d.date.slice(8))}</span>
+                <span className="lbl">{on ? 'Çalışma günü' : d.label}</span>
+              </div>
+            );
+          })}
+        </div>
+        <Field label="Düzeltme notu (öğrenciye görünür)">
+          <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} required maxLength={1000} placeholder="Örn. 3 Kasım yerine 4 Kasım." />
+        </Field>
+        <div className="row">
+          <button className="btn primary" disabled={busy || picked.size === 0}>{busy ? 'Kaydediliyor…' : 'Düzeltmeyi kaydet'}</button>
+          <span className="muted">{picked.size} gün</span>
+        </div>
       </form>
     </Modal>
   );
 }
 
 export function PlanItem({ plan, canReview, onChanged, showStudent = true }: { plan: WorkPlan; canReview: boolean; onChanged: () => void; showStudent?: boolean }) {
-  const [reviewing, setReviewing] = useState(false);
+  const [modal, setModal] = useState<'revision' | 'correct' | null>(null);
   const [open, setOpen] = useState(false);
+  const [history, setHistory] = useState(false);
+  const canRequest = canReview && (plan.status === 'Submitted' || plan.status === 'Resubmitted');
   return (
     <div className="list-item">
       <div className="row between link-row" onClick={() => setOpen((o) => !o)} role="button" title="Aylık takvimi göster">
@@ -68,27 +141,42 @@ export function PlanItem({ plan, canReview, onChanged, showStudent = true }: { p
         {plan.days.map((d) => fmtDate(d.date).slice(0, 5)).join(', ')}
       </p>
       {plan.studentNote && <p className="muted small">Öğrenci notu: {plan.studentNote}</p>}
-      {plan.reviewedByName && (
+      {plan.reviewedByName && plan.reviewNote && (
         <p className="muted small">
-          {plan.reviewedByName} · {fmtDateTime(plan.reviewedAt)}
-          {plan.reviewNote && ` · ${plan.reviewNote}`}
+          Sekreter notu ({plan.reviewedByName} · {fmtDateTime(plan.reviewedAt)}): {plan.reviewNote}
         </p>
       )}
       {open && plan.studentId && <PlanCalendarPanel studentId={plan.studentId} year={plan.year} month={plan.month} />}
+      {history && <PlanHistory plan={plan} />}
       <div className="row" style={{ marginTop: 8 }}>
         {plan.studentId && (
           <button className="btn small" onClick={() => setOpen((o) => !o)}>{open ? 'Takvimi gizle' : 'Takvimi göster'}</button>
         )}
-        {canReview && (
-          <button className="btn small" onClick={() => setReviewing(true)}>
-            {plan.status === 'Pending' ? 'Onayla / Reddet' : 'Kararı değiştir'}
-          </button>
+        {(plan.revisions?.length ?? 0) > 0 && (
+          <button className="btn small" onClick={() => setHistory((h) => !h)}>{history ? 'Geçmişi gizle' : `Geçmiş (${plan.revisions!.length})`}</button>
         )}
+        {canRequest && <button className="btn small" onClick={() => setModal('revision')}>Düzenleme iste</button>}
+        {canReview && plan.studentId && <button className="btn small primary" onClick={() => setModal('correct')}>Düzelt</button>}
       </div>
-      {reviewing && (
-        <ReviewModal title="Çalışma planını incele" url={`/api/work-plans/${plan.id}/review`} onClose={() => setReviewing(false)} onDone={onChanged} />
-      )}
+      {modal === 'revision' && <RevisionModal plan={plan} onClose={() => setModal(null)} onDone={onChanged} />}
+      {modal === 'correct' && <CorrectionModal plan={plan} onClose={() => setModal(null)} onDone={onChanged} />}
     </div>
+  );
+}
+
+/** Plan geçmişi: her gönderim, düzenleme talebi ve düzeltme; o anki gün listesiyle. */
+export function PlanHistory({ plan }: { plan: WorkPlan }) {
+  return (
+    <ol className="timeline">
+      {(plan.revisions ?? []).map((r, i) => (
+        <li key={i}>
+          <strong>{planActionLabels[r.action]}</strong>
+          <span className="muted small"> · {fmtDateTime(r.at)}{r.byName ? ` · ${r.byName}` : ''}</span>
+          <div className="small">{r.days.length} gün: {r.days.map((d) => fmtDate(d).slice(0, 5)).join(', ') || '—'}</div>
+          {r.note && <div className="small muted">Not: {r.note}</div>}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -103,7 +191,7 @@ function PlanCalendarPanel({ studentId, year, month }: { studentId: number; year
   );
 }
 
-/** İzin listesi. İzinler onay beklemez; sekreterlik gerekirse iptal eder. */
+/** İzin listesi. İzinler onay beklemez; sekreter gerekirse iptal eder. */
 export function LeaveTable({ leaves, canCancel, onChanged, showStudent = true }: { leaves: Leave[]; canCancel: boolean; onChanged: () => void; showStudent?: boolean }) {
   const [cancelling, setCancelling] = useState<Leave | null>(null);
   const [note, setNote] = useState('');
@@ -130,7 +218,7 @@ export function LeaveTable({ leaves, canCancel, onChanged, showStudent = true }:
         <thead>
           <tr>
             {showStudent && <th>Öğrenci</th>}
-            <th>İzin günü</th><th>Süre</th><th>Açıklama</th><th>Alındığı gün</th><th>Durum</th><th></th>
+            <th>İzin günü</th><th>Süre</th><th>Gerekçe</th><th>Alındığı gün</th><th>Durum</th><th></th>
           </tr>
         </thead>
         <tbody>
@@ -140,7 +228,7 @@ export function LeaveTable({ leaves, canCancel, onChanged, showStudent = true }:
               <td>{fmtDate(l.startDate)}{l.startDate !== l.endDate && ` – ${fmtDate(l.endDate)}`}</td>
               <td>{l.daysCounted} gün</td>
               <td>
-                {l.description ?? <span className="muted">—</span>}
+                {leaveReasonLabels[l.reason] ?? <span className="muted">—</span>}
                 {l.cancelNote && <div className="muted small">İptal notu: {l.cancelNote}</div>}
               </td>
               <td>{fmtDate(l.appliedOn)}</td>

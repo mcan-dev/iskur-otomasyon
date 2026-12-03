@@ -27,13 +27,13 @@ public class LeavesController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<LeaveDto>>> Mine([FromQuery] int? year, CancellationToken ct)
         => Ok(await _leaves.ListMineAsync(year, ct));
 
-    /// <summary>İzin seçimi için ayın takvimi: yalnızca onaylı plandaki, geçmemiş çalışma günleri seçilebilir.</summary>
+    /// <summary>İzin seçimi için ayın takvimi: yalnızca gönderilmiş plandaki, geçmemiş çalışma günleri seçilebilir.</summary>
     [HttpGet("me/calendar")]
     [Authorize(Roles = AppRoles.Student)]
     public async Task<ActionResult<LeaveCalendarDto>> MyCalendar([FromQuery] int year, [FromQuery] int month, CancellationToken ct)
         => Ok(await _leaves.GetMyCalendarAsync(year, month, ct));
 
-    /// <summary>Seçilen çalışma günleri için izin alır. İzin onay beklemez; sekreterlik bilgilendirilir.</summary>
+    /// <summary>Seçilen çalışma günleri için izin alır. İzin onay beklemez; sekreter bilgilendirilir.</summary>
     [HttpPost("me")]
     [Authorize(Roles = AppRoles.Student)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
@@ -46,7 +46,7 @@ public class LeavesController : ControllerBase
     public async Task<ActionResult<LeaveDto>> CancelMine(int id, CancellationToken ct)
         => Ok(await _leaves.CancelMineAsync(id, ct));
 
-    /// <summary>Öğrencinin izinleri; öğrencinin sorumlusu olan herkes (sorumlu personel, birim yetkilisi, sekreterlik) görür.</summary>
+    /// <summary>Öğrencinin izinleri; öğrencinin sorumlusu olan herkes (sorumlu personel, birim sorumlusu, sekreter) görür.</summary>
     [HttpGet]
     [Authorize(Roles = AppRoles.AllStaff)]
     public async Task<ActionResult<IReadOnlyList<LeaveDto>>> Search([FromQuery] LeaveSearchQuery query, CancellationToken ct)
@@ -56,7 +56,7 @@ public class LeavesController : ControllerBase
     public async Task<ActionResult<LeaveDto>> GetById(int id, CancellationToken ct)
         => Ok(await _leaves.GetByIdAsync(id, ct));
 
-    /// <summary>İzni iptal eder. Yalnızca fakülte sekreterliği; izin onaylama adımı yoktur.</summary>
+    /// <summary>İzni iptal eder. Yalnızca fakülte sekreteri; izin onaylama adımı yoktur.</summary>
     [HttpPost("{id:int}/cancel")]
     [Authorize(Roles = AppRoles.FacultyAdmin)]
     public async Task<ActionResult<LeaveDto>> Cancel(int id, [FromBody] CancelLeaveRequest request, CancellationToken ct)

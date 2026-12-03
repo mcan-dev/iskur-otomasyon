@@ -2,11 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError } from '../../api/client';
 import type {
-  Absence, AttendanceComparison, Department, Leave, LeaveBalance, StudentDetailStaff, StudentTask, User, WorkLifetime, WorkPlan, WorkUnit,
+  Absence, AttendanceComparison, Department, Leave, LeaveBalance, StudentDetailStaff, StudentTask, User, WorkLifetime, WorkPlan, WorkUnit, LeaveAllowanceChange,
 } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
 import { Alert, Badge, Card, Empty, Field, Modal, MonthPicker, Stat } from '../../components/ui';
-import { fmtDate, outcomeLabels, outcomeTone, taskStatusLabels, taskTone, todayIso } from '../../format';
+import { fmtDate, outcomeLabels, outcomeTone, taskStatusLabels, taskTone, todayIso, fmtDateTime } from '../../format';
 import { useLoad } from '../../useLoad';
 import { AbsenceTable, LeaveTable, PlanItem } from './parts';
 
@@ -204,7 +204,7 @@ function AssignAdvisor({ student, onClose, onDone }: DialogProps) {
   );
 }
 
-/** Sekreterlik öğrencinin bütün bilgilerini düzeltebilir (ad, e-posta, TC, numara, bölüm, IBAN, OBİS şifresi). */
+/** Sekreter öğrencinin bütün bilgilerini düzeltebilir (ad, e-posta, TC, numara, bölüm, IBAN, OBİS şifresi). */
 function EditStudent({ student, onClose, onDone }: DialogProps) {
   const departments = useLoad(() => api.get<Department[]>('/api/departments'), []);
   const [form, setForm] = useState({
@@ -304,14 +304,22 @@ function Plans({ studentId, canReview }: { studentId: number; canReview: boolean
 
 function AllowanceCard({ studentId, allowance, policyLimit, onChanged }: { studentId: number; allowance: number | null; policyLimit: number | null; onChanged: () => void }) {
   const [value, setValue] = useState(allowance === null ? '' : String(allowance));
+  const [reason, setReason] = useState('');
   const [message, setMessage] = useState<{ kind: 'error' | 'info'; text: string } | null>(null);
+  const history = useLoad(() => api.get<LeaveAllowanceChange[]>(`/api/students/${studentId}/leave-allowance/history`), [studentId]);
 
   async function save(days: number | null) {
     setMessage(null);
+    if (!reason.trim()) {
+      setMessage({ kind: 'error', text: 'Değişikliğin gerekçesini yazın.' });
+      return;
+    }
     try {
-      await api.put(`/api/students/${studentId}/leave-allowance`, { days });
+      await api.put(`/api/students/${studentId}/leave-allowance`, { days, reason: reason.trim() });
       setValue(days === null ? '' : String(days));
+      setReason('');
       setMessage({ kind: 'info', text: days === null ? 'Genel izin hakkına dönüldü.' : 'Öğrencinin izin hakkı güncellendi.' });
+      history.reload();
       onChanged();
     } catch (err) {
       setMessage({ kind: 'error', text: err instanceof ApiError ? err.message : 'Kaydedilemedi.' });
@@ -321,11 +329,25 @@ function AllowanceCard({ studentId, allowance, policyLimit, onChanged }: { stude
   return (
     <Card title="İzin hakkını düzenle" subtitle={allowance === null ? `Bu öğrenci genel izin hakkını kullanıyor (${policyLimit ?? ''} gün).` : `Bu öğrenciye özel ${allowance} gün tanımlı.`}>
       {message && <Alert kind={message.kind}>{message.text}</Alert>}
+      <Field label="Gerekçe" hint="Önceki değer, yeni değer ve gerekçe saklanır; öğrenci bilgilendirilir.">
+        <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} placeholder="Örn. programa geç başladı" />
+      </Field>
       <div className="row">
         <input type="number" min={0} max={365} value={value} onChange={(e) => setValue(e.target.value)} placeholder="Gün" style={{ width: 110 }} />
         <button className="btn primary" disabled={value === ''} onClick={() => save(Number(value))}>Kaydet</button>
         {allowance !== null && <button className="btn" onClick={() => save(null)}>Genel hakka dön</button>}
       </div>
+      {(history.data?.length ?? 0) > 0 && (
+        <ol className="timeline" style={{ marginTop: 14 }}>
+          {history.data!.map((h, i) => (
+            <li key={i}>
+              <strong>{h.oldDays ?? 'Genel hak'} → {h.newDays ?? 'Genel hak'}</strong>
+              <span className="muted small"> · {fmtDateTime(h.at)}{h.byName ? ` · ${h.byName}` : ''}</span>
+              <div className="small">{h.reason}</div>
+            </li>
+          ))}
+        </ol>
+      )}
     </Card>
   );
 }
@@ -347,7 +369,7 @@ function Leaves({ studentId, canCancel, canEditAllowance = false, allowance, onA
       )}
       {b?.warnings.map((w) => <Alert key={w.code} kind="warn">{w.message}</Alert>)}
       {canEditAllowance && b && <AllowanceCard studentId={studentId} allowance={allowance} policyLimit={allowance === null ? b.limit : null} onChanged={() => { onAllowanceChanged(); balance.reload(); }} />}
-      <Card title="İzinler" subtitle="Öğrenci izinleri onay beklemez; sekreterlik gerekirse iptal eder.">
+      <Card title="İzinler" subtitle="Öğrenci izinleri onay beklemez; sekreter gerekirse iptal eder.">
         {leaves.error && <Alert>{leaves.error}</Alert>}
         {leaves.data && <LeaveTable leaves={leaves.data} canCancel={canCancel} showStudent={false} onChanged={() => { leaves.reload(); balance.reload(); }} />}
       </Card>
@@ -377,7 +399,7 @@ function Attendance({ studentId }: { studentId: number }) {
     <Card title="Planlanan ve gerçekleşen devam">
       <div style={{ marginBottom: 12 }}><MonthPicker year={year} month={month} onChange={(y, m) => { setYear(y); setMonth(m); }} /></div>
       {cmp.error && <Alert>{cmp.error}</Alert>}
-      {c && !c.hasApprovedPlan && <Alert kind="info">Bu ay için onaylı plan yok.</Alert>}
+      {c && !c.hasApprovedPlan && <Alert kind="info">Bu ay için gönderilmiş plan yok.</Alert>}
       {c && c.hasApprovedPlan && (
         <>
           <div className="stats">

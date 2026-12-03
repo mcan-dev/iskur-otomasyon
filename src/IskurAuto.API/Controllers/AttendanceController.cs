@@ -13,7 +13,7 @@ namespace IskurAuto.API.Controllers;
 [Authorize]
 public class AttendanceController : ControllerBase
 {
-    private const string SessionManagers = AppRoles.FacultyAdmin;   // karekod ve oturumları yalnızca fakülte sekreterliği yönetir
+    private const string SessionManagers = AppRoles.FacultyAdmin;   // karekod ve oturumları yalnızca fakülte sekreteri yönetir
 
     private readonly IAttendanceService _attendance;
     private readonly IAttendanceDisplayService _display;
@@ -31,7 +31,7 @@ public class AttendanceController : ControllerBase
     public async Task<ActionResult<AttendanceScheduleDto>> Schedule(CancellationToken ct)
         => Ok(await _display.GetScheduleAsync(ct));
 
-    /// <summary>Sabah ve akşam karekod saatlerini belirler (yalnızca fakülte sekreterliği).</summary>
+    /// <summary>Sabah ve akşam karekod saatlerini belirler (yalnızca fakülte sekreteri).</summary>
     [HttpPut("schedule")]
     [Authorize(Roles = AppRoles.FacultyAdmin)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]

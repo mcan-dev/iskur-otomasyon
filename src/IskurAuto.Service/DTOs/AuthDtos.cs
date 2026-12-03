@@ -10,12 +10,13 @@ namespace IskurAuto.Service.DTOs;
 // benzersizlik...) servis katmanındadır.
 
 /// <summary>
-/// Giriş. Öğrenci üniversite öğrenci e-postası ve OBİS şifresiyle; personel sicil numarası ve şifresiyle girer.
+/// Giriş. Öğrenci üniversite öğrenci e-postası ve OBİS şifresiyle; personel kurumsal e-postası ve şifresiyle girer.
+/// Tüm personel (fakülte sekreteri, birim sorumlusu, sorumlu personel) aynı sayfadan girer; rolü hesabından belirlenir.
 /// Bu bilgiler fakültedeki İŞKUR öğrencileri için bilgi işlemden alınır; sistemde kayıt olma ekranı yoktur.
 /// </summary>
 public class LoginRequest
 {
-    /// <summary>Öğrenci için öğrenci e-postası, personel için sicil numarası.</summary>
+    /// <summary>Öğrenci için öğrenci e-postası, personel için kurumsal e-posta.</summary>
     [Required, StringLength(254)]
     public string Username { get; set; } = string.Empty;
 
@@ -23,8 +24,8 @@ public class LoginRequest
     [Required, StringLength(128)]
     public string Password { get; set; } = string.Empty;
 
-    /// <summary>Giriş sayfasının türü; hesabın rolü bununla eşleşmelidir (her rolün kendi giriş sayfası vardır).</summary>
-    public UserRole Role { get; set; }
+    /// <summary>Öğrenci girişi mi personel girişi mi. Öğrenci hesabı personel sekmesinden, personel öğrenci sekmesinden giremez.</summary>
+    public LoginKind Kind { get; set; }
 }
 
 public class LoginResponse
@@ -69,7 +70,7 @@ public class UserDto
 
     public string? PhoneNumber { get; set; }
 
-    /// <summary>FacultyAdmin | DepartmentHead (birim yetkilisi) | Advisor (sorumlu personel) | Student</summary>
+    /// <summary>FacultyAdmin | DepartmentHead (birim sorumlusu) | Advisor (sorumlu personel) | Student</summary>
     public string Role { get; set; } = string.Empty;
 
     public int? DepartmentId { get; set; }

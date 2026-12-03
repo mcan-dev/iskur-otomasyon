@@ -1,7 +1,7 @@
 namespace IskurAuto.Core.Entities;
 
 /// <summary>
-/// Öğrencinin bir çalışma birimine atanma kaydı. Dekanlık/Sekreterlik tarafından yapılır.
+/// Öğrencinin bir çalışma birimine atanma kaydı. Dekanlık/Sekreter tarafından yapılır.
 /// Yeni atama yapıldığında eski kayıt silinmez, bitiş tarihi atanarak kapatılır (geçmiş korunur).
 /// Aynı anda yalnızca bir açık atama olabilir (veritabanında filtreli benzersiz indeksle garanti edilir).
 /// </summary>

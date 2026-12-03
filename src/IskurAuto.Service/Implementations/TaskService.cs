@@ -74,7 +74,7 @@ public class TaskService : ITaskService
         var task = await _tasks.GetDetailAsync(taskId, ct)
             ?? throw new NotFoundException("Görev bulunamadı.");
 
-        // Yalnızca öğrencinin şu anki danışmanı değerlendirebilir; diğerleri için görev yokmuş gibi davranılır.
+        // Yalnızca öğrencinin şu anki sorumlu personeli değerlendirebilir; diğerleri için görev yokmuş gibi davranılır.
         var student = await _students.GetDetailAsync(task.StudentProfileId, ct);
         if (student is null || student.CurrentAdvisorAssignment?.AdvisorUserId != _current.UserId)
             throw new NotFoundException("Görev bulunamadı.");

@@ -15,6 +15,7 @@ public class LeavePolicyService : ILeavePolicyProvider, ILeaveSettingsService
     private const string Prefix = "Leave.";
     private const string LeaveLimit = Prefix + "DayLimit";
     private const string LeaveWarning = Prefix + "WarningRemainingDays";
+    private const string LastMonthMin = Prefix + "LastMonthMinRemainingDays";
 
     private readonly ISystemSettingRepository _settings;
     private readonly IUnitOfWork _uow;
@@ -45,6 +46,7 @@ public class LeavePolicyService : ILeavePolicyProvider, ILeaveSettingsService
 
         await Upsert(stored, LeaveLimit, request.LeaveDayLimit.ToString());
         await Upsert(stored, LeaveWarning, request.LeaveWarningRemainingDays.ToString());
+        await Upsert(stored, LastMonthMin, request.LastMonthMinRemainingDays.ToString());
 
         await _audit.RecordAsync(AuditActions.LeavePolicyChanged, nameof(SystemSetting), ct: ct);
         await _uow.SaveChangesAsync(ct);
@@ -67,6 +69,7 @@ public class LeavePolicyService : ILeavePolicyProvider, ILeaveSettingsService
 
         policy.LeaveDayLimit = Int(values, LeaveLimit, policy.LeaveDayLimit);
         policy.LeaveWarningRemainingDays = Int(values, LeaveWarning, policy.LeaveWarningRemainingDays);
+        policy.LastMonthMinRemainingDays = Int(values, LastMonthMin, policy.LastMonthMinRemainingDays);
 
         return policy;
     }
@@ -77,6 +80,7 @@ public class LeavePolicyService : ILeavePolicyProvider, ILeaveSettingsService
     private static LeavePolicyDto ToDto(LeavePolicy p) => new()
     {
         LeaveDayLimit = p.LeaveDayLimit,
-        LeaveWarningRemainingDays = p.LeaveWarningRemainingDays
+        LeaveWarningRemainingDays = p.LeaveWarningRemainingDays,
+        LastMonthMinRemainingDays = p.LastMonthMinRemainingDays
     };
 }

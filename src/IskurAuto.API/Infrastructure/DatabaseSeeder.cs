@@ -18,7 +18,7 @@ public static class DatabaseSeeder
 
     /// <summary>
     /// Demo verisi: bölümler, birimler, her rolden bir kullanıcı ve iki öğrenci.
-    /// İkinci öğrenci başka bir bölümde olduğundan "bölüm başkanı yalnızca kendi bölümünü görür"
+    /// İkinci öğrenci başka bir bölümde olduğundan "birim sorumlusu yalnızca kendi bölümünü görür"
     /// kuralı arayüzde elle denenebilir. Tüm TC/IBAN değerleri algoritmayla GEÇERLİ ama uydurmadır.
     /// </summary>
     public static async Task SeedDemoDataAsync(IServiceProvider services, ILogger logger)
@@ -45,56 +45,90 @@ public static class DatabaseSeeder
             new Holiday { Date = new DateOnly(2027, 5, 19), Name = "Atatürk'ü Anma, Gençlik ve Spor Bayramı" });
 
         var dekanlik = new WorkUnit { Name = "Dekanlık", Description = "Dekanlık ofisi" };
-        var sekreterlik = new WorkUnit { Name = "Fakülte Sekreterliği" };
+        var sekreter = new WorkUnit { Name = "Fakülte Sekreteri" };
         var lab = new WorkUnit { Name = "Bilgisayar Laboratuvarı" };
         var kutuphane = new WorkUnit { Name = "Kütüphane" };
-        db.WorkUnits.AddRange(dekanlik, sekreterlik, lab, kutuphane);
+        db.WorkUnits.AddRange(dekanlik, sekreter, lab, kutuphane);
 
         // Her kullanıcı için aynı demo parolası; her seferinde farklı salt ile ayrı özetlenir.
         string Hash() => hasher.Hash(DemoPassword);
 
-        var admin = new User { FullName = "Ayşe Kaya", RegistryNumber = "100001", Email = "sekreter@teknoloji.edu.tr", PasswordHash = Hash(), Role = UserRole.FacultyAdmin };
-        var head = new User { FullName = "Prof. Dr. Mehmet Demir", RegistryNumber = "200001", Email = "baskan.bm@teknoloji.edu.tr", PasswordHash = Hash(), Role = UserRole.DepartmentHead, Department = bm };
-        var advisor = new User { FullName = "Dr. Öğr. Üyesi Zeynep Arslan", RegistryNumber = "300001", Email = "danisman.bm@teknoloji.edu.tr", PasswordHash = Hash(), Role = UserRole.Advisor, Department = bm };
-        var oldAdvisor = new User { FullName = "Dr. Öğr. Üyesi Hakan Polat", RegistryNumber = "300002", Email = "danisman2.bm@teknoloji.edu.tr", PasswordHash = Hash(), Role = UserRole.Advisor, Department = bm };
-        var advisorMak = new User { FullName = "Dr. Öğr. Üyesi Can Aksoy", RegistryNumber = "300003", Email = "danisman.mak@teknoloji.edu.tr", PasswordHash = Hash(), Role = UserRole.Advisor, Department = mak };
-        // Pasif personel örneği: fakülte sekreterliği aktif edene kadar giriş yapamaz ("Hesabınız aktif değil").
-        var pending = new User { FullName = "Dr. Öğr. Üyesi Deniz Kara", RegistryNumber = "300007", Email = "bekleyen.danisman@teknoloji.edu.tr", PhoneNumber = "05361112233", PasswordHash = Hash(), Role = UserRole.Advisor, Department = eem, IsActive = false };
-        var pendingMak = new User { FullName = "Dr. Öğr. Üyesi Seda Korkmaz", RegistryNumber = "300008", Email = "bekleyen.danisman2@teknoloji.edu.tr", PhoneNumber = "05372223344", PasswordHash = Hash(), Role = UserRole.Advisor, Department = mak, IsActive = false };
-        var advisorEem = new User { FullName = "Dr. Öğr. Üyesi Pınar Dede", RegistryNumber = "300004", Email = "danisman.eem@teknoloji.edu.tr", PasswordHash = Hash(), Role = UserRole.Advisor, Department = eem };
-        var headEem = new User { FullName = "Prof. Dr. Selma Koç", RegistryNumber = "200002", Email = "baskan.eem@teknoloji.edu.tr", PasswordHash = Hash(), Role = UserRole.DepartmentHead, Department = eem };
-        var headMak = new User { FullName = "Prof. Dr. Orhan Tekin", RegistryNumber = "200003", Email = "baskan.mak@teknoloji.edu.tr", PasswordHash = Hash(), Role = UserRole.DepartmentHead, Department = mak };
-        var headMek = new User { FullName = "Prof. Dr. Nilüfer Aydoğan", RegistryNumber = "200004", Email = "baskan.mek@teknoloji.edu.tr", PasswordHash = Hash(), Role = UserRole.DepartmentHead, Department = mek };
-        var headMet = new User { FullName = "Prof. Dr. Kadir Sezer", RegistryNumber = "200005", Email = "baskan.met@teknoloji.edu.tr", PasswordHash = Hash(), Role = UserRole.DepartmentHead, Department = met };
-        var advisorMek = new User { FullName = "Dr. Öğr. Üyesi Burcu Er", RegistryNumber = "300005", Email = "danisman.mek@teknoloji.edu.tr", PasswordHash = Hash(), Role = UserRole.Advisor, Department = mek };
-        var advisorMet = new User { FullName = "Dr. Öğr. Üyesi Tolga Yaman", RegistryNumber = "300006", Email = "danisman.met@teknoloji.edu.tr", PasswordHash = Hash(), Role = UserRole.Advisor, Department = met };
+        // Personel: Selçuk Üniversitesi Teknoloji Fakültesi web sitesinde yayımlanan ad, unvan ve kurumsal e-postalar
+        // (selcuk.edu.tr/birim/teknoloji). Bölüm başkanları birim sorumlusu, öğretim üyeleri sorumlu personel olarak
+        // eklenmiştir. Sicil numaraları ve roller örnektir; şifreler yalnızca geliştirme içindir.
+        User Staff(string name, string registry, string email, UserRole role, Department? dept = null, bool active = true)
+            => new() { FullName = name, RegistryNumber = registry, Email = email, PasswordHash = Hash(), Role = role, Department = dept, IsActive = active };
+
+        var admin = Staff("Hasan Ünal", "100001", "hasanunal@selcuk.edu.tr", UserRole.FacultyAdmin);
+        var head = Staff("Prof. Dr. Fatih Başçiftçi", "200001", "basciftci@selcuk.edu.tr", UserRole.DepartmentHead, bm);
+        var headEem = Staff("Prof. Dr. İsmail Sarıtaş", "200002", "isaritas@selcuk.edu.tr", UserRole.DepartmentHead, eem);
+        var headMak = Staff("Prof. Dr. Süleyman Neşeli", "200003", "sneseli@selcuk.edu.tr", UserRole.DepartmentHead, mak);
+        var headMek = Staff("Doç. Dr. Ali Yaşar", "200004", "aliyasar@selcuk.edu.tr", UserRole.DepartmentHead, mek);
+        var headMet = Staff("Prof. Dr. Mustafa Acarer", "200005", "macarer@selcuk.edu.tr", UserRole.DepartmentHead, met);
+        var advisor = Staff("Dr. Öğr. Üyesi Selahattin Alan", "300001", "salan@selcuk.edu.tr", UserRole.Advisor, bm);
+        var oldAdvisor = Staff("Dr. Öğr. Üyesi Züleyha Yılmaz Acar", "300002", "zuleyhayilmaz@selcuk.edu.tr", UserRole.Advisor, bm);
+        var advisorMak = Staff("Doç. Dr. Mustafa Kuntoğlu", "300003", "mkuntoglu@selcuk.edu.tr", UserRole.Advisor, mak);
+        var advisorEem = Staff("Dr. Öğr. Üyesi Özcan Çataltaş", "300004", "ozcancataltas@selcuk.edu.tr", UserRole.Advisor, eem);
+        var advisorMek = Staff("Dr. Öğr. Üyesi Hüseyin Doğan", "300005", "huseyindogan@selcuk.edu.tr", UserRole.Advisor, mek);
+        var advisorMet = Staff("Doç. Dr. Emin Salur", "300006", "esalur@selcuk.edu.tr", UserRole.Advisor, met);
+        // Pasif personel örneği: fakülte sekreteri aktif edene kadar giriş yapamaz ("Hesabınız aktif değil").
+        var pending = Staff("Dr. Öğr. Üyesi Uğur Taşkıran", "300007", "utaskiran@selcuk.edu.tr", UserRole.Advisor, eem, active: false);
+        var pendingMak = Staff("Doç. Dr. Eyüb Canlı", "300008", "ecanli@selcuk.edu.tr", UserRole.Advisor, mak, active: false);
+        // Yerleştirme listesinde adı geçen diğer sorumlu personel.
+        var extraStaff = new[]
+        {
+            Staff("Doç. Dr. Murat Köklü", "300009", "mkoklu@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Doç. Dr. Hakan Terzioğlu", "300010", "hterzioglu@selcuk.edu.tr", UserRole.Advisor, eem),
+            Staff("Prof. Dr. Abdullah Engin Özçelik", "300011", "eozcelik@selcuk.edu.tr", UserRole.Advisor, mak),
+            Staff("Dr. Öğr. Üyesi İbrahim Demirci", "300012", "ibrahim.demirci@selcuk.edu.tr", UserRole.Advisor, mek),
+            Staff("Dr. Öğr. Üyesi Ziya Özçelik", "300013", "zozcelik@selcuk.edu.tr", UserRole.Advisor, mek),
+            Staff("Doç. Dr. Mehmet Turan Demirci", "300014", "turandemirci@selcuk.edu.tr", UserRole.Advisor, met),
+            Staff("Dr. Öğr. Üyesi Halit Sübütay", "300015", "halit.subutay@selcuk.edu.tr", UserRole.Advisor, met)
+        };
         db.Users.AddRange(admin, head, advisor, oldAdvisor, advisorMak, pending, pendingMak, advisorEem, headEem, headMak, headMek, headMet, advisorMek, advisorMet);
+        db.Users.AddRange(extraStaff);
+
+        // Program dönemleri: 2025 arşivde (yalnızca görüntülenir), 2026 etkin.
+        var term2025 = new ProgramTerm
+        {
+            Year = 2025, Name = "2025 İŞKUR Gençlik Programı", StartDate = new DateOnly(2025, 1, 6), EndDate = new DateOnly(2025, 12, 31),
+            IsActive = false, ArchivedAt = new DateTime(2026, 1, 5, 9, 0, 0, DateTimeKind.Utc)
+        };
+        var term2026 = new ProgramTerm
+        {
+            Year = 2026, Name = "2026 İŞKUR Gençlik Programı", StartDate = new DateOnly(2026, 1, 5), EndDate = new DateOnly(2026, 12, 31),
+            IsActive = true
+        };
+        db.ProgramTerms.AddRange(term2025, term2026);
+        CurrentTerm = term2026;
 
         var start = clock.Today.AddDays(-60);
 
-        // Mehmet 2025 Eylül'den beri programda: önceki yıl ve aylara ait kayıtları da olsun.
+        // Mehmet 2025 döneminde de programdaydı: aynı hesap, her dönem için ayrı öğrenci kaydı (2025 kaydı arşivde).
         var mehmet = NewStudent("Mehmet Öztürk", "230000001@ogr.selcuk.edu.tr", "05321234567",
-            "12345678950", "TR400006200000000000000001", "230000001", bm, 2023, new DateOnly(2025, 9, 1), Hash());
+            "12345678950", "TR400006200000000000000001", "230000001", bm, 2023, new DateOnly(2026, 1, 5), Hash());
         var elif = NewStudent("Elif Yıldız", "240000002@ogr.selcuk.edu.tr", "05329876543",
             "23456789138", "TR130006200000000000000002", "240000002", mak, 2024, start, Hash());
         db.StudentProfiles.AddRange(mehmet, elif);
 
-        // Mehmet'in birim ve danışman geçmişi: eski satırlar kapalı, güncel olan açık.
-        mehmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = kutuphane, StartDate = new DateOnly(2025, 9, 1), EndDate = new DateOnly(2026, 2, 28), AssignedByUser = admin });
+        // Mehmet'in birim ve sorumlu personel geçmişi: eski satırlar kapalı, güncel olan açık.
+        mehmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = kutuphane, StartDate = new DateOnly(2026, 1, 5), EndDate = new DateOnly(2026, 2, 28), AssignedByUser = admin });
         mehmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = lab, StartDate = new DateOnly(2026, 3, 1), AssignedByUser = admin });
-        mehmet.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = oldAdvisor, StartDate = new DateOnly(2025, 9, 1), EndDate = new DateOnly(2026, 2, 28), AssignedByUser = head });
+        mehmet.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = oldAdvisor, StartDate = new DateOnly(2026, 1, 5), EndDate = new DateOnly(2026, 2, 28), AssignedByUser = head });
         mehmet.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisor, StartDate = new DateOnly(2026, 3, 1), AssignedByUser = head });
 
         elif.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = kutuphane, StartDate = start, AssignedByUser = admin });
         elif.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorMak, StartDate = start, AssignedByUser = admin });
 
-        SeedHistory(db, admin, advisor, advisorMak, advisorMek, advisorMet, advisorEem, head, headEem, headMak, headMek, headMet, mehmet, elif, bm, eem, mak, mek, met, dekanlik, sekreterlik, lab, kutuphane, clock.Today, hashFactory: Hash);
+        SeedHistory(db, admin, advisor, advisorMak, advisorMek, advisorMet, advisorEem, head, headEem, headMak, headMek, headMet, mehmet, elif, bm, eem, mak, mek, met, dekanlik, sekreter, lab, kutuphane, clock.Today, hashFactory: Hash);
+        Seed2025Archive(db, admin, oldAdvisor, advisorMak, head, mehmet, bm, mak, kutuphane, lab, term2025, Hash);
 
         await db.SaveChangesAsync();
 
         logger.LogWarning(
             "DEMO VERİSİ oluşturuldu. Tüm demo hesapların şifresi '{Password}'. Bu yalnızca geliştirme içindir. " +
-            "Personel sicil no: 100001 (sekreterlik), 200001 (birim yetkilisi BM), 300001 (sorumlu personel BM). " +
+            "Personel (kurumsal e-posta ile, Personel sekmesi): hasanunal@selcuk.edu.tr (fakülte sekreteri), " +
+            "basciftci@selcuk.edu.tr (birim sorumlusu BM), salan@selcuk.edu.tr (sorumlu personel BM). " +
             "Öğrenci: 230000001@ogr.selcuk.edu.tr, 240000002@ogr.selcuk.edu.tr", DemoPassword);
     }
 
@@ -105,29 +139,29 @@ public static class DatabaseSeeder
     private static void SeedHistory(IskurAutoDbContext db, User admin, User advisor, User advisorMak, User advisorMek, User advisorMet, User advisorEem, User head,
         User headEem, User headMak, User headMek, User headMet,
         StudentProfile mehmet, StudentProfile elif, Department bm, Department eem, Department mak, Department mek, Department met,
-        WorkUnit dekanlik, WorkUnit sekreterlik, WorkUnit lab, WorkUnit kutuphane, DateOnly today, Func<string> hashFactory)
+        WorkUnit dekanlik, WorkUnit sekreter, WorkUnit lab, WorkUnit kutuphane, DateOnly today, Func<string> hashFactory)
     {
         static DateOnly D(int y, int m, int d) => new(y, m, d);
 
-        // Bu ekler fakülte genelindeki filtreleri (bölüm, danışman, durum) denemek içindir.
+        // Bu ekler fakülte genelindeki filtreleri (bölüm, sorumlu personel, durum) denemek içindir.
         var burak = NewStudent("Burak Şahin", "250000003@ogr.selcuk.edu.tr", "05331112233",
             "10000000146", "TR830006200000000000000003", "250000003", bm, 2025, D(2026, 2, 1), hashFactory());
         var selin = NewStudent("Selin Çelik", "260000004@ogr.selcuk.edu.tr", "05344445566",
             "11111111110", "TR560006200000000000000004", "260000004", eem, 2026, D(2026, 9, 15), hashFactory());
         var kerem = NewStudent("Kerem Aydın", "230000005@ogr.selcuk.edu.tr", "05355556677",
-            "10000000214", "TR290006200000000000000005", "230000005", bm, 2023, D(2025, 9, 1), hashFactory());
+            "10000000214", "TR290006200000000000000005", "230000005", bm, 2023, D(2026, 1, 5), hashFactory());
         // Mekatronik ve Metalurji bölümlerinden de öğrenci bulunsun diye (beş bölümün hepsinde kayıt olur).
         var ahmet = NewStudent("Ahmet Kılıç", "250000006@ogr.selcuk.edu.tr", "05366667788",
             "10000000382", "TR020006200000000000000006", "250000006", mek, 2025, D(2026, 2, 2), hashFactory());
         var fatma = NewStudent("Fatma Güneş", "240000007@ogr.selcuk.edu.tr", "05377778899",
-            "10000000450", "TR720006200000000000000007", "240000007", met, 2024, D(2025, 10, 1), hashFactory());
+            "10000000450", "TR720006200000000000000007", "240000007", met, 2024, D(2026, 1, 5), hashFactory());
         db.StudentProfiles.AddRange(burak, selin, kerem, ahmet, fatma);
         ahmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = kutuphane, StartDate = D(2026, 2, 2), AssignedByUser = admin });
         ahmet.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorMek, StartDate = D(2026, 2, 2), AssignedByUser = admin });
-        fatma.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = lab, StartDate = D(2025, 10, 1), AssignedByUser = admin });
-        fatma.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorMet, StartDate = D(2025, 10, 1), AssignedByUser = admin });
+        fatma.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = lab, StartDate = D(2026, 1, 5), AssignedByUser = admin });
+        fatma.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorMet, StartDate = D(2026, 1, 5), AssignedByUser = admin });
 
-        selin.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = sekreterlik, StartDate = D(2026, 9, 15), AssignedByUser = admin });
+        selin.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = sekreter, StartDate = D(2026, 9, 15), AssignedByUser = admin });
         selin.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorEem, StartDate = D(2026, 9, 15), AssignedByUser = headEem });
 
         burak.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = dekanlik, StartDate = D(2026, 2, 1), AssignedByUser = admin });
@@ -149,13 +183,14 @@ public static class DatabaseSeeder
         // Mehmet'in dört ayrı planı: iki farklı yıl, iki farklı ay.
         MonthlyWorkPlan Plan(StudentProfile s, int year, int month, WorkPlanStatus status, string? note, string? review, params int[] days)
         {
+            var saved = new DateTime(year, month, 1, 7, 30, 0, DateTimeKind.Utc);
             var plan = new MonthlyWorkPlan
             {
                 StudentProfile = s, Year = year, Month = month, Status = status, StudentNote = note,
-                LastSavedAt = new DateTime(year, month, 1, 7, 30, 0, DateTimeKind.Utc),
+                LastSavedAt = saved, SubmittedAt = status.IsEffective() ? saved : null,
                 ReviewNote = review
             };
-            if (status != WorkPlanStatus.Pending)
+            if (review is not null)
             {
                 plan.ReviewedByUser = admin;
                 plan.ReviewedAt = new DateTime(year, month, 3, 9, 0, 0, DateTimeKind.Utc);
@@ -165,15 +200,20 @@ public static class DatabaseSeeder
             return plan;
         }
 
-        Plan(mehmet, 2025, 9, WorkPlanStatus.Approved, null, null, 8, 10, 15, 17, 22, 24);
-        Plan(mehmet, 2025, 10, WorkPlanStatus.Approved, null, null, 6, 8, 13, 15, 20, 22, 27);
-        Plan(mehmet, 2026, 9, WorkPlanStatus.Approved, null, null, 7, 9, 14, 16, 21, 23);
-        var mehmetOct = Plan(mehmet, 2026, 10, WorkPlanStatus.Approved, "Salı ve perşembe günleri dersim var.", null, 5, 7, 12, 14, 19, 21, 26, 28);
-        var elifOct = Plan(elif, 2026, 10, WorkPlanStatus.Approved, "Pazartesi öğleden sonra dersim var.", null, 5, 7, 12, 14, 19, 21);
-        var ahmetOct = Plan(ahmet, 2026, 10, WorkPlanStatus.Approved, null, null, 5, 7, 12, 14, 19, 21);
-        Plan(fatma, 2026, 9, WorkPlanStatus.Approved, null, null, 8, 10, 15, 17, 22, 24);
-        var fatmaOct = Plan(fatma, 2026, 10, WorkPlanStatus.Approved, "Salı günleri dersim var.", null, 5, 7, 12, 14);
-        Plan(burak, 2026, 10, WorkPlanStatus.Rejected, null, "Haftada en fazla 3 gün seçilebilir, planı yeniden düzenleyin.", 5, 6, 7, 8, 9);
+        Plan(mehmet, 2026, 9, WorkPlanStatus.Submitted, null, null, 7, 9, 14, 16, 21, 23);
+        var mehmetOct = Plan(mehmet, 2026, 10, WorkPlanStatus.Submitted, "Salı ve perşembe günleri dersim var.", null, 5, 7, 12, 14, 19, 21, 26, 28);
+        var elifOct = Plan(elif, 2026, 10, WorkPlanStatus.Submitted, "Pazartesi öğleden sonra dersim var.", null, 5, 7, 12, 14, 19, 21);
+        var ahmetOct = Plan(ahmet, 2026, 10, WorkPlanStatus.Submitted, null, null, 5, 7, 12, 14, 19, 21);
+        Plan(fatma, 2026, 9, WorkPlanStatus.Submitted, null, null, 8, 10, 15, 17, 22, 24);
+        var fatmaOct = Plan(fatma, 2026, 10, WorkPlanStatus.Submitted, "Salı günleri dersim var.", null, 5, 7, 12, 14);
+        var burakOct = Plan(burak, 2026, 10, WorkPlanStatus.RevisionRequested, null, "Haftada en fazla 3 gün seçilebilir, planı yeniden düzenleyin.", 5, 6, 7, 8, 9);
+        burakOct.Revisions.Add(new WorkPlanRevision { Action = WorkPlanAction.Submitted, Days = "2026-10-05,2026-10-06,2026-10-07,2026-10-08,2026-10-09", DayCount = 5, ByUser = burak.User, CreatedAt = new DateTime(2026, 10, 1, 7, 30, 0, DateTimeKind.Utc) });
+        burakOct.Revisions.Add(new WorkPlanRevision { Action = WorkPlanAction.RevisionRequested, Note = burakOct.ReviewNote, Days = "2026-10-05,2026-10-06,2026-10-07,2026-10-08,2026-10-09", DayCount = 5, ByUser = admin, CreatedAt = new DateTime(2026, 10, 3, 9, 0, 0, DateTimeKind.Utc) });
+        db.Notifications.Add(new Notification
+        {
+            RecipientUser = burak.User, Type = NotificationType.PlanRevisionRequested, Title = "Planınız için düzenleme istendi",
+            Message = "Ekim 2026 planınızı düzenleyip yeniden gönderin. Not: " + burakOct.ReviewNote, Link = "/plan", CreatedAt = new DateTime(2026, 10, 3, 9, 0, 0, DateTimeKind.Utc)
+        });
 
         db.StudentCourseDays.AddRange(
             new StudentCourseDay { StudentProfile = mehmet, DayOfWeek = DayOfWeek.Tuesday, Session = CourseSession.FullDay },
@@ -184,20 +224,20 @@ public static class DatabaseSeeder
             new LeaveRequest
             {
                 StudentProfile = mehmet, Status = LeaveStatus.Approved,
-                StartDate = D(2026, 10, 12), EndDate = D(2026, 10, 12), DaysCounted = 1, Description = "Ailevi mazeret",
+                StartDate = D(2026, 10, 12), EndDate = D(2026, 10, 12), DaysCounted = 1, Reason = LeaveReason.Family,
                 AppliedOn = D(2026, 10, 8)
             },
             new LeaveRequest
             {
                 StudentProfile = mehmet, Status = LeaveStatus.Approved,
-                StartDate = D(2026, 9, 23), EndDate = D(2026, 9, 23), DaysCounted = 1, Description = "Resmî işlem",
+                StartDate = D(2026, 9, 23), EndDate = D(2026, 9, 23), DaysCounted = 1, Reason = LeaveReason.Official,
                 AppliedOn = D(2026, 9, 21)
             },
             new LeaveRequest
             {
                 StudentProfile = elif, Status = LeaveStatus.Approved,
                 StartDate = D(2026, 10, 26), EndDate = D(2026, 10, 27), DaysCounted = 2,
-                Description = "Hastalık", AppliedOn = D(2026, 10, 21)
+                Reason = LeaveReason.Health, AppliedOn = D(2026, 10, 21)
             });
 
         db.Absences.Add(new Absence { StudentProfile = burak, Date = D(2026, 10, 14), Type = AbsenceType.Unexcused, Note = "Gelmedi, haber vermedi.", RecordedByUser = admin });
@@ -254,27 +294,27 @@ public static class DatabaseSeeder
         db.ExamPeriods.Add(new ExamPeriod { Name = "2026-2027 Güz dönemi ara sınavları", StartDate = D(2026, 11, 2), EndDate = D(2026, 11, 13) });
 
         SeedAllRoles(db, admin, advisor, advisorMak, advisorMek, advisorMet, advisorEem, head, headEem, headMak, headMek, headMet,
-            mehmet, elif, burak, selin, ahmet, fatma, bm, eem, mak, mek, met, dekanlik, sekreterlik, lab, kutuphane, today, hashFactory);
+            mehmet, elif, burak, selin, ahmet, fatma, bm, eem, mak, mek, met, dekanlik, sekreter, lab, kutuphane, today, hashFactory);
     }
 
     /// <summary>
-    /// Dört rolün (sekreterlik, bölüm başkanı, danışman, öğrenci) ve beş bölümün hiçbir ekranı boş kalmasın diye
+    /// Dört rolün (sekreter, birim sorumlusu, sorumlu personel, öğrenci) ve beş bölümün hiçbir ekranı boş kalmasın diye
     /// her öğrenciye ders günü, izin, devamsızlık, bildirim, görev ve (Kasım için) plan ekler.
     /// </summary>
     private static void SeedAllRoles(IskurAutoDbContext db, User admin, User advisor, User advisorMak, User advisorMek, User advisorMet,
         User advisorEem, User head, User headEem, User headMak, User headMek, User headMet,
         StudentProfile mehmet, StudentProfile elif, StudentProfile burak, StudentProfile selin, StudentProfile ahmet, StudentProfile fatma,
         Department bm, Department eem, Department mak, Department mek, Department met,
-        WorkUnit dekanlik, WorkUnit sekreterlik, WorkUnit lab, WorkUnit kutuphane, DateOnly today, Func<string> hashFactory)
+        WorkUnit dekanlik, WorkUnit sekreter, WorkUnit lab, WorkUnit kutuphane, DateOnly today, Func<string> hashFactory)
     {
         static DateOnly D(int y, int m, int d) => new(y, m, d);
         static DateTime T(int y, int m, int d, int h, int min = 0) => new(y, m, d, h, min, 0, DateTimeKind.Utc);
 
         // Rapor ekranları dolu görünsün diye beş bölümden beş öğrenci daha: Ekim ve Kasım'da onaylı plan,
         // karekodla devam kayıtları, izinli ve devamsız günler. (Kimlik ve IBAN değerleri geçerli biçimde ama uydurmadır.)
-        var zeynep = NewStudent("Zeynep Acar", "300000011@ogr.selcuk.edu.tr", "05381110011", "30000001172", "TR450006200000000000000008", "300000011", bm, 2024, D(2025, 10, 1), hashFactory());
+        var zeynep = NewStudent("Zeynep Acar", "300000011@ogr.selcuk.edu.tr", "05381110011", "30000001172", "TR450006200000000000000008", "300000011", bm, 2024, D(2026, 1, 5), hashFactory());
         var emre = NewStudent("Emre Demir", "310000022@ogr.selcuk.edu.tr", "05382220022", "31000002220", "TR180006200000000000000009", "310000022", eem, 2025, D(2026, 2, 2), hashFactory());
-        var berkay = NewStudent("Berkay Sönmez", "320000033@ogr.selcuk.edu.tr", "05383330033", "32000003378", "TR880006200000000000000010", "320000033", mak, 2024, D(2025, 10, 1), hashFactory());
+        var berkay = NewStudent("Berkay Sönmez", "320000033@ogr.selcuk.edu.tr", "05383330033", "32000003378", "TR880006200000000000000010", "320000033", mak, 2024, D(2026, 1, 5), hashFactory());
         var merve = NewStudent("Merve Tuna", "330000044@ogr.selcuk.edu.tr", "05384440044", "33000004426", "TR610006200000000000000011", "330000044", mek, 2025, D(2026, 2, 2), hashFactory());
         var oguz = NewStudent("Oğuz Kara", "340000055@ogr.selcuk.edu.tr", "05385550055", "34000005574", "TR340006200000000000000012", "340000055", met, 2026, D(2026, 9, 15), hashFactory());
         db.StudentProfiles.AddRange(zeynep, emre, berkay, merve, oguz);
@@ -284,9 +324,9 @@ public static class DatabaseSeeder
             s.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = unit, StartDate = since, AssignedByUser = admin });
             s.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorUser, StartDate = since, AssignedByUser = by });
         }
-        Assign(zeynep, advisor, lab, head, D(2025, 10, 1));
+        Assign(zeynep, advisor, lab, head, D(2026, 1, 5));
         Assign(emre, advisorEem, kutuphane, headEem, D(2026, 2, 2));
-        Assign(berkay, advisorMak, sekreterlik, headMak, D(2025, 10, 1));
+        Assign(berkay, advisorMak, sekreter, headMak, D(2026, 1, 5));
         Assign(merve, advisorMek, dekanlik, headMek, D(2026, 2, 2));
         Assign(oguz, advisorMet, lab, headMet, D(2026, 9, 15));
 
@@ -294,8 +334,8 @@ public static class DatabaseSeeder
         {
             var plan = new MonthlyWorkPlan
             {
-                StudentProfile = s, Year = year, Month = month, Status = WorkPlanStatus.Approved,
-                LastSavedAt = T(year, month, 1, 8), ReviewedByUser = admin, ReviewedAt = T(year, month, 2, 9)
+                StudentProfile = s, Year = year, Month = month, Status = WorkPlanStatus.Submitted,
+                LastSavedAt = T(year, month, 1, 8), SubmittedAt = T(year, month, 1, 8)
             };
             foreach (var d in days) plan.Days.Add(new WorkPlanDay { Date = D(year, month, d) });
             db.WorkPlans.Add(plan);
@@ -350,13 +390,13 @@ public static class DatabaseSeeder
         Attend(oguz, oOct, 10, 5, 7, 12, 14, 19, 21);
         db.WorkPlans.Add(new MonthlyWorkPlan
         {
-            StudentProfile = oguz, Year = 2026, Month = 11, Status = WorkPlanStatus.Pending, LastSavedAt = T(2026, 11, 3, 9),
+            StudentProfile = oguz, Year = 2026, Month = 11, Status = WorkPlanStatus.Draft, LastSavedAt = T(2026, 11, 3, 9),
             Days = { new WorkPlanDay { Date = D(2026, 11, 3) }, new WorkPlanDay { Date = D(2026, 11, 5) }, new WorkPlanDay { Date = D(2026, 11, 17) },
                      new WorkPlanDay { Date = D(2026, 11, 19) }, new WorkPlanDay { Date = D(2026, 11, 24) }, new WorkPlanDay { Date = D(2026, 11, 26) } }
         });
 
         // Mevcut öğrencilerin Kasım'daki ilk günleri: karekodla devam kaydı.
-        var plansByStudent = db.WorkPlans.Local.Where(x => x.Year == 2026 && x.Month == 11 && x.Status == WorkPlanStatus.Approved).ToList();
+        var plansByStudent = db.WorkPlans.Local.Where(x => x.Year == 2026 && x.Month == 11 && x.Status.IsEffective()).ToList();
         MonthlyWorkPlan? NovPlan(StudentProfile s) => plansByStudent.FirstOrDefault(x => x.StudentProfile == s);
         if (NovPlan(mehmet) is { } mehmetNov) Attend(mehmet, mehmetNov, 11, 3);
         if (NovPlan(selin) is { } selinNov) Attend(selin, selinNov, 11, 3);
@@ -368,25 +408,25 @@ public static class DatabaseSeeder
             new LeaveRequest
             {
                 StudentProfile = zeynep, Status = LeaveStatus.Approved,
-                StartDate = D(2026, 10, 21), EndDate = D(2026, 10, 21), DaysCounted = 1, Description = "Sağlık kontrolü",
+                StartDate = D(2026, 10, 21), EndDate = D(2026, 10, 21), DaysCounted = 1, Reason = LeaveReason.Health,
                 AppliedOn = D(2026, 10, 15)
             },
             new LeaveRequest
             {
                 StudentProfile = berkay, Status = LeaveStatus.Approved,
-                StartDate = D(2026, 11, 9), EndDate = D(2026, 11, 9), DaysCounted = 1, Description = "Resmî işlem",
+                StartDate = D(2026, 11, 9), EndDate = D(2026, 11, 9), DaysCounted = 1, Reason = LeaveReason.Official,
                 AppliedOn = D(2026, 11, 2)
             },
             new LeaveRequest
             {
                 StudentProfile = emre, Status = LeaveStatus.Approved,
-                StartDate = D(2026, 11, 12), EndDate = D(2026, 11, 12), DaysCounted = 1, Description = "Ailevi mazeret",
+                StartDate = D(2026, 11, 12), EndDate = D(2026, 11, 12), DaysCounted = 1, Reason = LeaveReason.Family,
                 AppliedOn = D(2026, 11, 3)
             },
             new LeaveRequest
             {
                 StudentProfile = merve, Status = LeaveStatus.Approved,
-                StartDate = D(2026, 11, 18), EndDate = D(2026, 11, 18), DaysCounted = 1, Description = "Kongre katılımı",
+                StartDate = D(2026, 11, 18), EndDate = D(2026, 11, 18), DaysCounted = 1, Reason = LeaveReason.Other,
                 AppliedOn = D(2026, 11, 4)
             });
         db.Absences.AddRange(
@@ -400,13 +440,13 @@ public static class DatabaseSeeder
             new StudentCourseDay { StudentProfile = ahmet, DayOfWeek = DayOfWeek.Tuesday, Session = CourseSession.Morning },
             new StudentCourseDay { StudentProfile = fatma, DayOfWeek = DayOfWeek.Tuesday, Session = CourseSession.FullDay });
 
-        // Kasım için onay bekleyen planlar (fakülte "Plan Onayları" ekranı ve ana sayfa sayacı dolu olsun).
+        // Kasım için yeni gönderilmiş planlar (fakülte "Çalışma Planları" ekranı ve ana sayfa sayacı dolu olsun).
         void PendingPlan(StudentProfile s, string? note, params int[] days)
         {
             var plan = new MonthlyWorkPlan
             {
-                StudentProfile = s, Year = 2026, Month = 11, Status = WorkPlanStatus.Pending, StudentNote = note,
-                LastSavedAt = T(2026, 11, 3, 8)
+                StudentProfile = s, Year = 2026, Month = 11, Status = WorkPlanStatus.Submitted, StudentNote = note,
+                LastSavedAt = T(2026, 11, 3, 8), SubmittedAt = T(2026, 11, 3, 8)
             };
             foreach (var d in days) plan.Days.Add(new WorkPlanDay { Date = D(2026, 11, d) });
             db.WorkPlans.Add(plan);
@@ -419,48 +459,48 @@ public static class DatabaseSeeder
             new LeaveRequest
             {
                 StudentProfile = ahmet, Status = LeaveStatus.Approved,
-                StartDate = D(2026, 10, 26), EndDate = D(2026, 10, 26), DaysCounted = 1, Description = "Resmî işlem",
+                StartDate = D(2026, 10, 26), EndDate = D(2026, 10, 26), DaysCounted = 1, Reason = LeaveReason.Official,
                 AppliedOn = D(2026, 10, 20)
             },
             new LeaveRequest
             {
                 StudentProfile = ahmet, Status = LeaveStatus.Approved,
-                StartDate = D(2026, 11, 18), EndDate = D(2026, 11, 18), DaysCounted = 1, Description = "Diş hekimi randevusu",
+                StartDate = D(2026, 11, 18), EndDate = D(2026, 11, 18), DaysCounted = 1, Reason = LeaveReason.Health,
                 AppliedOn = D(2026, 11, 3)
             },
             new LeaveRequest
             {
                 StudentProfile = fatma, Status = LeaveStatus.Approved,
-                StartDate = D(2026, 10, 14), EndDate = D(2026, 10, 14), DaysCounted = 1, Description = "Aile ziyareti",
+                StartDate = D(2026, 10, 14), EndDate = D(2026, 10, 14), DaysCounted = 1, Reason = LeaveReason.Family,
                 AppliedOn = D(2026, 10, 9)
             },
             new LeaveRequest
             {
                 StudentProfile = fatma, Status = LeaveStatus.Cancelled,
-                StartDate = D(2026, 10, 19), EndDate = D(2026, 10, 20), DaysCounted = 2, Description = "Kişisel iş",
+                StartDate = D(2026, 10, 19), EndDate = D(2026, 10, 20), DaysCounted = 2, Reason = LeaveReason.Personal,
                 AppliedOn = D(2026, 10, 15), CancelledByUser = admin, CancelledAt = T(2026, 10, 16, 9),
-                CancelNote = "Sekreterlik tarafından iptal edildi: plan değişikliği yapıldı."
+                CancelNote = "Sekreter tarafından iptal edildi: plan değişikliği yapıldı."
             },
             new LeaveRequest
             {
                 StudentProfile = elif, Status = LeaveStatus.Approved,
-                StartDate = D(2026, 9, 16), EndDate = D(2026, 9, 16), DaysCounted = 1, Description = "Sınav hazırlığı",
+                StartDate = D(2026, 9, 16), EndDate = D(2026, 9, 16), DaysCounted = 1, Reason = LeaveReason.Exam,
                 AppliedOn = D(2026, 9, 10)
             },
             new LeaveRequest
             {
                 StudentProfile = selin, Status = LeaveStatus.Approved,
-                StartDate = D(2026, 11, 10), EndDate = D(2026, 11, 10), DaysCounted = 1, Description = "Kişisel işler",
+                StartDate = D(2026, 11, 10), EndDate = D(2026, 11, 10), DaysCounted = 1, Reason = LeaveReason.Personal,
                 AppliedOn = D(2026, 11, 3)
             },
             new LeaveRequest
             {
                 StudentProfile = burak, Status = LeaveStatus.Approved,
-                StartDate = D(2026, 11, 12), EndDate = D(2026, 11, 12), DaysCounted = 1, Description = "Kontrol muayenesi",
+                StartDate = D(2026, 11, 12), EndDate = D(2026, 11, 12), DaysCounted = 1, Reason = LeaveReason.Health,
                 AppliedOn = D(2026, 11, 2)
             });
 
-        // Devamsızlıklar (planlı günde devam kaydı bulunmayan günler) ve her danışmandan bölüm başkanına bildirim.
+        // Devamsızlıklar (planlı günde devam kaydı bulunmayan günler) ve her sorumlu personelden birim sorumlusuna bildirim.
         db.Absences.AddRange(
             new Absence { StudentProfile = ahmet, Date = D(2026, 10, 21), Type = AbsenceType.Unexcused, Note = "Yoklamada görünmedi.", RecordedByUser = admin },
             new Absence { StudentProfile = fatma, Date = D(2026, 10, 7), Type = AbsenceType.HealthReport, Note = "Sağlık raporu sonradan getirildi.", RecordedByUser = admin },
@@ -508,7 +548,7 @@ public static class DatabaseSeeder
             => db.AuditLogs.Add(new AuditLog { OccurredAt = at, UserId = null, UserEmail = email, Action = action, EntityName = entity, EntityId = null, Details = details, IpAddress = "127.0.0.1" });
         Log(T(2026, 11, 3, 8), elif.User.Email, "WorkPlan.Saved", nameof(MonthlyWorkPlan), "Kasım 2026 planı gönderildi, 6 gün seçildi");
         Log(T(2026, 11, 3, 8, 20), fatma.User.Email, "WorkPlan.Saved", nameof(MonthlyWorkPlan), "Kasım 2026 planı gönderildi, 6 gün seçildi");
-        Log(T(2026, 10, 21, 10), ahmet.User.Email, "Leave.Requested", nameof(LeaveRequest), "26.10.2026 izin günü (sekreterliğe bildirildi)");
+        Log(T(2026, 10, 21, 10), ahmet.User.Email, "Leave.Requested", nameof(LeaveRequest), "26.10.2026 izin günü , gerekçe: Sağlık");
     }
 
     /// <summary>
@@ -531,34 +571,34 @@ public static class DatabaseSeeder
             new LeaveRequest
             {
                 StudentProfile = burak, Status = LeaveStatus.Approved,
-                StartDate = D(2026, 3, 10), EndDate = D(2026, 3, 12), DaysCounted = 3, Description = "Aile ziyareti",
+                StartDate = D(2026, 3, 10), EndDate = D(2026, 3, 12), DaysCounted = 3, Reason = LeaveReason.Family,
                 AppliedOn = D(2026, 3, 5)
             },
             new LeaveRequest
             {
                 StudentProfile = burak, Status = LeaveStatus.Approved,
-                StartDate = D(2026, 6, 1), EndDate = D(2026, 6, 5), DaysCounted = 5, Description = "Ameliyat sonrası dinlenme",
+                StartDate = D(2026, 6, 1), EndDate = D(2026, 6, 5), DaysCounted = 5, Reason = LeaveReason.Health,
                 AppliedOn = D(2026, 5, 28)
             },
-            // Sekreterlikçe ve öğrencinin kendisince iptal edilmiş izinler
+            // Sekreterce ve öğrencinin kendisince iptal edilmiş izinler
             new LeaveRequest
             {
                 StudentProfile = mehmet, Status = LeaveStatus.Cancelled,
-                StartDate = D(2026, 10, 19), EndDate = D(2026, 10, 20), DaysCounted = 2, Description = "Kişisel iş",
+                StartDate = D(2026, 10, 19), EndDate = D(2026, 10, 20), DaysCounted = 2, Reason = LeaveReason.Personal,
                 AppliedOn = D(2026, 10, 15), CancelledByUser = admin, CancelledAt = T(2026, 10, 16, 11),
-                CancelNote = "Sekreterlik tarafından iptal edildi: öğrenci o gün çalıştı."
+                CancelNote = "Sekreter tarafından iptal edildi: öğrenci o gün çalıştı."
             },
             new LeaveRequest
             {
                 StudentProfile = mehmet, Status = LeaveStatus.Cancelled,
-                StartDate = D(2026, 10, 28), EndDate = D(2026, 10, 28), DaysCounted = 1, Description = "Randevu",
+                StartDate = D(2026, 10, 28), EndDate = D(2026, 10, 28), DaysCounted = 1, Reason = LeaveReason.Health,
                 AppliedOn = D(2026, 10, 20)
             },
             // Gelecek bir izin günü
             new LeaveRequest
             {
                 StudentProfile = mehmet, Status = LeaveStatus.Approved,
-                StartDate = D(2026, 11, 17), EndDate = D(2026, 11, 17), DaysCounted = 1, Description = "Resmî randevu",
+                StartDate = D(2026, 11, 17), EndDate = D(2026, 11, 17), DaysCounted = 1, Reason = LeaveReason.Official,
                 AppliedOn = D(2026, 10, 22)
             });
 
@@ -595,22 +635,23 @@ public static class DatabaseSeeder
             var plan = new MonthlyWorkPlan
             {
                 StudentProfile = s, Year = year, Month = month, Status = status, StudentNote = note,
-                LastSavedAt = T(year, month - 1, 20, 8)
+                LastSavedAt = T(year, month - 1, 20, 8), SubmittedAt = status.IsEffective() ? T(year, month - 1, 20, 8) : null
             };
-            if (status == WorkPlanStatus.Approved)
+            if (status == WorkPlanStatus.Resubmitted)
             {
                 plan.ReviewedByUser = admin;
                 plan.ReviewedAt = T(year, month - 1, 22, 9);
+                plan.ReviewNote = "İlk haftaya bir gün daha ekleyin.";
             }
             foreach (var d in days) plan.Days.Add(new WorkPlanDay { Date = D(year, month, d), IsLessonDay = s == mehmet && (D(year, month, d).DayOfWeek is DayOfWeek.Tuesday or DayOfWeek.Thursday), Note = null });
             db.WorkPlans.Add(plan);
             return plan;
         }
-        AddPlan(selin, 2026, 10, WorkPlanStatus.Pending, "İlk planım.", 6, 8, 13, 15, 20, 22);
-        AddPlan(mehmet, 2026, 11, WorkPlanStatus.Approved, null, 3, 5, 17, 19, 24, 26);
-        AddPlan(selin, 2026, 11, WorkPlanStatus.Approved, null, 3, 5, 10, 12, 17, 19);
-        AddPlan(ahmet, 2026, 11, WorkPlanStatus.Approved, null, 4, 6, 11, 13, 18, 20);
-        var burakNov = AddPlan(burak, 2026, 11, WorkPlanStatus.Approved, "Sınav haftalarında da gelebilirim.", 2, 4, 10, 12, 17, 19, 24, 26);
+        AddPlan(selin, 2026, 10, WorkPlanStatus.Resubmitted, "İlk planım.", 6, 8, 13, 15, 20, 22);
+        AddPlan(mehmet, 2026, 11, WorkPlanStatus.Submitted, null, 3, 5, 17, 19, 24, 26);
+        AddPlan(selin, 2026, 11, WorkPlanStatus.Submitted, null, 3, 5, 10, 12, 17, 19);
+        AddPlan(ahmet, 2026, 11, WorkPlanStatus.Submitted, null, 4, 6, 11, 13, 18, 20);
+        var burakNov = AddPlan(burak, 2026, 11, WorkPlanStatus.Submitted, "Sınav haftalarında da gelebilirim.", 2, 4, 10, 12, 17, 19, 24, 26);
 
         // 2 Kasım Pazartesi: Burak'ın planlı günü; karekodla devam kaydı yapılmış.
         var novSession = new AttendanceSession
@@ -630,7 +671,7 @@ public static class DatabaseSeeder
         db.LeaveRequests.Add(new LeaveRequest
         {
             StudentProfile = selin, Status = LeaveStatus.Approved,
-            StartDate = D(2026, 10, 6), EndDate = D(2026, 10, 13), DaysCounted = 6, Description = "Grip ve dinlenme",
+            StartDate = D(2026, 10, 6), EndDate = D(2026, 10, 13), DaysCounted = 6, Reason = LeaveReason.Health,
             AppliedOn = D(2026, 10, 5)
         });
         foreach (var day in new[] { D(2026, 9, 22), D(2026, 9, 29), D(2026, 10, 15) })
@@ -663,11 +704,12 @@ public static class DatabaseSeeder
         Log(T(2026, 10, 6, 8), admin, "Attendance.Voided", nameof(AttendanceRecord), null, "Başka öğrenci adına okutulan kayıt iptal edildi");
         Log(T(2026, 10, 12, 8), admin, "Attendance.AddedManually", nameof(AttendanceRecord), null, "Telefonu arızalı olan öğrencinin devamı elle eklendi");
         Log(T(2026, 10, 14, 15), advisor, "AbsenceNotice.Sent", nameof(AbsenceNotice), null, "14.10.2026 tarihli devamsızlık bildirimi");
-        Log(T(2026, 10, 3, 9), head, "Student.AdvisorAssigned", nameof(StudentProfile), null, "Sorumlu personel: Dr. Öğr. Üyesi Zeynep Arslan (sicil 300001)");
-        Log(T(2026, 9, 20, 10), admin, "Student.LeaveAllowanceChanged", nameof(StudentProfile), null, "Öğrenciye özel izin hakkı 12 gün olarak belirlendi.");
-        Log(T(2026, 10, 22, 9), admin, "WorkPlan.Approved", nameof(MonthlyWorkPlan), null, "Kasım 2026 planı");
-        Log(T(2026, 10, 5, 13), selin.User, "Leave.Requested", nameof(LeaveRequest), null, "06.10.2026 - 13.10.2026 izin günleri (sekreterliğe bildirildi)");
-        Log(T(2026, 10, 22, 8), mehmet.User, "Leave.Requested", nameof(LeaveRequest), null, "17.11.2026 izin günü (sekreterliğe bildirildi)");
+        Log(T(2026, 10, 3, 9), head, "Student.AdvisorAssigned", nameof(StudentProfile), null, "Sorumlu personel: Dr. Öğr. Üyesi Selahattin Alan (sicil 300001)");
+        Log(T(2026, 9, 20, 10), admin, "Student.LeaveAllowanceChanged", nameof(StudentProfile), null, "Öğrenciye özel izin hakkı 12 gün olarak belirlendi. Gerekçe: Fakülte kararı");
+        Log(T(2026, 10, 3, 9), admin, "WorkPlan.RevisionRequested", nameof(MonthlyWorkPlan), null, "Ekim 2026 planı için düzenleme istendi");
+        Log(T(2026, 10, 22, 9), admin, "WorkPlan.Corrected", nameof(MonthlyWorkPlan), null, "Kasım 2026 planı sekreter tarafından düzeltildi, 6 gün");
+        Log(T(2026, 10, 5, 13), selin.User, "Leave.Requested", nameof(LeaveRequest), null, "06.10.2026 - 13.10.2026 izin günleri , gerekçe: Sağlık");
+        Log(T(2026, 10, 22, 8), mehmet.User, "Leave.Requested", nameof(LeaveRequest), null, "17.11.2026 izin günü , gerekçe: Sağlık");
         Log(T(2026, 11, 2, 9, 40), burak.User, "Attendance.CheckedIn", nameof(AttendanceRecord), null);
         Log(T(2026, 6, 30, 11), admin, "Termination.Recorded", nameof(TerminationDecision), null);
     }
@@ -675,7 +717,7 @@ public static class DatabaseSeeder
     /// <summary>
     /// Üretimde ilk yönetici hesabını yapılandırmadan (user-secrets / ortam değişkeni) oluşturur:
     /// Bootstrap:AdminRegistryNumber, Bootstrap:AdminEmail ve Bootstrap:AdminPassword. Sistemde hiç FacultyAdmin yoksa çalışır.
-    /// Neden: sistemde kayıt olma ekranı yoktur; ilk sekreterlik hesabı başka türlü oluşturulamaz.
+    /// Neden: sistemde kayıt olma ekranı yoktur; ilk sekreter hesabı başka türlü oluşturulamaz.
     /// </summary>
     public static async Task EnsureBootstrapAdminAsync(IServiceProvider services, IConfiguration config, ILogger logger)
     {
@@ -699,7 +741,97 @@ public static class DatabaseSeeder
             Role = UserRole.FacultyAdmin
         });
         await db.SaveChangesAsync();
-        logger.LogWarning("İlk sekreterlik hesabı oluşturuldu: sicil {Registry}. Giriş yaptıktan sonra şifreyi değiştirin.", registry);
+        logger.LogWarning("İlk sekreter hesabı oluşturuldu: sicil {Registry}. Giriş yaptıktan sonra şifreyi değiştirin.", registry);
+    }
+
+    /// <summary>Yeni öğrencilerin kaydedildiği (etkin) dönem; seed sırasında ayarlanır.</summary>
+    private static ProgramTerm CurrentTerm = null!;
+
+    /// <summary>
+    /// 2025 dönemi (arşiv): Mehmet'in önceki yıl kaydı (aynı hesap) ve yalnızca o yıl katılan bir öğrenci. Dönem
+    /// seçicisinden 2025 seçilince bu kayıtlar aynen görünür ama değiştirilemez; 140 günlük sınır dönemler boyunca sayılır.
+    /// </summary>
+    private static void Seed2025Archive(IskurAutoDbContext db, User admin, User advisor, User advisorMak, User head, StudentProfile mehmet2026,
+        Department bm, Department mak, WorkUnit kutuphane, WorkUnit lab, ProgramTerm term2025, Func<string> hashFactory)
+    {
+        static DateOnly D(int y, int m, int d) => new(y, m, d);
+        var closed = "2025 program dönemi sona erdi.";
+
+        var mehmet = new StudentProfile
+        {
+            ProgramTerm = term2025, User = mehmet2026.User, NationalId = mehmet2026.NationalId, Iban = mehmet2026.Iban,
+            StudentNumber = mehmet2026.StudentNumber, Department = bm, RegistrationYear = mehmet2026.RegistrationYear
+        };
+        mehmet.Participations.Add(new ProgramParticipation { StartDate = D(2025, 9, 1), EndDate = D(2025, 12, 31), EndReason = closed });
+        mehmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = kutuphane, StartDate = D(2025, 9, 1), EndDate = D(2025, 12, 31), AssignedByUser = admin });
+        mehmet.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisor, StartDate = D(2025, 9, 1), EndDate = D(2025, 12, 31), AssignedByUser = head });
+
+        var gizem = new StudentProfile
+        {
+            ProgramTerm = term2025,
+            User = new User { FullName = "Gizem Yurt", Email = "220000099@ogr.selcuk.edu.tr", PhoneNumber = "05391234567", PasswordHash = hashFactory(), Role = UserRole.Student },
+            NationalId = "22000099068", Iban = "TR070006200000000000000013", StudentNumber = "220000099", Department = mak, RegistrationYear = 2022
+        };
+        gizem.Participations.Add(new ProgramParticipation { StartDate = D(2025, 3, 3), EndDate = D(2025, 12, 31), EndReason = closed });
+        gizem.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = lab, StartDate = D(2025, 3, 3), EndDate = D(2025, 12, 31), AssignedByUser = admin });
+        gizem.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorMak, StartDate = D(2025, 3, 3), EndDate = D(2025, 12, 31), AssignedByUser = admin });
+        db.StudentProfiles.AddRange(mehmet, gizem);
+
+        MonthlyWorkPlan Plan(StudentProfile s, int month, params int[] days)
+        {
+            var at = new DateTime(2025, month, 1, 7, 30, 0, DateTimeKind.Utc);
+            var plan = new MonthlyWorkPlan { StudentProfile = s, Year = 2025, Month = month, Status = WorkPlanStatus.Submitted, LastSavedAt = at, SubmittedAt = at };
+            foreach (var d in days) plan.Days.Add(new WorkPlanDay { Date = D(2025, month, d) });
+            db.WorkPlans.Add(plan);
+            return plan;
+        }
+        var mSep = Plan(mehmet, 9, 8, 10, 15, 17, 22, 24);
+        var mOct = Plan(mehmet, 10, 6, 8, 13, 15, 20, 22, 27);
+        var gOct = Plan(gizem, 10, 7, 9, 14, 16, 21, 23);
+
+        var sessions = new Dictionary<DateOnly, AttendanceSession>();
+        void Attend(StudentProfile s, MonthlyWorkPlan plan, params int[] days)
+        {
+            foreach (var d in days)
+            {
+                var date = D(2025, plan.Month, d);
+                if (!sessions.TryGetValue(date, out var session))
+                {
+                    session = new AttendanceSession
+                    {
+                        Date = date, StartTime = new TimeOnly(8, 30), EndTime = new TimeOnly(9, 0), Title = "Sabah mesai karekodu",
+                        SecretKey = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24)), CreatedByUser = admin
+                    };
+                    sessions[date] = session;
+                    db.AttendanceSessions.Add(session);
+                }
+                db.AttendanceRecords.Add(new AttendanceRecord
+                {
+                    StudentProfile = s, AttendanceSession = session, Date = date,
+                    CheckedInAt = new DateTime(2025, plan.Month, d, 5, 40, 0, DateTimeKind.Utc), WorkPlanDay = plan.Days.First(x => x.Date == date)
+                });
+            }
+        }
+        Attend(mehmet, mSep, 8, 10, 15, 17, 22, 24);
+        Attend(mehmet, mOct, 6, 8, 13, 15, 20, 22);
+        Attend(gizem, gOct, 7, 9, 14, 21, 23);
+
+        db.LeaveRequests.Add(new LeaveRequest
+        {
+            StudentProfile = mehmet, Status = LeaveStatus.Approved, StartDate = D(2025, 10, 27), EndDate = D(2025, 10, 27),
+            DaysCounted = 1, Reason = LeaveReason.Exam, AppliedOn = D(2025, 10, 20)
+        });
+        db.LeaveRequests.Add(new LeaveRequest
+        {
+            StudentProfile = gizem, Status = LeaveStatus.Approved, StartDate = D(2025, 10, 16), EndDate = D(2025, 10, 16),
+            DaysCounted = 1, Reason = LeaveReason.Health, AppliedOn = D(2025, 10, 13)
+        });
+        db.StudentTasks.Add(new StudentTask
+        {
+            StudentProfile = gizem, Title = "Laboratuvar envanter sayımı", Description = "Malzeme laboratuvarındaki cihazların listesi.",
+            AssignedDate = D(2025, 10, 6), DueDate = D(2025, 10, 24), AssignedByUser = advisorMak,
+            Status = StudentTaskStatus.Completed, StatusChangedAt = new DateTime(2025, 10, 23, 12, 0, 0, DateTimeKind.Utc)
+        });
     }
 
     private static StudentProfile NewStudent(
@@ -708,6 +840,7 @@ public static class DatabaseSeeder
     {
         var profile = new StudentProfile
         {
+            ProgramTerm = CurrentTerm,
             User = new User { FullName = fullName, Email = email, PhoneNumber = phone, PasswordHash = passwordHash, Role = UserRole.Student },
             NationalId = nationalId,
             Iban = iban,

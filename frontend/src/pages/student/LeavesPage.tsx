@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../../api/client';
-import type { Leave, LeaveCalendar } from '../../api/types';
+import type { Leave, LeaveCalendar, LeaveReason } from '../../api/types';
 import { Alert, Badge, Card, Empty, Field, MonthPicker, Stat } from '../../components/ui';
-import { fmtDate, leaveStatusLabels, leaveTone, todayIso } from '../../format';
+import { fmtDate, leaveStatusLabels, leaveTone, todayIso, leaveReasonLabels } from '../../format';
 import { useLoad } from '../../useLoad';
 
 const headers = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
 /**
- * İzin: öğrencinin önüne o ayın çalışma takvimi açılır, yalnızca onaylı plandaki çalışma günleri seçilebilir.
- * Tür ve gerekçe yoktur, açıklama isteğe bağlıdır. İzin onay beklemez; sekreterlik bilgilendirilir.
+ * İzin: öğrencinin önüne o ayın çalışma takvimi açılır, yalnızca gönderilmiş plandaki çalışma günleri seçilebilir.
+ * Gerekçe listeden seçilir, serbest açıklama yoktur. İzin onay beklemez; sorumlu personel bilgilendirilir.
  * Ayın bütün çalışma günleri için izin alınamaz (ayda en az bir gün çalışılmalıdır).
  */
 export default function LeavesPage() {
@@ -21,7 +21,7 @@ export default function LeavesPage() {
   const leaves = useLoad(() => api.get<Leave[]>(`/api/leaves/me?year=${year}`), [year]);
 
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [description, setDescription] = useState('');
+  const [reason, setReason] = useState<LeaveReason | ''>('');
   const [message, setMessage] = useState<{ kind: 'error' | 'warn' | 'info'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -52,15 +52,19 @@ export default function LeavesPage() {
   }
 
   async function submit() {
+    if (!reason) {
+      setMessage({ kind: 'warn', text: 'İzin gerekçesini seçin.' });
+      return;
+    }
     setBusy(true);
     setMessage(null);
     try {
       const created = await api.post<Leave[]>('/api/leaves/me', {
         days: [...picked].sort(),
-        description: description.trim() || null,
+        reason,
       });
-      setDescription('');
-      setMessage({ kind: 'info', text: `${created.length} gün için izniniz kaydedildi. Fakülte sekreterliği bilgilendirildi.` });
+      setReason('');
+      setMessage({ kind: 'info', text: `${created.length} gün için izniniz kaydedildi. Sorumlu personeliniz bilgilendirildi.` });
       calendar.reload();
       leaves.reload();
     } catch (err) {
@@ -102,7 +106,7 @@ export default function LeavesPage() {
           {calendar.error && <Alert>{calendar.error}</Alert>}
           {message && <Alert kind={message.kind}>{message.text}</Alert>}
           {cal && !cal.hasApprovedPlan && (
-            <Alert kind="info">Bu ay için onaylanmış bir çalışma planınız yok; izin yalnızca onaylı plandaki çalışma günleri için alınabilir.</Alert>
+            <Alert kind="info">Bu ay için gönderilmiş bir çalışma planınız yok; izin yalnızca gönderilmiş plandaki çalışma günleri için alınabilir.</Alert>
           )}
 
           <div className="cal" style={{ marginTop: 12 }}>
@@ -137,11 +141,16 @@ export default function LeavesPage() {
             <span><i className="dot" style={{ background: '#e4f1ff' }} />İzinli gün</span>
           </div>
 
-          <Field label="Açıklama (isteğe bağlı)">
-            <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} />
+          <Field label="İzin gerekçesi">
+            <select value={reason} onChange={(e) => setReason(e.target.value as LeaveReason | '')} required>
+              <option value="">Seçin</option>
+              {(Object.keys(leaveReasonLabels) as LeaveReason[]).map((r) => (
+                <option key={r} value={r}>{leaveReasonLabels[r]}</option>
+              ))}
+            </select>
           </Field>
           <div className="row">
-            <button className="btn primary" disabled={busy || picked.size === 0} onClick={submit}>
+            <button className="btn primary" disabled={busy || picked.size === 0 || !reason} onClick={submit}>
               {busy ? 'Kaydediliyor…' : 'İzin Al'}
             </button>
             <span className="muted">{picked.size} gün seçildi</span>
@@ -161,8 +170,7 @@ export default function LeavesPage() {
                   </strong>
                   <Badge tone={leaveTone[l.status]}>{leaveStatusLabels[l.status]}</Badge>
                 </div>
-                <p className="muted small">{l.daysCounted} gün · Alındığı gün {fmtDate(l.appliedOn)}</p>
-                {l.description && <p>{l.description}</p>}
+                <p className="muted small">{l.daysCounted} gün · {leaveReasonLabels[l.reason]} · Alındığı gün {fmtDate(l.appliedOn)}</p>
                 {l.status === 'Cancelled' && (
                   <p className="muted small">
                     İptal eden: {l.cancelledByName ?? '—'}{l.cancelNote ? ` · ${l.cancelNote}` : ''}

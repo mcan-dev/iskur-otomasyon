@@ -48,7 +48,7 @@ export default function CheckInPage() {
           <MonthPicker year={year} month={month} onChange={(y, m) => { setYear(y); setMonth(m); }} />
         </div>
         {comparison.error && <Alert>{comparison.error}</Alert>}
-        {c && !c.hasApprovedPlan && <Alert kind="info">Bu ay için onaylı planınız yok; devam karşılaştırması yapılamıyor.</Alert>}
+        {c && !c.hasApprovedPlan && <Alert kind="info">Bu ay için gönderilmiş planınız yok; devam karşılaştırması yapılamıyor.</Alert>}
         {c && c.hasApprovedPlan && (
           <>
             <div className="stats">

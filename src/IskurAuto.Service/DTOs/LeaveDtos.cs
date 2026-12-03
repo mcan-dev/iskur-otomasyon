@@ -4,16 +4,15 @@ using IskurAuto.Core.Enums;
 namespace IskurAuto.Service.DTOs;
 
 /// <summary>
-/// İzin talebi: öğrenci aynı ayın onaylı çalışma planından bir veya birden çok gün seçer.
-/// Tür ve gerekçe yoktur; açıklama isteğe bağlıdır. Talep anında geçerli olur.
+/// İzin talebi: öğrenci aynı ayın gönderilmiş çalışma planından bir veya birden çok gün seçer.
+/// Gerekçe listeden seçilir; serbest açıklama yoktur. Talep anında geçerli olur.
 /// </summary>
 public class CreateLeaveRequest
 {
     [Required, MinLength(1)]
     public List<DateOnly> Days { get; set; } = new();
 
-    [StringLength(1000)]
-    public string? Description { get; set; }
+    public LeaveReason Reason { get; set; }
 }
 
 public class CancelLeaveRequest
@@ -33,14 +32,14 @@ public class LeaveDto
     public DateOnly StartDate { get; set; }
     public DateOnly EndDate { get; set; }
     public decimal DaysCounted { get; set; }
-    public string? Description { get; set; }
+    public LeaveReason Reason { get; set; }
     public DateOnly AppliedOn { get; set; }
     public string? CancelledByName { get; set; }
     public DateTime? CancelledAt { get; set; }
     public string? CancelNote { get; set; }
 }
 
-/// <summary>Öğrencinin izin seçebileceği takvim: o ayın onaylı plandaki çalışma günleri.</summary>
+/// <summary>Öğrencinin izin seçebileceği takvim: o ayın gönderilmiş plandaki çalışma günleri.</summary>
 public class LeaveCalendarDto
 {
     public int Year { get; set; }
@@ -54,7 +53,7 @@ public class LeaveCalendarDayDto
 {
     public DateOnly Date { get; set; }
 
-    /// <summary>Onaylı plandaki çalışma günü mü?</summary>
+    /// <summary>Gönderilmiş plandaki çalışma günü mü?</summary>
     public bool IsWorkDay { get; set; }
 
     /// <summary>Bu gün için geçerli izin var mı?</summary>
@@ -156,5 +155,9 @@ public class LeavePolicyDto
 
     [Range(0, 365)]
     public int LeaveWarningRemainingDays { get; set; }
+
+    /// <summary>Program döneminin son ayında korunacak asgari izin bakiyesi (son ayda hakkın tamamı kullanılamaz).</summary>
+    [Range(0, 365)]
+    public int LastMonthMinRemainingDays { get; set; } = 1;
 
 }

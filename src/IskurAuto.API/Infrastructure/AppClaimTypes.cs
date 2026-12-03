@@ -12,7 +12,7 @@ public static class AppClaimTypes
     /// <summary>Kullanıcının rolü: FacultyAdmin | DepartmentHead | Advisor | Student.</summary>
     public const string Role = "role";
 
-    /// <summary>Bölüm Başkanı / Danışman için bölüm Id'si (yetki sınırı).</summary>
+    /// <summary>Birim Sorumlusu / Sorumlu personel için bölüm Id'si (yetki sınırı).</summary>
     public const string DepartmentId = "did";
 
     public const string Email = "email";

@@ -51,7 +51,7 @@ public class StudentVisibilityTests
         using (var scope = db.NewScope())
             Assert.Single((await scope.Students.SearchAsync(new StudentSearchQuery())).Items);
 
-        db.Current.As(UserRole.Advisor, seed.AdvisorYmId, seed.YmId);   // öğrencisi olmayan danışman
+        db.Current.As(UserRole.Advisor, seed.AdvisorYmId, seed.YmId);   // öğrencisi olmayan sorumlu personel
         using (var scope = db.NewScope())
             Assert.Empty((await scope.Students.SearchAsync(new StudentSearchQuery())).Items);
     }
@@ -367,7 +367,7 @@ public class StudentManagementTests
 
         db.Current.Anonymous();
         using var login = db.NewScope();
-        await login.Auth.LoginAsync(new LoginRequest { Username = "230000001@ogr.selcuk.edu.tr", Password = "YeniObis1", Role = UserRole.Student });
+        await login.Auth.LoginAsync(new LoginRequest { Username = "230000001@ogr.selcuk.edu.tr", Password = "YeniObis1", Kind = LoginKind.Student });
     }
 
     [Fact]
@@ -441,7 +441,7 @@ public class StudentHistoryTests
         using var db = new TestDb();
         var seed = TestData.Seed(db);
 
-        // BM'ye ikinci bir danışman ekle.
+        // BM'ye ikinci bir sorumlu personel ekle.
         int secondAdvisorId;
         using (var ctx = db.NewContext())
         {
@@ -463,7 +463,7 @@ public class StudentHistoryTests
             Assert.Equal(2, detail.AdvisorHistory.Count);
         }
 
-        // Eski danışman artık bu öğrenciyi göremez, yeni danışman görür.
+        // Eski sorumlu personel artık bu öğrenciyi göremez, yeni sorumlu personel görür.
         db.Current.As(UserRole.Advisor, seed.AdvisorId, seed.BmId);
         using (var scope = db.NewScope())
             await Assert.ThrowsAsync<NotFoundException>(() => scope.Students.GetByIdAsync(seed.MehmetId));
@@ -482,13 +482,13 @@ public class StudentHistoryTests
 
         using var scope = db.NewScope();
 
-        // Başka bölümün danışmanı olamaz.
+        // Başka bölümün sorumlu personeli olamaz.
         await Assert.ThrowsAsync<DomainValidationException>(() =>
             scope.Students.AssignAdvisorAsync(seed.MehmetId, new AssignAdvisorRequest { AdvisorUserId = seed.AdvisorYmId }));
-        // Danışman rolünde olmayan kullanıcı olamaz.
+        // Sorumlu personel rolünde olmayan kullanıcı olamaz.
         await Assert.ThrowsAsync<DomainValidationException>(() =>
             scope.Students.AssignAdvisorAsync(seed.MehmetId, new AssignAdvisorRequest { AdvisorUserId = seed.AdminId }));
-        // Zaten danışmanı olan kişi tekrar atanamaz.
+        // Zaten sorumlu personeli olan kişi tekrar atanamaz.
         await Assert.ThrowsAsync<ConflictException>(() =>
             scope.Students.AssignAdvisorAsync(seed.MehmetId, new AssignAdvisorRequest { AdvisorUserId = seed.AdvisorId }));
         // Başka bölümün öğrencisine atama yapamaz (varlığı da sızmaz).
@@ -539,7 +539,7 @@ public class StudentHistoryTests
 
         await scope.Students.EndParticipationAsync(seed.MehmetId, new EndParticipationRequest { Reason = "gerekçe" });
 
-        // Zaten pasifken tekrar sonlandırılamaz; pasife birim/danışman atanamaz.
+        // Zaten pasifken tekrar sonlandırılamaz; pasife birim/sorumlu personel atanamaz.
         await Assert.ThrowsAsync<ConflictException>(() => scope.Students.EndParticipationAsync(seed.MehmetId,
             new EndParticipationRequest { Reason = "gerekçe" }));
         await Assert.ThrowsAsync<ConflictException>(() => scope.Students.AssignUnitAsync(seed.MehmetId,

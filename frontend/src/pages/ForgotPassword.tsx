@@ -46,7 +46,7 @@ export default function ForgotPassword() {
       <form className="auth-card" onSubmit={submit}>
         <h1>Şifremi unuttum</h1>
         <p className="muted">
-          Personel için: sicil numaranızı veya kayıtlı e-posta adresinizi girin, size bir sıfırlama bağlantısı gönderelim.
+          Personel için: kurumsal e-posta adresinizi girin, size bir sıfırlama bağlantısı gönderelim.
           Öğrenciler OBİS şifresini OBİS üzerinden veya bilgi işlemden yeniler.
         </p>
         {error && <Alert>{error}</Alert>}

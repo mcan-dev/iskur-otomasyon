@@ -4,8 +4,8 @@ namespace IskurAuto.Core.Entities;
 
 /// <summary>
 /// Öğrencinin bir çalışma günü için aldığı izin. Öğrenci takvimden birden çok gün seçtiğinde her gün için
-/// ayrı bir kayıt açılır; böylece sekreterlik tek bir günü ayrıca iptal edebilir.
-/// İzin onay beklemez: talep edildiği anda geçerlidir, sekreterlik yalnızca bilgilendirilir.
+/// ayrı bir kayıt açılır; böylece sekreter tek bir günü ayrıca iptal edebilir.
+/// İzin onay beklemez: talep edildiği anda geçerlidir, sekreter yalnızca bilgilendirilir.
 /// </summary>
 public class LeaveRequest : BaseEntity
 {
@@ -21,12 +21,12 @@ public class LeaveRequest : BaseEntity
     /// <summary>İzin hakkından düşülen gün sayısı (çalışma günü başına 1).</summary>
     public decimal DaysCounted { get; set; }
 
-    /// <summary>İsteğe bağlı açıklama.</summary>
-    public string? Description { get; set; }
+    /// <summary>İzin gerekçesi (listeden seçilir).</summary>
+    public LeaveReason Reason { get; set; } = LeaveReason.Personal;
 
     public DateOnly AppliedOn { get; set; }
 
-    /// <summary>İzni iptal eden kullanıcı (öğrencinin kendisi veya sekreterlik).</summary>
+    /// <summary>İzni iptal eden kullanıcı (öğrencinin kendisi veya sekreter).</summary>
     public int? CancelledByUserId { get; set; }
 
     public DateTime? CancelledAt { get; set; }

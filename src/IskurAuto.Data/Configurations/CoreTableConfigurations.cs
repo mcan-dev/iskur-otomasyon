@@ -70,3 +70,32 @@ public class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
         b.HasIndex(x => x.UserId);
     }
 }
+
+public class ProgramTermConfiguration : IEntityTypeConfiguration<ProgramTerm>
+{
+    public void Configure(EntityTypeBuilder<ProgramTerm> b)
+    {
+        b.ToTable("ProgramTerms");
+        b.Property(x => x.Name).IsRequired().HasMaxLength(150);
+        b.HasIndex(x => x.Year).IsUnique();
+
+        // Aynı anda yalnızca bir etkin dönem olabilir.
+        b.HasIndex(x => x.IsActive).IsUnique().HasFilter("[IsActive] = 1")
+            .HasDatabaseName("UX_ProgramTerms_OneActive");
+    }
+}
+
+public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
+{
+    public void Configure(EntityTypeBuilder<Notification> b)
+    {
+        b.ToTable("Notifications");
+        b.Property(x => x.Type).HasConversion<string>().HasMaxLength(40);
+        b.Property(x => x.Title).IsRequired().HasMaxLength(200);
+        b.Property(x => x.Message).IsRequired().HasMaxLength(1000);
+        b.Property(x => x.Link).HasMaxLength(200);
+        b.HasOne(x => x.RecipientUser).WithMany()
+            .HasForeignKey(x => x.RecipientUserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.RecipientUserId, x.ReadAt });
+    }
+}

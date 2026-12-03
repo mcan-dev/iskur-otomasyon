@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace IskurAuto.API.Controllers;
 
-/// <summary>Öğrenci görevleri ve danışman değerlendirmeleri.</summary>
+/// <summary>Öğrenci görevleri ve sorumlu personel değerlendirmeleri.</summary>
 [ApiController]
 [Route("api/tasks")]
 [Produces("application/json")]
@@ -39,14 +39,14 @@ public class TasksController : ControllerBase
     public async Task<ActionResult<TaskDto>> GetById(int id, CancellationToken ct)
         => Ok(await _tasks.GetByIdAsync(id, ct));
 
-    /// <summary>Danışman not ekler ve/veya görev durumunu günceller. Önceki kayıtlar korunur.</summary>
+    /// <summary>Sorumlu personel not ekler ve/veya görev durumunu günceller. Önceki kayıtlar korunur.</summary>
     [HttpPost("{id:int}/evaluations")]
     [Authorize(Roles = AppRoles.Advisor)]
     public async Task<ActionResult<TaskDto>> Evaluate(int id, [FromBody] EvaluateTaskRequest request, CancellationToken ct)
         => Ok(await _tasks.EvaluateAsync(id, request, ct));
 }
 
-/// <summary>Danışmanın bölüm başkanına ilettiği devamsızlık bildirimleri.</summary>
+/// <summary>Sorumlu personelin birim sorumlusuna ilettiği devamsızlık bildirimleri.</summary>
 [ApiController]
 [Route("api/absence-notices")]
 [Produces("application/json")]

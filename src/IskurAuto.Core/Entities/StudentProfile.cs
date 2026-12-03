@@ -2,12 +2,15 @@ namespace IskurAuto.Core.Entities;
 
 /// <summary>
 /// Öğrenciye ait kişisel ve akademik bilgiler (belge madde 3).
-/// Programa katılım geçmişi, birim ve danışman atamaları ayrı tablolardadır; böylece
+/// Programa katılım geçmişi, birim ve sorumlu personel atamaları ayrı tablolardadır; böylece
 /// "geçmiş kayıtlar kaybolmadan incelenebilir" ilkesi sağlanır (belge madde 9).
 /// </summary>
 public class StudentProfile : BaseEntity
 {
     public int UserId { get; set; }
+
+    /// <summary>Öğrencinin kayıtlı olduğu program dönemi. Aynı kişi sonraki yıl yeniden kaydedilirse yeni bir profil açılır.</summary>
+    public int ProgramTermId { get; set; }
 
     /// <summary>T.C. Kimlik No (11 hane, algoritmayla doğrulanmış, benzersiz).</summary>
     public string NationalId { get; set; } = string.Empty;
@@ -25,12 +28,13 @@ public class StudentProfile : BaseEntity
 
     /// <summary>
     /// Öğrenciye özel yıllık izin hakkı (gün). Boşsa genel izin hakkı geçerlidir.
-    /// Fakülte sekreterliği tarafından değiştirilir.
+    /// Fakülte sekreteri tarafından değiştirilir.
     /// </summary>
     public int? LeaveDayAllowance { get; set; }
 
     // Navigation
     public User User { get; set; } = null!;
+    public ProgramTerm ProgramTerm { get; set; } = null!;
     public Department Department { get; set; } = null!;
     public ICollection<ProgramParticipation> Participations { get; set; } = new List<ProgramParticipation>();
     public ICollection<StudentUnitAssignment> UnitAssignments { get; set; } = new List<StudentUnitAssignment>();

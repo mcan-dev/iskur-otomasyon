@@ -21,4 +21,10 @@ public interface IAttendanceRecordRepository : IRepository<AttendanceRecord>
 
     /// <summary>İptal edilmemiş kayıt var mı?</summary>
     Task<bool> ActiveExistsAsync(int studentId, int sessionId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Kişinin tüm program dönemlerinde (her yıl ayrı öğrenci profili) çalıştığı günler: 140 günlük
+    /// üniversite hayatı sınırı dönemler boyunca sayılır.
+    /// </summary>
+    Task<HashSet<DateOnly>> GetWorkedDatesOfUserAsync(int userId, CancellationToken ct = default);
 }

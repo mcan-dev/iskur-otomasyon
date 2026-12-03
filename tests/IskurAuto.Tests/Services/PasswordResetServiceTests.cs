@@ -82,10 +82,10 @@ public class PasswordResetServiceTests
             await scope.PasswordReset.ResetAsync(new ResetPasswordRequest { Token = token, NewPassword = NewPassword });
 
         using var login = db.NewScope();
-        var ok = await login.Auth.LoginAsync(new LoginRequest { Username = "100001", Password = NewPassword, Role = UserRole.FacultyAdmin });
+        var ok = await login.Auth.LoginAsync(new LoginRequest { Username = "admin@test.local", Password = NewPassword, Kind = LoginKind.Staff });
         Assert.False(string.IsNullOrEmpty(ok.AccessToken));
         await Assert.ThrowsAsync<AuthenticationFailedException>(() =>
-            login.Auth.LoginAsync(new LoginRequest { Username = "100001", Password = TestData.Password, Role = UserRole.FacultyAdmin }));
+            login.Auth.LoginAsync(new LoginRequest { Username = "admin@test.local", Password = TestData.Password, Kind = LoginKind.Staff }));
 
         using var verify = db.NewContext();
         Assert.True(await verify.AuditLogs.AnyAsync(a => a.Action == AuditActions.PasswordResetCompleted));
