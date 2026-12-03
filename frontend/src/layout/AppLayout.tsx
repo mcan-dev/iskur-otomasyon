@@ -67,7 +67,7 @@ export default function AppLayout() {
                 <select value={term.selected?.id ?? ''} onChange={(e) => term.select(Number(e.target.value))}>
                   {term.terms.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.year} {t.isActive ? '(etkin)' : '(arşiv)'}
+                      {t.label} {t.isActive ? '(etkin)' : '(arşiv)'}
                     </option>
                   ))}
                 </select>
@@ -125,12 +125,12 @@ export default function AppLayout() {
             <div className="archive-banner" role="status">
               <Icon name="clock" size={18} />
               <span>
-                <strong>{term.selected.year} dönemi arşivi</strong> görüntüleniyor. Geçmiş dönem kayıtları yalnızca görüntülenebilir; değişiklik
+                <strong>{term.selected.label} dönemi arşivi</strong> görüntüleniyor. Geçmiş dönem kayıtları yalnızca görüntülenebilir; değişiklik
                 yapılamaz.
               </span>
               {term.active && (
                 <button className="btn small" onClick={() => term.select(term.active!.id)}>
-                  {term.active.year} dönemine dön
+                  {term.active.label} dönemine dön
                 </button>
               )}
             </div>

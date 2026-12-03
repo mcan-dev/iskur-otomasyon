@@ -153,12 +153,13 @@ function StudentSummary() {
 function StaffSummary({ role }: { role: string }) {
   const now = new Date();
   const term = useTerm();
-  // Arşiv dönem görüntülenirken o yılın verisi gösterilir.
-  const year = term.selected?.year ?? now.getFullYear();
-  const month = year === now.getFullYear() ? now.getMonth() + 1 : 12;
+  // Veriler seçili dönemle sınırlıdır (sunucudaki dönem filtresi). Arşiv dönemde "bu ay" yerine dönemin son ayı gösterilir.
+  const archiveEnd = term.isArchive && term.selected ? new Date(term.selected.endDate) : null;
+  const year = archiveEnd ? archiveEnd.getFullYear() : now.getFullYear();
+  const month = archiveEnd ? archiveEnd.getMonth() + 1 : now.getMonth() + 1;
   const students = useLoad(() => api.get<Paged<StudentSummary>>('/api/students?page=1&pageSize=1&isActive=true'), []);
-  const alerts = useLoad(() => api.get<LeaveAlert[]>(`/api/leaves/alerts?year=${year}`), []);
-  const leaves = useLoad(() => api.get<Leave[]>(`/api/leaves?year=${year}&status=Approved`), []);
+  const alerts = useLoad(() => api.get<LeaveAlert[]>('/api/leaves/alerts'), []);
+  const leaves = useLoad(() => api.get<Leave[]>('/api/leaves?status=Approved'), []);
   const plans = useLoad(() => (role === 'FacultyAdmin' ? api.get<WorkPlan[]>(`/api/work-plans?year=${year}&month=${month}`) : Promise.resolve([] as WorkPlan[])), [role]);
   const notices = useLoad(() => (role === 'FacultyAdmin' ? Promise.resolve([] as AbsenceNotice[]) : api.get<AbsenceNotice[]>('/api/absence-notices?unreadOnly=true')), [role]);
 
@@ -226,7 +227,7 @@ function StaffSummary({ role }: { role: string }) {
                   <tr key={x.studentId}>
                     <td>{x.studentName}</td>
                     <td>{x.departmentName}</td>
-                    <td>{x.balance.remaining} gün</td>
+                    <td>{Math.max(0, x.balance.remaining)} gün</td>
                     <td>
                       {x.balance.used} / {x.balance.limit}
                     </td>

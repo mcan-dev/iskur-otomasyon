@@ -16,7 +16,10 @@ export interface User {
 /** Program dönemi (yılı). Etkin dönem dışındakiler arşivdir: yalnızca görüntülenir. */
 export interface ProgramTerm {
   id: number;
+  /** Akademik yılın başladığı yıl (2026 → 2026-2027). */
   year: number;
+  /** "2026-2027" */
+  label: string;
   name: string;
   startDate: string;
   endDate: string;

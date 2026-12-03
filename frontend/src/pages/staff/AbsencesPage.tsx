@@ -8,15 +8,11 @@ import { useLoad } from '../../useLoad';
 import { AbsenceTable } from './parts';
 
 export default function AbsencesPage() {
-  const [year, setYear] = useState(new Date().getFullYear());
-  const absences = useLoad(() => api.get<Absence[]>(`/api/absences?year=${year}`), [year]);
+  const absences = useLoad(() => api.get<Absence[]>('/api/absences'), []);
 
   return (
     <div className="two-col">
-      <Card title="Devamsızlık kayıtları">
-        <div className="row" style={{ marginBottom: 12 }}>
-          <label className="row">Yıl <input type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} style={{ width: 90 }} /></label>
-        </div>
+      <Card title="Devamsızlık kayıtları" subtitle="Seçili program dönemindeki kayıtlar.">
         {absences.error && <Alert>{absences.error}</Alert>}
         {absences.data && <AbsenceTable absences={absences.data} canRevoke onChanged={absences.reload} />}
       </Card>

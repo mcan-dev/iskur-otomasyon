@@ -88,15 +88,15 @@ public static class DatabaseSeeder
         db.Users.AddRange(admin, head, advisor, oldAdvisor, advisorMak, pending, pendingMak, advisorEem, headEem, headMak, headMek, headMet, advisorMek, advisorMet);
         db.Users.AddRange(extraStaff);
 
-        // Program dönemleri: 2025 arşivde (yalnızca görüntülenir), 2026 etkin.
+        // Program dönemleri akademik yıldır: 2025-2026 arşivde (yalnızca görüntülenir), 2026-2027 etkin.
         var term2025 = new ProgramTerm
         {
-            Year = 2025, Name = "2025 İŞKUR Gençlik Programı", StartDate = new DateOnly(2025, 1, 6), EndDate = new DateOnly(2025, 12, 31),
-            IsActive = false, ArchivedAt = new DateTime(2026, 1, 5, 9, 0, 0, DateTimeKind.Utc)
+            Year = 2025, Name = "2025-2026 Dönemi", StartDate = new DateOnly(2025, 9, 1), EndDate = new DateOnly(2026, 6, 30),
+            IsActive = false, ArchivedAt = new DateTime(2026, 7, 1, 9, 0, 0, DateTimeKind.Utc)
         };
         var term2026 = new ProgramTerm
         {
-            Year = 2026, Name = "2026 İŞKUR Gençlik Programı", StartDate = new DateOnly(2026, 1, 5), EndDate = new DateOnly(2026, 12, 31),
+            Year = 2026, Name = "2026-2027 Dönemi", StartDate = new DateOnly(2026, 9, 1), EndDate = new DateOnly(2027, 6, 30),
             IsActive = true
         };
         db.ProgramTerms.AddRange(term2025, term2026);
@@ -106,16 +106,16 @@ public static class DatabaseSeeder
 
         // Mehmet 2025 döneminde de programdaydı: aynı hesap, her dönem için ayrı öğrenci kaydı (2025 kaydı arşivde).
         var mehmet = NewStudent("Mehmet Öztürk", "230000001@ogr.selcuk.edu.tr", "05321234567",
-            "12345678950", "TR400006200000000000000001", "230000001", bm, 2023, new DateOnly(2026, 1, 5), Hash());
+            "12345678950", "TR400006200000000000000001", "230000001", bm, 2023, new DateOnly(2026, 9, 1), Hash());
         var elif = NewStudent("Elif Yıldız", "240000002@ogr.selcuk.edu.tr", "05329876543",
             "23456789138", "TR130006200000000000000002", "240000002", mak, 2024, start, Hash());
         db.StudentProfiles.AddRange(mehmet, elif);
 
         // Mehmet'in birim ve sorumlu personel geçmişi: eski satırlar kapalı, güncel olan açık.
-        mehmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = kutuphane, StartDate = new DateOnly(2026, 1, 5), EndDate = new DateOnly(2026, 2, 28), AssignedByUser = admin });
-        mehmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = lab, StartDate = new DateOnly(2026, 3, 1), AssignedByUser = admin });
-        mehmet.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = oldAdvisor, StartDate = new DateOnly(2026, 1, 5), EndDate = new DateOnly(2026, 2, 28), AssignedByUser = head });
-        mehmet.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisor, StartDate = new DateOnly(2026, 3, 1), AssignedByUser = head });
+        mehmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = kutuphane, StartDate = new DateOnly(2026, 9, 1), EndDate = new DateOnly(2026, 9, 30), AssignedByUser = admin });
+        mehmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = lab, StartDate = new DateOnly(2026, 10, 1), AssignedByUser = admin });
+        mehmet.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = oldAdvisor, StartDate = new DateOnly(2026, 9, 1), EndDate = new DateOnly(2026, 9, 30), AssignedByUser = head });
+        mehmet.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisor, StartDate = new DateOnly(2026, 10, 1), AssignedByUser = head });
 
         elif.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = kutuphane, StartDate = start, AssignedByUser = admin });
         elif.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorMak, StartDate = start, AssignedByUser = admin });
@@ -145,39 +145,39 @@ public static class DatabaseSeeder
 
         // Bu ekler fakülte genelindeki filtreleri (bölüm, sorumlu personel, durum) denemek içindir.
         var burak = NewStudent("Burak Şahin", "250000003@ogr.selcuk.edu.tr", "05331112233",
-            "10000000146", "TR830006200000000000000003", "250000003", bm, 2025, D(2026, 2, 1), hashFactory());
+            "10000000146", "TR830006200000000000000003", "250000003", bm, 2025, D(2026, 9, 1), hashFactory());
         var selin = NewStudent("Selin Çelik", "260000004@ogr.selcuk.edu.tr", "05344445566",
             "11111111110", "TR560006200000000000000004", "260000004", eem, 2026, D(2026, 9, 15), hashFactory());
         var kerem = NewStudent("Kerem Aydın", "230000005@ogr.selcuk.edu.tr", "05355556677",
-            "10000000214", "TR290006200000000000000005", "230000005", bm, 2023, D(2026, 1, 5), hashFactory());
+            "10000000214", "TR290006200000000000000005", "230000005", bm, 2023, D(2026, 9, 1), hashFactory());
         // Mekatronik ve Metalurji bölümlerinden de öğrenci bulunsun diye (beş bölümün hepsinde kayıt olur).
         var ahmet = NewStudent("Ahmet Kılıç", "250000006@ogr.selcuk.edu.tr", "05366667788",
-            "10000000382", "TR020006200000000000000006", "250000006", mek, 2025, D(2026, 2, 2), hashFactory());
+            "10000000382", "TR020006200000000000000006", "250000006", mek, 2025, D(2026, 9, 2), hashFactory());
         var fatma = NewStudent("Fatma Güneş", "240000007@ogr.selcuk.edu.tr", "05377778899",
-            "10000000450", "TR720006200000000000000007", "240000007", met, 2024, D(2026, 1, 5), hashFactory());
+            "10000000450", "TR720006200000000000000007", "240000007", met, 2024, D(2026, 9, 1), hashFactory());
         db.StudentProfiles.AddRange(burak, selin, kerem, ahmet, fatma);
-        ahmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = kutuphane, StartDate = D(2026, 2, 2), AssignedByUser = admin });
-        ahmet.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorMek, StartDate = D(2026, 2, 2), AssignedByUser = admin });
-        fatma.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = lab, StartDate = D(2026, 1, 5), AssignedByUser = admin });
-        fatma.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorMet, StartDate = D(2026, 1, 5), AssignedByUser = admin });
+        ahmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = kutuphane, StartDate = D(2026, 9, 2), AssignedByUser = admin });
+        ahmet.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorMek, StartDate = D(2026, 9, 2), AssignedByUser = admin });
+        fatma.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = lab, StartDate = D(2026, 9, 1), AssignedByUser = admin });
+        fatma.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorMet, StartDate = D(2026, 9, 1), AssignedByUser = admin });
 
         selin.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = sekreter, StartDate = D(2026, 9, 15), AssignedByUser = admin });
         selin.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorEem, StartDate = D(2026, 9, 15), AssignedByUser = headEem });
 
-        burak.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = dekanlik, StartDate = D(2026, 2, 1), AssignedByUser = admin });
-        burak.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisor, StartDate = D(2026, 2, 1), AssignedByUser = admin });
+        burak.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = dekanlik, StartDate = D(2026, 9, 1), AssignedByUser = admin });
+        burak.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisor, StartDate = D(2026, 9, 1), AssignedByUser = admin });
 
         // Programdan ayrılan öğrenci: kayıtları silinmez, katılım dönemi kapanır.
         var keremPart = kerem.Participations.First();
-        keremPart.EndDate = D(2026, 6, 30);
+        keremPart.EndDate = D(2026, 11, 20);
         keremPart.EndReason = "İlişik kesme: devamsızlık sınırının aşılması";
         db.TerminationDecisions.Add(new TerminationDecision
         {
-            StudentProfile = kerem, Basis = TerminationBasis.Other, DecisionDate = D(2026, 6, 30),
+            StudentProfile = kerem, Basis = TerminationBasis.Other, DecisionDate = D(2026, 11, 20),
             Note = "Devamsızlık nedeniyle ilişik kesildi.", LeaveDaysUsed = 5, AbsenceDays = 5,
-            DecidedByUser = admin, CreatedAt = new DateTime(2026, 6, 30, 11, 0, 0, DateTimeKind.Utc)
+            DecidedByUser = admin, CreatedAt = new DateTime(2026, 11, 20, 11, 0, 0, DateTimeKind.Utc)
         });
-        foreach (var day in new[] { D(2026, 3, 10), D(2026, 3, 17), D(2026, 3, 24), D(2026, 4, 7), D(2026, 4, 14) })
+        foreach (var day in new[] { D(2026, 9, 15), D(2026, 9, 22), D(2026, 9, 29), D(2026, 10, 6), D(2026, 10, 13) })
             db.Absences.Add(new Absence { StudentProfile = kerem, Date = day, Type = AbsenceType.Unexcused, RecordedByUser = admin });
 
         // Mehmet'in dört ayrı planı: iki farklı yıl, iki farklı ay.
@@ -312,10 +312,10 @@ public static class DatabaseSeeder
 
         // Rapor ekranları dolu görünsün diye beş bölümden beş öğrenci daha: Ekim ve Kasım'da onaylı plan,
         // karekodla devam kayıtları, izinli ve devamsız günler. (Kimlik ve IBAN değerleri geçerli biçimde ama uydurmadır.)
-        var zeynep = NewStudent("Zeynep Acar", "300000011@ogr.selcuk.edu.tr", "05381110011", "30000001172", "TR450006200000000000000008", "300000011", bm, 2024, D(2026, 1, 5), hashFactory());
-        var emre = NewStudent("Emre Demir", "310000022@ogr.selcuk.edu.tr", "05382220022", "31000002220", "TR180006200000000000000009", "310000022", eem, 2025, D(2026, 2, 2), hashFactory());
-        var berkay = NewStudent("Berkay Sönmez", "320000033@ogr.selcuk.edu.tr", "05383330033", "32000003378", "TR880006200000000000000010", "320000033", mak, 2024, D(2026, 1, 5), hashFactory());
-        var merve = NewStudent("Merve Tuna", "330000044@ogr.selcuk.edu.tr", "05384440044", "33000004426", "TR610006200000000000000011", "330000044", mek, 2025, D(2026, 2, 2), hashFactory());
+        var zeynep = NewStudent("Zeynep Acar", "300000011@ogr.selcuk.edu.tr", "05381110011", "30000001172", "TR450006200000000000000008", "300000011", bm, 2024, D(2026, 9, 1), hashFactory());
+        var emre = NewStudent("Emre Demir", "310000022@ogr.selcuk.edu.tr", "05382220022", "31000002220", "TR180006200000000000000009", "310000022", eem, 2025, D(2026, 9, 2), hashFactory());
+        var berkay = NewStudent("Berkay Sönmez", "320000033@ogr.selcuk.edu.tr", "05383330033", "32000003378", "TR880006200000000000000010", "320000033", mak, 2024, D(2026, 9, 1), hashFactory());
+        var merve = NewStudent("Merve Tuna", "330000044@ogr.selcuk.edu.tr", "05384440044", "33000004426", "TR610006200000000000000011", "330000044", mek, 2025, D(2026, 9, 2), hashFactory());
         var oguz = NewStudent("Oğuz Kara", "340000055@ogr.selcuk.edu.tr", "05385550055", "34000005574", "TR340006200000000000000012", "340000055", met, 2026, D(2026, 9, 15), hashFactory());
         db.StudentProfiles.AddRange(zeynep, emre, berkay, merve, oguz);
 
@@ -324,10 +324,10 @@ public static class DatabaseSeeder
             s.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = unit, StartDate = since, AssignedByUser = admin });
             s.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorUser, StartDate = since, AssignedByUser = by });
         }
-        Assign(zeynep, advisor, lab, head, D(2026, 1, 5));
-        Assign(emre, advisorEem, kutuphane, headEem, D(2026, 2, 2));
-        Assign(berkay, advisorMak, sekreter, headMak, D(2026, 1, 5));
-        Assign(merve, advisorMek, dekanlik, headMek, D(2026, 2, 2));
+        Assign(zeynep, advisor, lab, head, D(2026, 9, 1));
+        Assign(emre, advisorEem, kutuphane, headEem, D(2026, 9, 2));
+        Assign(berkay, advisorMak, sekreter, headMak, D(2026, 9, 1));
+        Assign(merve, advisorMek, dekanlik, headMek, D(2026, 9, 2));
         Assign(oguz, advisorMet, lab, headMet, D(2026, 9, 15));
 
         MonthlyWorkPlan ApprovedPlan(StudentProfile s, int year, int month, params int[] days)
@@ -571,14 +571,14 @@ public static class DatabaseSeeder
             new LeaveRequest
             {
                 StudentProfile = burak, Status = LeaveStatus.Approved,
-                StartDate = D(2026, 3, 10), EndDate = D(2026, 3, 12), DaysCounted = 3, Reason = LeaveReason.Family,
-                AppliedOn = D(2026, 3, 5)
+                StartDate = D(2026, 9, 8), EndDate = D(2026, 9, 10), DaysCounted = 3, Reason = LeaveReason.Family,
+                AppliedOn = D(2026, 9, 4)
             },
             new LeaveRequest
             {
                 StudentProfile = burak, Status = LeaveStatus.Approved,
-                StartDate = D(2026, 6, 1), EndDate = D(2026, 6, 5), DaysCounted = 5, Reason = LeaveReason.Health,
-                AppliedOn = D(2026, 5, 28)
+                StartDate = D(2026, 11, 23), EndDate = D(2026, 11, 27), DaysCounted = 5, Reason = LeaveReason.Health,
+                AppliedOn = D(2026, 11, 19)
             },
             // Sekreterce ve öğrencinin kendisince iptal edilmiş izinler
             new LeaveRequest
@@ -711,7 +711,7 @@ public static class DatabaseSeeder
         Log(T(2026, 10, 5, 13), selin.User, "Leave.Requested", nameof(LeaveRequest), null, "06.10.2026 - 13.10.2026 izin günleri , gerekçe: Sağlık");
         Log(T(2026, 10, 22, 8), mehmet.User, "Leave.Requested", nameof(LeaveRequest), null, "17.11.2026 izin günü , gerekçe: Sağlık");
         Log(T(2026, 11, 2, 9, 40), burak.User, "Attendance.CheckedIn", nameof(AttendanceRecord), null);
-        Log(T(2026, 6, 30, 11), admin, "Termination.Recorded", nameof(TerminationDecision), null);
+        Log(T(2026, 11, 20, 11), admin, "Termination.Recorded", nameof(TerminationDecision), null);
     }
 
     /// <summary>
@@ -755,16 +755,16 @@ public static class DatabaseSeeder
         Department bm, Department mak, WorkUnit kutuphane, WorkUnit lab, ProgramTerm term2025, Func<string> hashFactory)
     {
         static DateOnly D(int y, int m, int d) => new(y, m, d);
-        var closed = "2025 program dönemi sona erdi.";
+        var closed = "2025-2026 program dönemi sona erdi.";
 
         var mehmet = new StudentProfile
         {
             ProgramTerm = term2025, User = mehmet2026.User, NationalId = mehmet2026.NationalId, Iban = mehmet2026.Iban,
             StudentNumber = mehmet2026.StudentNumber, Department = bm, RegistrationYear = mehmet2026.RegistrationYear
         };
-        mehmet.Participations.Add(new ProgramParticipation { StartDate = D(2025, 9, 1), EndDate = D(2025, 12, 31), EndReason = closed });
-        mehmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = kutuphane, StartDate = D(2025, 9, 1), EndDate = D(2025, 12, 31), AssignedByUser = admin });
-        mehmet.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisor, StartDate = D(2025, 9, 1), EndDate = D(2025, 12, 31), AssignedByUser = head });
+        mehmet.Participations.Add(new ProgramParticipation { StartDate = D(2025, 9, 1), EndDate = D(2026, 6, 30), EndReason = closed });
+        mehmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = kutuphane, StartDate = D(2025, 9, 1), EndDate = D(2026, 6, 30), AssignedByUser = admin });
+        mehmet.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisor, StartDate = D(2025, 9, 1), EndDate = D(2026, 6, 30), AssignedByUser = head });
 
         var gizem = new StudentProfile
         {
@@ -772,9 +772,9 @@ public static class DatabaseSeeder
             User = new User { FullName = "Gizem Yurt", Email = "220000099@ogr.selcuk.edu.tr", PhoneNumber = "05391234567", PasswordHash = hashFactory(), Role = UserRole.Student },
             NationalId = "22000099068", Iban = "TR070006200000000000000013", StudentNumber = "220000099", Department = mak, RegistrationYear = 2022
         };
-        gizem.Participations.Add(new ProgramParticipation { StartDate = D(2025, 3, 3), EndDate = D(2025, 12, 31), EndReason = closed });
-        gizem.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = lab, StartDate = D(2025, 3, 3), EndDate = D(2025, 12, 31), AssignedByUser = admin });
-        gizem.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorMak, StartDate = D(2025, 3, 3), EndDate = D(2025, 12, 31), AssignedByUser = admin });
+        gizem.Participations.Add(new ProgramParticipation { StartDate = D(2025, 9, 15), EndDate = D(2026, 6, 30), EndReason = closed });
+        gizem.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = lab, StartDate = D(2025, 9, 15), EndDate = D(2026, 6, 30), AssignedByUser = admin });
+        gizem.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorMak, StartDate = D(2025, 9, 15), EndDate = D(2026, 6, 30), AssignedByUser = admin });
         db.StudentProfiles.AddRange(mehmet, gizem);
 
         MonthlyWorkPlan Plan(StudentProfile s, int month, params int[] days)

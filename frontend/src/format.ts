@@ -27,6 +27,9 @@ export function isoDate(d: Date): string {
 }
 
 export const todayIso = () => isoDate(new Date());
+/** Tarihin içinde bulunduğu akademik yılın başlangıç yılı: Eylül ve sonrası o yıl, öncesi bir önceki yıl. */
+export const academicYearOf = (d: Date) => (d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1);
+export const termLabel = (year: number) => `${year}-${year + 1}`;
 
 export const planStatusLabels: Record<PlanStatus, string> = {
   Draft: 'Taslak',

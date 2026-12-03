@@ -7,6 +7,7 @@ import type {
 import { useAuth } from '../../auth/AuthContext';
 import { Alert, Badge, Card, Empty, Field, Modal, MonthPicker, Stat } from '../../components/ui';
 import { fmtDate, outcomeLabels, outcomeTone, taskStatusLabels, taskTone, todayIso, fmtDateTime } from '../../format';
+import { useTermMonth } from '../../auth/TermContext';
 import { useLoad } from '../../useLoad';
 import { AbsenceTable, LeaveTable, PlanItem } from './parts';
 
@@ -290,9 +291,9 @@ function StartParticipation({ student, onClose, onDone }: DialogProps) {
 // ─── Sekmeler ──────────────────────────────────────────────────────────────
 
 function Plans({ studentId, canReview }: { studentId: number; canReview: boolean }) {
-  const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
+  const termMonth = useTermMonth();
+  const [year, setYear] = useState(termMonth.year);
+  const [month, setMonth] = useState(termMonth.month);
   const plans = useLoad(() => api.get<WorkPlan[]>(`/api/work-plans?year=${year}&month=${month}&studentId=${studentId}`), [studentId, year, month]);
   return (
     <Card title="Aylık çalışma planı">
@@ -355,18 +356,17 @@ function AllowanceCard({ studentId, allowance, policyLimit, onChanged }: { stude
 }
 
 function Leaves({ studentId, canCancel, canEditAllowance = false, allowance, onAllowanceChanged }: { studentId: number; canCancel: boolean; canEditAllowance?: boolean; allowance: number | null; onAllowanceChanged: () => void }) {
-  const [year, setYear] = useState(new Date().getFullYear());
-  const leaves = useLoad(() => api.get<Leave[]>(`/api/leaves?studentId=${studentId}&year=${year}`), [studentId, year]);
-  const balance = useLoad(() => api.get<LeaveBalance>(`/api/leaves/students/${studentId}/balance?year=${year}`), [studentId, year]);
+  // İzin hakkı dönem boyunca sayılır; liste seçili dönemle sınırlıdır.
+  const leaves = useLoad(() => api.get<Leave[]>(`/api/leaves?studentId=${studentId}`), [studentId]);
+  const balance = useLoad(() => api.get<LeaveBalance>(`/api/leaves/students/${studentId}/balance`), [studentId]);
   const b = balance.data;
   return (
     <div className="stack">
-      <div className="row"><label className="row">Yıl <input type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} style={{ width: 90 }} /></label></div>
       {b && (
         <div className="stats">
           <Stat label="İzin hakkı" value={`${b.limit} gün`} />
           <Stat label="Kullanılan" value={`${b.used} gün`} tone="amber" />
-          <Stat label="Kalan" value={`${b.remaining} gün`} tone="green" />
+          <Stat label="Kalan" value={`${Math.max(0, b.remaining)} gün`} tone={b.remaining <= 0 ? 'red' : 'green'} />
         </div>
       )}
       {b?.warnings.map((w) => <Alert key={w.code} kind="warn">{w.message}</Alert>)}
@@ -380,11 +380,9 @@ function Leaves({ studentId, canCancel, canEditAllowance = false, allowance, onA
 }
 
 function Absences({ studentId, canRevoke }: { studentId: number; canRevoke: boolean }) {
-  const [year, setYear] = useState(new Date().getFullYear());
-  const absences = useLoad(() => api.get<Absence[]>(`/api/absences?studentId=${studentId}&year=${year}`), [studentId, year]);
+  const absences = useLoad(() => api.get<Absence[]>(`/api/absences?studentId=${studentId}`), [studentId]);
   return (
     <Card title="Devamsızlık kayıtları">
-      <div className="row" style={{ marginBottom: 12 }}><label className="row">Yıl <input type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} style={{ width: 90 }} /></label></div>
       {absences.error && <Alert>{absences.error}</Alert>}
       {absences.data && <AbsenceTable absences={absences.data} canRevoke={canRevoke} showStudent={false} onChanged={absences.reload} />}
     </Card>
@@ -392,9 +390,9 @@ function Absences({ studentId, canRevoke }: { studentId: number; canRevoke: bool
 }
 
 function Attendance({ studentId }: { studentId: number }) {
-  const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
+  const termMonth = useTermMonth();
+  const [year, setYear] = useState(termMonth.year);
+  const [month, setMonth] = useState(termMonth.month);
   const cmp = useLoad(() => api.get<AttendanceComparison>(`/api/attendance/students/${studentId}/comparison?year=${year}&month=${month}`), [studentId, year, month]);
   const c = cmp.data;
   return (

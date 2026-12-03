@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<NotificationService>();
         services.AddScoped<INotificationService>(sp => sp.GetRequiredService<NotificationService>());
         services.AddScoped<INotifier>(sp => sp.GetRequiredService<NotificationService>());
+        services.AddScoped<IAnnouncementService, AnnouncementService>();
         services.AddScoped<IWorkUnitService, WorkUnitService>();
         services.AddScoped<IWorkPlanService, WorkPlanService>();
         services.AddScoped<ICourseDayService, CourseDayService>();

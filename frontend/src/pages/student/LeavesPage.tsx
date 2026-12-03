@@ -18,7 +18,7 @@ export default function LeavesPage() {
   const [month, setMonth] = useState(now.getMonth() + 1);
 
   const calendar = useLoad(() => api.get<LeaveCalendar>(`/api/leaves/me/calendar?year=${year}&month=${month}`), [year, month]);
-  const leaves = useLoad(() => api.get<Leave[]>(`/api/leaves/me?year=${year}`), [year]);
+  const leaves = useLoad(() => api.get<Leave[]>('/api/leaves/me'), []);
 
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [reason, setReason] = useState<LeaveReason | ''>('');
@@ -35,6 +35,10 @@ export default function LeavesPage() {
   const freeWorkDays = workDays.filter((d) => !d.isOnLeave).length;
 
   function toggle(date: string) {
+    if (b && b.remaining <= 0 && !picked.has(date)) {
+      setMessage({ kind: 'error', text: 'İzin hakkınız bitti; yeni izin alamazsınız.' });
+      return;
+    }
     setMessage(null);
     setPicked((p) => {
       const copy = new Set(p);
@@ -90,13 +94,15 @@ export default function LeavesPage() {
   return (
     <div className="stack">
       <div className="stats">
-        <Stat label={`${year} izin hakkı`} value={b ? `${b.limit} gün` : '–'} tone="blue" />
+        <Stat label={b ? `${b.year}-${b.year + 1} izin hakkı` : 'İzin hakkı'} value={b ? `${b.limit} gün` : '–'} tone="blue" />
         <Stat label="Kullanılan" value={b ? `${b.used} gün` : '–'} hint={b ? `${b.leaveDays} gün izin, ${b.absenceDays} gün devamsızlık` : undefined} tone="amber" />
-        <Stat label="Kalan" value={b ? `${b.remaining} gün` : '–'} tone="green" />
+        <Stat label="Kalan" value={b ? `${Math.max(0, b.remaining)} gün` : '–'} tone={b && b.remaining <= 0 ? 'red' : 'green'} />
       </div>
-      {b?.warnings.map((w, i) => (
-        <Alert key={i} kind="warn">{w.message}</Alert>
-      ))}
+      {b && b.remaining <= 0 ? (
+        <Alert kind="error"><strong>İzin hakkınız bitti.</strong> Bu dönem için yeni izin alamazsınız.</Alert>
+      ) : (
+        b?.warnings.map((w, i) => <Alert key={i} kind="warn">{w.message}</Alert>)
+      )}
 
       <div className="two-col">
         <Card title="İzin al" subtitle="Takvimden izin almak istediğiniz çalışma günlerini seçin. Çalışma günü olmayan günler seçilemez.">

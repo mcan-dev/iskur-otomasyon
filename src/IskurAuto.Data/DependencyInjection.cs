@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<IStudentRepository, StudentRepository>();
         services.AddScoped<IProgramTermRepository, ProgramTermRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
         services.AddScoped<IDepartmentRepository, DepartmentRepository>();
         services.AddScoped<IWorkUnitRepository, WorkUnitRepository>();
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();

@@ -73,3 +73,24 @@ export function useTerm(): TermState {
   if (!ctx) throw new Error('TermProvider eksik');
   return ctx;
 }
+
+/**
+ * Dönemler akademik yıldır (Eylül–Haziran). Ay seçicilerin varsayılanı: etkin dönemde bugünün ayı,
+ * arşiv dönemde dönemin son ayı. monthYear(m), seçili dönem içindeki bir ayın takvim yılını verir.
+ */
+export function useTermMonth() {
+  const { selected, isArchive } = useTerm();
+  const now = new Date();
+  const end = isArchive && selected ? new Date(selected.endDate) : null;
+  const start = selected ? new Date(selected.startDate) : null;
+  return {
+    year: end ? end.getFullYear() : now.getFullYear(),
+    month: end ? end.getMonth() + 1 : now.getMonth() + 1,
+    /** Seçili dönemde verilen ayın takvim yılı (Eylül 2026-2027 → 2026, Mart → 2027). */
+    yearOfMonth: (m: number) => {
+      if (!start) return now.getFullYear();
+      return m >= start.getMonth() + 1 ? start.getFullYear() : start.getFullYear() + 1;
+    },
+    label: selected?.label ?? '',
+  };
+}

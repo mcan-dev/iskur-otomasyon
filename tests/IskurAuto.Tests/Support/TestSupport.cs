@@ -169,6 +169,7 @@ public sealed class TestScope : IDisposable
     public ITerminationService Terminations { get; }
     public IAttendanceDisplayService AttendanceDisplay { get; }
     public IWorkRosterService Roster { get; }
+    public IAnnouncementService Announcements { get; }
 
     public TestScope(TestDb db, IskurAutoDbContext context)
     {
@@ -217,6 +218,8 @@ public sealed class TestScope : IDisposable
             policy, context, db.Clock, audit, db.Current);
         AttendanceDisplay = new AttendanceDisplayService(new SystemSettingRepository(context), new AttendanceSessionRepository(context),
             holidays, context, db.Clock, audit, db.Current);
+        Announcements = new AnnouncementService(new AnnouncementRepository(context), new ProgramTermRepository(context), departments, units,
+            context, db.Clock, audit, db.Current, notifier);
         Roster = new WorkRosterService(new WorkPlanRepository(context), new AttendanceRecordRepository(context), leaveRepository,
             db.Clock, db.Current);
     }

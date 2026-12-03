@@ -5,7 +5,10 @@ namespace IskurAuto.Service.DTOs;
 public class ProgramTermDto
 {
     public int Id { get; set; }
+    /// <summary>Akademik yılın başladığı yıl (2026 → 2026-2027 dönemi).</summary>
     public int Year { get; set; }
+    /// <summary>"2026-2027"</summary>
+    public string Label { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public DateOnly StartDate { get; set; }
     public DateOnly EndDate { get; set; }
