@@ -10,7 +10,9 @@ gizler ve arşiv dönemde yazmayı engeller. Aynı kişi sonraki yıl yeniden ka
 `Ogrenciler` tablosunda o dönem için yeni satır açılır (benzersizlik dönem içindedir).
 
 Diğer yeni tablolar: `PlanDegisiklikleri` (plan geçmişi: gönderim, düzenleme talebi, düzeltme ve o anki günler),
-`IzinHakkiDegisiklikleri` (öğrenciye özel izin hakkı: eski/yeni değer, gerekçe), `Bildirimler` (kişisel bildirim kutusu).
+`IzinHakkiDegisiklikleri` (öğrenciye özel izin hakkı: eski/yeni değer, gerekçe), `Bildirimler` (kişisel bildirim kutusu), `Duyurular` / `DuyuruHedefleri` / `DuyuruAlicilari` (sekreterin duyuruları, hedeflenen bölüm/birimler ve yayım anında belirlenen alıcılar; duyurular döneme aittir).
+
+Program dönemi akademik yıldır: `Yil` = 2026 → "2026-2027 dönemi"; dönem o yıl başlar, en geç bir sonraki yıl biter.
 
 
 ```mermaid

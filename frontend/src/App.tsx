@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import AppLayout from './layout/AppLayout';
 import { menus } from './layout/menu';
+import AnnouncementsPage from './pages/AnnouncementsPage';
 import Dashboard from './pages/Dashboard';
 import ForgotPassword from './pages/ForgotPassword';
 import Login from './pages/Login';
@@ -54,6 +55,7 @@ export default function App() {
     '/mesai-ekrani': <DisplayPage />,
     '/tanimlar': <DefinitionsPage />,
     '/denetim': <AuditPage />,
+    '/duyurular': <AnnouncementsPage />,
   };
 
   // Menüdeki yollar yalnızca ilgili rol için tanımlanır; başka rolün adresi ana sayfaya döner.

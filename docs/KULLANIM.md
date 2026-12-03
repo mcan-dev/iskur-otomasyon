@@ -55,7 +55,10 @@ Uç noktaların listesi için [API.md](API.md) dosyasına bakın.
 Fakültedeki tüm kayıtları görür ve düzenler (süper yetkili).
 
 - **Öğrenci hesapları:** "Öğrenciler > Öğrenci ekle" ile bilgi işlemden gelen öğrenci e-postası ve OBİS şifresiyle hesap açar. Öğrencinin sayfasında "Öğrenci bilgilerini düzenle" ile ad, e-posta, TC, numara, bölüm, kayıt yılı, IBAN ve OBİS şifresini değiştirir.
-- **Program dönemleri:** "Tanımlar ve Hesaplar > Program dönemleri" sekmesinden yeni yılı başlatır. Personel, bölüm, birim, tatil ve ayarlar aynen kalır; öğrenciler ve tüm işlemler yeni dönemde sıfırdan başlar. Önceki dönem silinmez, arşive geçer.
+- **Ana sayfa:** Bugün çalışan öğrenciler (geldi / bekleniyor / izinli / gelmedi), hızlı duyuru formu, bekleyen plan işlemleri ve son alınan izinler; sınıra yaklaşan öğrenciler tek satırlık kısa bir şeritte gösterilir.
+- **Duyurular:** "Duyurular" sayfasından ya da ana sayfadan duyuru yayımlar. Kime (herkes / öğrenciler / personel) ve kapsam (tüm fakülte ya da seçili bölüm ve çalışma birimleri) seçilir. Duyuru alıcıların bildirim kutusuna düşer, ana sayfalarında ve Duyurular sayfasında görünür.
+- **IBAN:** Personel ekranlarında (sorumlu personel, birim sorumlusu ve sekreter) IBAN kısıtlı gösterilir (TR40••••01). Tam IBAN yalnızca sekreterin indirdiği Excel/CSV dökümünde yer alır.
+- **Program dönemleri:** Dönemler akademik yıldır (ör. 2026-2027, eylül–haziran). "Tanımlar ve Hesaplar > Program dönemleri" sekmesinden yeni dönemi başlatır; etkin dönem 2026-2027 ise varsayılan olarak 2027-2028 dönemi (1 Eylül – 30 Haziran) gelir. Personel, bölüm, birim, tatil ve ayarlar aynen kalır; öğrenciler ve tüm işlemler yeni dönemde sıfırdan başlar. Önceki dönem silinmez, arşive geçer.
 - **Personel hesapları:** Personel açar (kurumsal e-posta ile giriş), düzenler, pasif yapar.
 - **Toplu atama:** Öğrenciler ekranında bölüm seçince o bölümün öğrencileri listelenir; birden çok öğrenci işaretlenip tek işlemde çalışma birimine ve/veya sorumlu personele (sicil no ile) atanır.
 - **Çalışma planları:** Gönderilen planları izler; gerekirse öğrenciden notla düzenleme ister ya da planı takvim üzerinde notla düzeltir. Plan geçmişini görür.

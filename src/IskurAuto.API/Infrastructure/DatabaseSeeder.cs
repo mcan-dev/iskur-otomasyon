@@ -38,6 +38,18 @@ public static class DatabaseSeeder
         db.Departments.AddRange(bm, eem, mak, mek, met);
 
         db.Holidays.AddRange(
+            // 2025-2026 dönemi (arşiv)
+            new Holiday { Date = new DateOnly(2025, 10, 29), Name = "Cumhuriyet Bayramı" },
+            new Holiday { Date = new DateOnly(2026, 1, 1), Name = "Yılbaşı" },
+            new Holiday { Date = new DateOnly(2026, 3, 20), Name = "Ramazan Bayramı 1. gün" },
+            new Holiday { Date = new DateOnly(2026, 4, 23), Name = "Ulusal Egemenlik ve Çocuk Bayramı" },
+            new Holiday { Date = new DateOnly(2026, 5, 1), Name = "Emek ve Dayanışma Günü" },
+            new Holiday { Date = new DateOnly(2026, 5, 19), Name = "Atatürk'ü Anma, Gençlik ve Spor Bayramı" },
+            new Holiday { Date = new DateOnly(2026, 5, 26), Name = "Kurban Bayramı arifesi" },
+            new Holiday { Date = new DateOnly(2026, 5, 27), Name = "Kurban Bayramı 1. gün" },
+            new Holiday { Date = new DateOnly(2026, 5, 28), Name = "Kurban Bayramı 2. gün" },
+            new Holiday { Date = new DateOnly(2026, 5, 29), Name = "Kurban Bayramı 3. gün" },
+            // 2026-2027 dönemi (etkin)
             new Holiday { Date = new DateOnly(2026, 10, 29), Name = "Cumhuriyet Bayramı" },
             new Holiday { Date = new DateOnly(2027, 1, 1), Name = "Yılbaşı" },
             new Holiday { Date = new DateOnly(2027, 4, 23), Name = "Ulusal Egemenlik ve Çocuk Bayramı" },
@@ -48,7 +60,12 @@ public static class DatabaseSeeder
         var sekreter = new WorkUnit { Name = "Fakülte Sekreteri" };
         var lab = new WorkUnit { Name = "Bilgisayar Laboratuvarı" };
         var kutuphane = new WorkUnit { Name = "Kütüphane" };
-        db.WorkUnits.AddRange(dekanlik, sekreter, lab, kutuphane);
+        var ogrenciIsleri = new WorkUnit { Name = "Öğrenci İşleri", Description = "Fakülte öğrenci işleri bürosu" };
+        var bolumSekreterligi = new WorkUnit { Name = "Bölüm Sekreterlikleri" };
+        var atolye = new WorkUnit { Name = "Atölyeler", Description = "Makine ve mekatronik atölyeleri" };
+        var malzemeLab = new WorkUnit { Name = "Malzeme Laboratuvarı" };
+        var bilgiIslem = new WorkUnit { Name = "Bilgi İşlem" };
+        db.WorkUnits.AddRange(dekanlik, sekreter, lab, kutuphane, ogrenciIsleri, bolumSekreterligi, atolye, malzemeLab, bilgiIslem);
 
         // Her kullanıcı için aynı demo parolası; her seferinde farklı salt ile ayrı özetlenir.
         string Hash() => hasher.Hash(DemoPassword);
@@ -122,6 +139,40 @@ public static class DatabaseSeeder
 
         SeedHistory(db, admin, advisor, advisorMak, advisorMek, advisorMet, advisorEem, head, headEem, headMak, headMek, headMet, mehmet, elif, bm, eem, mak, mek, met, dekanlik, sekreter, lab, kutuphane, clock.Today, hashFactory: Hash);
         Seed2025Archive(db, admin, oldAdvisor, advisorMak, head, mehmet, bm, mak, kutuphane, lab, term2025, Hash);
+
+        // Her bölümde çok sayıda gerçekçi (uydurma) öğrenci ve her iki dönemin bütün kayıtları.
+        var departments = new[] { bm, eem, mak, mek, met };
+        var allStaff = db.Users.Local.Where(u => u.Role != UserRole.Student).ToList();
+        var heads = new Dictionary<Department, User> { [bm] = head, [eem] = headEem, [mak] = headMak, [mek] = headMek, [met] = headMet };
+        var advisorsByDept = departments.ToDictionary(d => d, d => allStaff.Where(u => u.Role == UserRole.Advisor && u.IsActive && u.Department == d).ToList());
+        var units = new[] { dekanlik, sekreter, lab, kutuphane, ogrenciIsleri, bolumSekreterligi, atolye, malzemeLab, bilgiIslem };
+        var generator = new DemoDataGenerator(db, Hash, admin, departments, units, heads, advisorsByDept, clock.Today);
+        var archiveStudents = generator.SeedArchiveTerm(term2025);
+        var returning = archiveStudents
+            .Where(s => s.Participations.Any(p => p.StartDate >= new DateOnly(2026, 2, 1)) && s.RegistrationYear <= 2024)
+            .Take(6).ToList();
+        var activeStudents = generator.SeedActiveTerm(term2026, returning);
+
+        generator.SeedAnnouncements(term2025, db.StudentProfiles.Local.Where(s => s.ProgramTerm == term2025).ToList(), allStaff, new (DateOnly, string, string, AnnouncementAudience, Department?, WorkUnit?)[]
+        {
+            (new DateOnly(2025, 9, 15), "2025-2026 İŞKUR Gençlik Programı başladı", "Programa kabul edilen öğrencilerimiz çalışma planlarını her ayın ilk iş gününe kadar sisteme girmelidir. Karekod okutma saatleri 08:00-09:00 arasıdır.", AnnouncementAudience.Everyone, null, null),
+            (new DateOnly(2025, 11, 3), "Ara sınav haftasında çalışma düzeni", "Ara sınav haftasında sınavı olan öğrenciler o günler için izin alabilir. İzin gerekçesi olarak \"Sınav\" seçilmelidir.", AnnouncementAudience.Students, null, null),
+            (new DateOnly(2025, 12, 22), "Kütüphane sayımı", "Kütüphanede çalışan öğrencilerimiz 29 Aralık haftası yıl sonu kitap sayımında görev alacaktır.", AnnouncementAudience.Students, null, kutuphane),
+            (new DateOnly(2026, 2, 9), "Bahar yarıyılı planları", "Bahar yarıyılı ders programınız kesinleştikten sonra ders günlerinizi güncellemeyi unutmayın.", AnnouncementAudience.Students, null, null),
+            (new DateOnly(2026, 4, 14), "Plan onay takvimi", "Sorumlu personelin dikkatine: mayıs ayı planları 5 Mayıs'a kadar incelenmelidir.", AnnouncementAudience.Staff, null, null),
+            (new DateOnly(2026, 6, 15), "Dönem sonu", "2025-2026 program dönemi 30 Haziran'da sona erecektir. Haziran puantajları 3 Temmuz'da ödeme birimine gönderilecektir.", AnnouncementAudience.Everyone, null, null),
+        }, notifyLatest: 0);
+        generator.SeedAnnouncements(term2026, db.StudentProfiles.Local.Where(s => s.ProgramTerm == term2026).ToList(), allStaff, new (DateOnly, string, string, AnnouncementAudience, Department?, WorkUnit?)[]
+        {
+            (new DateOnly(2026, 9, 7), "2026-2027 dönemine hoş geldiniz", "Programa yeni katılan öğrencilerimiz IBAN bilgilerini Profilim sayfasından girmeli ve ders günlerini kaydetmelidir. Ders günleri bir kez kaydedildikten sonra değiştirmediğiniz sürece aynen kalır.", AnnouncementAudience.Everyone, null, null),
+            (new DateOnly(2026, 9, 21), "Karekod okutma saatleri", "Sabah karekodu 08:00-09:00, akşam karekodu 16:30-17:30 arasında mesai ekranında gösterilmektedir. Karekod 30 saniyede bir yenilenir.", AnnouncementAudience.Students, null, null),
+            (new DateOnly(2026, 10, 12), "Bilgisayar laboratuvarı kullanım düzeni", "Laboratuvarda görevli öğrencilerimiz ders saatlerinde laboratuvar girişindeki kayıt defterini tutacaktır.", AnnouncementAudience.Everyone, null, lab),
+            (new DateOnly(2026, 10, 26), "Bilgisayar Mühendisliği öğrencilerine", "Bölüm sekreterliğinde görevlendirilecek iki öğrenci için başvurular 30 Ekim'e kadar sorumlu personele yapılabilir.", AnnouncementAudience.Students, bm, null),
+            (new DateOnly(2026, 11, 2), "Ara sınav haftası", "2-13 Kasım ara sınav haftasında sınavı olan öğrenciler planlı günleri için \"Sınav\" gerekçesiyle izin alabilir.", AnnouncementAudience.Students, null, null),
+            (new DateOnly(2026, 11, 16), "Aralık planlarının incelenmesi", "Sorumlu personel ve birim sorumlularının dikkatine: aralık planlarında düzenleme gereken öğrencilere not yazarak düzenleme isteyiniz.", AnnouncementAudience.Staff, null, null),
+            (new DateOnly(2026, 11, 30), "Aralık ayı çalışma planları", "Aralık ayı planlarını henüz göndermeyen öğrencilerimizin 5 Aralık'a kadar göndermesi gerekmektedir. Yılbaşı (1 Ocak) resmî tatildir.", AnnouncementAudience.Students, null, null),
+            (new DateOnly(2026, 12, 1), "Kütüphane yıl sonu sayımı", "Kütüphanede çalışan öğrencilerimiz 21-25 Aralık tarihlerinde yıl sonu sayımında görev alacaktır.", AnnouncementAudience.Everyone, null, kutuphane),
+        }, notifyLatest: 2);
 
         await db.SaveChangesAsync();
 

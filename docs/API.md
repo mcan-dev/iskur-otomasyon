@@ -12,11 +12,14 @@ dönem kullanılır; öğrenci her zaman etkin dönemdedir. Arşiv dönemde yap�
 
 | Yöntem | Adres | Yetki | Açıklama |
 |---|---|---|---|
-| GET | `/api/terms` | Personel | Program dönemleri; etkin olan `isActive: true`. |
+| GET | `/api/terms` | Personel | Program dönemleri (akademik yıl, `label`: "2026-2027"); etkin olan `isActive: true`. |
 | POST | `/api/terms` | Fakülte | `{ year, name?, startDate, endDate }`: yeni dönemi başlatır, önceki dönem arşive geçer. |
 | PUT | `/api/terms/active` | Fakülte | Etkin dönemin adı ve tarihleri. |
 | GET | `/api/notifications` | Giriş yapmış herkes | Bildirim kutusu (`unreadOnly` isteğe bağlı) ve okunmamış sayısı. |
 | POST | `/api/notifications/{id}/read` · `/api/notifications/read-all` | Giriş yapmış herkes | Okundu işaretler. |
+| GET | `/api/announcements` | Fakülte | Seçili dönemde yayımlanan duyurular (hedef ve alıcı sayısıyla). |
+| GET | `/api/announcements/me` | Giriş yapmış herkes | Bana ulaşan duyurular. |
+| POST | `/api/announcements` | Fakülte | `{ title, body, audience: Everyone/Students/Staff, departmentIds[], workUnitIds[] }`; bölüm/birim boşsa tüm fakülte. |
 
 ## Kimlik doğrulama
 

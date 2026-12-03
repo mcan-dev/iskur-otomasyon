@@ -163,7 +163,7 @@ export default function LeavesPage() {
           </div>
         </Card>
 
-        <Card title={`${year} izinlerim`}>
+        <Card title={b ? `${b.year}-${b.year + 1} dönemi izinlerim` : "İzinlerim"}>
           {leaves.error && <Alert>{leaves.error}</Alert>}
           {leaves.data?.length === 0 && <Empty>Bu yıl için izniniz yok.</Empty>}
           <div className="stack">
