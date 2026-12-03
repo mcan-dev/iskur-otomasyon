@@ -345,11 +345,11 @@ public class ReportService : IReportService
 
         var leaves = (await _leaves.SearchAsync(new LeaveSearchCriteria
         {
-            Year = year, StudentId = scope.StudentId, DepartmentId = scope.DepartmentId, AdvisorUserId = scope.AdvisorUserId
+            StudentId = scope.StudentId, DepartmentId = scope.DepartmentId, AdvisorUserId = scope.AdvisorUserId
         }, ct)).ToLookup(l => l.StudentProfileId);
         var absences = (await _absences.SearchAsync(new AbsenceSearchCriteria
         {
-            Year = year, StudentId = scope.StudentId, DepartmentId = scope.DepartmentId, AdvisorUserId = scope.AdvisorUserId
+            StudentId = scope.StudentId, DepartmentId = scope.DepartmentId, AdvisorUserId = scope.AdvisorUserId
         }, ct)).ToLookup(a => a.StudentProfileId);
 
         var rows = students

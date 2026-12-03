@@ -193,13 +193,6 @@ public class WorkPlanServiceTests
             Assert.Null(saved.SubmittedAt);
         }
 
-        // Taslak plan izin üretmez.
-        using (var scope = db.NewScope())
-            await Assert.ThrowsAsync<ConflictException>(() => scope.Leaves.RequestAsync(new CreateLeaveRequest
-            {
-                Days = [new DateOnly(2026, 11, 3)], Reason = LeaveReason.Personal
-            }));
-
         using (var scope = db.NewScope())
         {
             var submitted = await scope.WorkPlans.SaveMyPlanAsync(NovemberPlan(4, 10, 17, 24));

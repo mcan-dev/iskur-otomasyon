@@ -112,8 +112,9 @@ public class TerminationService : ITerminationService
 
     private async Task<LeaveBalance> BalanceAsync(StudentProfile student, int year, CancellationToken ct)
     {
-        var leaves = await _leaves.SearchAsync(new LeaveSearchCriteria { StudentId = student.Id, Year = year }, ct);
-        var absences = await _absences.SearchAsync(new AbsenceSearchCriteria { StudentId = student.Id, Year = year }, ct);
+        // İzin hakkı program dönemi içindir (öğrenci profili döneme aittir).
+        var leaves = await _leaves.SearchAsync(new LeaveSearchCriteria { StudentId = student.Id }, ct);
+        var absences = await _absences.SearchAsync(new AbsenceSearchCriteria { StudentId = student.Id }, ct);
         return LeaveBalanceCalculator.Calculate(await _policy.GetAsync(ct), leaves, absences, student.LeaveDayAllowance);
     }
 

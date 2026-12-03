@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError } from '../../api/client';
-import type { CourseDay, CourseSession, PlanCalendar, WorkLifetime, WorkPlan } from '../../api/types';
-import { Alert, Badge, Card, MonthPicker, Stat } from '../../components/ui';
+import type { CourseDay, CourseSession, PlanCalendar, WorkPlan } from '../../api/types';
+import { Alert, Badge, Card, MonthPicker } from '../../components/ui';
 import { courseSessionLabels, fmtDate, fmtDateTime, hoursLabel, planStatusLabels, planTone, weekdays } from '../../format';
 import { useLoad } from '../../useLoad';
 import { dayTone } from '../../planColors';
@@ -16,7 +16,6 @@ export default function PlanPage() {
 
   const calendar = useLoad(() => api.get<PlanCalendar>(`/api/work-plans/me/calendar?year=${year}&month=${month}`), [year, month]);
   const plan = useLoad(() => api.get<WorkPlan>(`/api/work-plans/me?year=${year}&month=${month}`).catch(() => null), [year, month]);
-  const lifetime = useLoad(() => api.get<WorkLifetime>('/api/work-plans/me/lifetime'), []);
 
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [note, setNote] = useState('');
@@ -111,7 +110,6 @@ export default function PlanPage() {
       });
       calendar.reload();
       plan.reload();
-      lifetime.reload();
       setMessage({
         kind: 'info',
         text: submit
@@ -225,14 +223,6 @@ export default function PlanPage() {
       </div>
 
       <div className="stack">
-        <Card title="Çalışma günü hakkı" subtitle={`Üniversite hayatı boyunca en fazla ${lifetime.data?.limit ?? 140} iş günü çalışılabilir.`}>
-          {lifetime.error && <Alert>{lifetime.error}</Alert>}
-          <div className="stats">
-            <Stat label="Çalışılan" value={lifetime.data ? `${lifetime.data.workedDays} gün` : '–'} tone="blue" />
-            <Stat label="Kalan" value={lifetime.data ? `${lifetime.data.remainingDays} gün` : '–'} tone="green"
-              hint={lifetime.data && lifetime.data.upcomingPlannedDays > 0 ? `${lifetime.data.upcomingPlannedDays} gün planlarda bekliyor` : undefined} />
-          </div>
-        </Card>
         <Card title="Plan durumu">
           {plan.data ? (
             <dl className="kv">

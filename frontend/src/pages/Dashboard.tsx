@@ -85,10 +85,10 @@ function StudentSummary() {
   const now = new Date();
   const [year, month] = [now.getFullYear(), now.getMonth() + 1];
   const profile = useLoad(() => api.get<StudentProfileFull>('/api/students/me'), []);
-  const balance = useLoad(() => api.get<LeaveBalance>('/api/leaves/me/balance'), []);
+  const balance = useLoad(() => api.get<LeaveBalance>(`/api/leaves/me/balance?year=${year}`), []);
   const calendar = useLoad(() => api.get<PlanCalendar>(`/api/work-plans/me/calendar?year=${year}&month=${month}`), []);
   const tasks = useLoad(() => api.get<StudentTask[]>('/api/tasks/me?status=Open'), []);
-  const leaves = useLoad(() => api.get<Leave[]>(`/api/leaves/me?year=${year}`), []);
+  const leaves = useLoad(() => api.get<Leave[]>('/api/leaves/me'), []);
   const worked = useLoad(() => api.get<AttendanceComparison>(`/api/attendance/me/comparison?year=${year}&month=${month}`), []);
 
   const p = profile.data;
@@ -109,7 +109,7 @@ function StudentSummary() {
         <Tile icon="clock" label="Bu ay çalışılan saat" value={worked.data?.hasApprovedPlan ? `${hoursLabel(worked.data.workedHours)} saat` : '–'} hint={worked.data?.hasApprovedPlan ? `${worked.data.attendedDays} / ${worked.data.plannedDays} gün` : 'Gönderilmiş plan yok'} tone="green" to="/gecmis" />
         <Tile icon="building" label="Çalıştığı birim" value={p?.currentUnit?.workUnitName ?? 'Atanmadı'} to="/profil" />
         <Tile icon="user" label="Sorumlu personel" value={p?.currentAdvisor?.advisorName ?? 'Atanmadı'} to="/profil" />
-        <Tile icon="mail" label="Kalan izin hakkı" value={b ? `${b.remaining} gün` : '–'} hint={b ? `${b.year} yılı, ${b.limit} gün üzerinden` : undefined} tone="green" to="/izinlerim" />
+        <Tile icon="mail" label="Kalan izin hakkı" value={b ? `${Math.max(0, b.remaining)} gün` : '–'} hint={b ? (b.remaining <= 0 ? 'İzin hakkınız bitti' : `${b.year}-${b.year + 1} dönemi, ${b.limit} gün üzerinden`) : undefined} tone="green" to="/izinlerim" />
       </div>
       <Section title="Sizi Bekleyenler">
         <ul className="todo">
