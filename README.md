@@ -55,9 +55,9 @@ Personel, Teknoloji Fakültesi web sitesinde yayımlanan ad, unvan ve kurumsal e
 |---|---|
 | Fakülte Sekreteri | **hasanunal@selcuk.edu.tr** (Hasan Ünal) |
 | Birim Sorumlusu | **basciftci@selcuk.edu.tr** (Bilgisayar); isaritas@ (EEM), sneseli@ (Makine), aliyasar@ (Mekatronik), macarer@ (Metalurji) |
-| Sorumlu Personel | **salan@selcuk.edu.tr** (Bilgisayar; öğrencileri Mehmet, Burak, Zeynep); zuleyhayilmaz@, mkuntoglu@, ozcancataltas@, huseyindogan@, esalur@ ve diğerleri |
+| Sorumlu Personel | **salan@selcuk.edu.tr** (Bilgisayar; öğrencileri Mehmet, Burak, Zeynep); fakültenin diğer tüm akademik personeli (71 kişi; Prof. Dr., Doç. Dr., Dr. Öğr. Üyesi, Öğr. Gör., Arş. Gör.) kurumsal e-postasıyla giriş yapar, her birine öğrenci atanmıştır |
 | Pasif personel ("Hesabınız aktif değil" der) | utaskiran@selcuk.edu.tr, ecanli@selcuk.edu.tr |
-| Öğrenci (Öğrenci sekmesi) | **230000001@ogr.selcuk.edu.tr** (Mehmet, en dolu hesap; 2025 döneminde de kaydı var), 240000002@ (Elif), 250000003@ (Burak, plan için düzenleme istenmiş), 260000004@ (Selin, izin hakkı dolmuş), 230000005@ (Kerem, ilişiği kesilmiş), 250000006@ (Ahmet), 240000007@ (Fatma), 300000011@ (Zeynep), 310000022@ (Emre), 320000033@ (Berkay), 330000044@ (Merve), 340000055@ (Oğuz, taslak plan) — hepsi `@ogr.selcuk.edu.tr` |
+| Öğrenci (Öğrenci sekmesi) | **230000001@ogr.selcuk.edu.tr** (Mehmet, en dolu hesap; 2025-2026 döneminde de kaydı var), 240000002@ (Elif), 250000003@ (Burak, plan için düzenleme istenmiş), 260000004@ (Selin, izin hakkı dolmuş), 230000005@ (Kerem, ilişiği kesilmiş), 250000006@ (Ahmet), 240000007@ (Fatma), 300000011@ (Zeynep), 310000022@ (Emre), 320000033@ (Berkay), 330000044@ (Merve), 340000055@ (Oğuz, taslak plan) — hepsi `@ogr.selcuk.edu.tr` |
 
 **Program dönemleri:** 2026 etkin dönemdir, 2025 arşivdedir. Personel üst çubuktaki dönem seçicisinden 2025'i seçerek
 geçmiş kayıtları aynen görür; arşivde değişiklik yapılamaz. Yeni yıl **Tanımlar ve Hesaplar > Program dönemleri**
