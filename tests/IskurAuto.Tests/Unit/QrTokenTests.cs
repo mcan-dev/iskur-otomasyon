@@ -95,4 +95,15 @@ public class QrTokenTests
         Assert.Equal(42, id);
         Assert.False(QrToken.TryReadSessionId("0.100.sig", out _));
     }
+
+    [Fact]
+    public void SixDigitCode_IsValidInItsWindowAndTheNext_ButNotLater_NorForAnotherSession()
+    {
+        var code = QrToken.CreateCode(7, Secret, WindowStart.AddSeconds(5));
+        Assert.Matches("^[0-9]{6}$", code);
+        Assert.True(QrToken.IsValidCode(code, 7, Secret, WindowStart.AddSeconds(25)));
+        Assert.True(QrToken.IsValidCode(code, 7, Secret, WindowStart.AddSeconds(45)));
+        Assert.False(QrToken.IsValidCode(code, 7, Secret, WindowStart.AddSeconds(65)));
+        Assert.False(QrToken.IsValidCode(code, 8, Secret, WindowStart.AddSeconds(5)));
+    }
 }

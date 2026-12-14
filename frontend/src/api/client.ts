@@ -76,18 +76,45 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
   }
 }
 
+const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+
+/**
+ * Arka yüz henüz ayağa kalkmamışken (ilk açılışta veritabanı hazırlanırken) geliştirme vekili 500/502/503/504
+ * döner ya da bağlantı kurulamaz. Okuma isteklerini bu durumda kısa aralıklarla birkaç kez yeniden deneriz;
+ * böylece sayfa ilk açıldığında "Bazı bilgiler yüklenemedi" uyarısı çıkmaz.
+ */
+async function sendWithRetry(method: string, path: string, body?: unknown): Promise<{ res: Response; text: string }> {
+  const attempts = method === 'GET' ? 12 : 1;
+  for (let i = 1; ; i++) {
+    try {
+      const res = await send(method, path, body);
+      const text = res.status === 204 ? '' : await res.text();
+      const notReady = res.status === 502 || res.status === 503 || res.status === 504
+        || (res.status === 500 && !(text && safeParse(text)?.title));
+      if (notReady && i < attempts) {
+        await sleep(Math.min(500 * i, 2500));
+        continue;
+      }
+      return { res, text };
+    } catch (err) {
+      if (i >= attempts) throw err;
+      await sleep(Math.min(500 * i, 2500));
+    }
+  }
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const token = getToken();
-  const res = await send(method, path, body);
+  const { res, text } = await sendWithRetry(method, path, body);
 
   if (res.status === 204) return undefined as T;
 
-  const text = await res.text();
   const data = text ? safeParse(text) : null;
 
   if (!res.ok) {
     if (res.status === 401 && token) onUnauthorized?.();
-    const detail = (data?.detail as string) || (data?.title as string) || 'İşlem tamamlanamadı.';
+    const detail = (data?.detail as string) || (data?.title as string)
+      || (res.status >= 500 ? 'Sunucu şu an yanıt vermiyor; biraz sonra tekrar deneyin.' : 'İşlem tamamlanamadı.');
     throw new ApiError(res.status, detail, (data?.errors as Record<string, string[]>) ?? {});
   }
   return data as T;

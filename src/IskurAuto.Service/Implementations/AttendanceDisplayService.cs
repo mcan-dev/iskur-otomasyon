@@ -125,6 +125,7 @@ public class AttendanceDisplayService : IAttendanceDisplayService
             {
                 SessionId = session.Id,
                 Token = QrToken.Create(session.Id, session.SecretKey, now),
+                Code = QrToken.CreateCode(session.Id, session.SecretKey, now),
                 RefreshAtUtc = QrToken.RefreshAt(now),
                 WindowSeconds = QrToken.WindowSeconds
             }

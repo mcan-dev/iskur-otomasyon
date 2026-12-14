@@ -43,6 +43,9 @@ export default function PlansReviewPage() {
           </select>
         </Field>
       </Filters>
+      {year * 12 + month < new Date().getFullYear() * 12 + new Date().getMonth() + 1 && (
+        <Alert kind="info">Geçmiş bir ayı görüntülüyorsunuz. Geçmiş ayların planları yalnızca görüntülenebilir; düzeltme ya da düzenleme isteği yapılamaz.</Alert>
+      )}
       {plans.error && <Alert>{plans.error}</Alert>}
       {plans.data?.length === 0 && <Empty>Kriterlere uyan plan yok.</Empty>}
       <div className="stack">

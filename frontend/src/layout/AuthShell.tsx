@@ -23,11 +23,6 @@ export default function AuthShell({ children }: { children: ReactNode; wide?: bo
             <h2>Teknoloji Fakültesi</h2>
             <span className="cover-rule" aria-hidden />
             <p className="cover-title">İŞKUR Gençlik Programı<br />Öğrenci Takip Sistemi</p>
-            <ul className="cover-list">
-              <li><Icon name="calendar" size={18} /> Aylık çalışma planı ve izin takvimi</li>
-              <li><Icon name="qr" size={18} /> Karekod ile günlük devam</li>
-              <li><Icon name="report" size={18} /> Puantaj, icmal ve raporlar</li>
-            </ul>
           </div>
         </aside>
         <main className="public-main">

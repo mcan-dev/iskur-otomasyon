@@ -93,7 +93,14 @@ function LiveQr({ big }: { big: boolean }) {
         <>
           <div className="qr-box"><canvas ref={canvas} /></div>
           <div className="qr-bar" style={{ width: big ? 520 : 320 }}><i style={{ width: `${left * 100}%` }} /></div>
-          <p className="muted small">Kod {qr.windowSeconds} saniyede bir değişir. Yalnızca bugün çalışma günü olan öğrenciler okutabilir.</p>
+          {qr.code && (
+            <div className={`pc-code ${big ? 'big' : ''}`}>
+              <span>Bilgisayardan giriş kodu</span>
+              <strong>{qr.code.slice(0, 3)} {qr.code.slice(3)}</strong>
+              <small>Öğrenci sistemi → Karekod ile Devam → "Bilgisayardan giriş" alanına yazın.</small>
+            </div>
+          )}
+          <p className="muted small">Karekod ve kod {qr.windowSeconds} saniyede bir değişir. Yalnızca bugün çalışma günü olan öğrenciler kullanabilir.</p>
         </>
       ) : (
         display && (

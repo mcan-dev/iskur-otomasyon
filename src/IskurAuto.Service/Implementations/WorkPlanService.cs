@@ -156,10 +156,21 @@ public class WorkPlanService : IWorkPlanService
     {
         _current.RequireRole(UserRole.FacultyAdmin);
         EnsureValidMonth(request.Year, request.Month);
+        EnsureNotPastMonth(request.Year, request.Month);
 
         var student = await LoadAsync(studentId, ct);
         var existing = await _plans.GetWithDaysAsync(student.Id, request.Year, request.Month, ct);
         var note = request.CorrectionNote?.Trim();
+
+        // Geçmişe yönelik düzeltme yapılamaz: içinde bulunulan ayda da bugünden önceki günler olduğu gibi kalır.
+        if (existing is not null && existing.Status.IsEffective())
+        {
+            var today = _clock.Today;
+            var before = existing.Days.Select(d => d.Date).Where(d => d < today).ToHashSet();
+            var after = request.Days.Select(d => d.Date).Where(d => d < today).ToHashSet();
+            if (!before.SetEquals(after))
+                throw new ConflictException("Geçmiş günler düzeltilemez; yalnızca bugün ve sonrasındaki günleri değiştirebilirsiniz.");
+        }
         if (existing is not null && existing.Status.IsEffective() && string.IsNullOrEmpty(note))
             throw new DomainValidationException(nameof(request.CorrectionNote), "Gönderilmiş planı düzeltirken öğrenciye görünecek bir not yazmalısınız.");
 
@@ -238,6 +249,7 @@ public class WorkPlanService : IWorkPlanService
 
         var plan = await _plans.GetDetailAsync(planId, ct)
             ?? throw new NotFoundException("Plan bulunamadı.");
+        EnsureNotPastMonth(plan.Year, plan.Month);
         var note = request.Note?.Trim();
         if (string.IsNullOrEmpty(note))
             throw new DomainValidationException(nameof(request.Note), "Öğrenciye ne düzenlemesi gerektiğini not olarak yazmalısınız.");
@@ -486,6 +498,14 @@ public class WorkPlanService : IWorkPlanService
     {
         var day = Math.Min(_settings.EditDeadlineDay, DateTime.DaysInMonth(year, month));
         return new DateOnly(year, month, day);
+    }
+
+    /// <summary>Geçmiş ayların planı yalnızca görüntülenir; sekreter de düzeltemez ya da düzenleme isteyemez.</summary>
+    private void EnsureNotPastMonth(int year, int month)
+    {
+        var today = _clock.Today;
+        if (year * 12 + month < today.Year * 12 + today.Month)
+            throw new ConflictException($"{TurkishText.MonthYear(year, month)} geçmiş bir ay; planı yalnızca görüntülenebilir, düzeltilemez.");
     }
 
     private static void EnsureValidMonth(int year, int month)

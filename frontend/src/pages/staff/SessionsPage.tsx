@@ -171,7 +171,13 @@ function QrModal({ session, onClose }: { session: Session; onClose: () => void }
         {error && <Alert>{error}</Alert>}
         <canvas ref={canvas} />
         <div className="qr-bar"><i style={{ width: `${left * 100}%` }} /></div>
-        <p className="muted small center">Kod {qr?.windowSeconds ?? 30} saniyede bir yenilenir. Öğrenciler telefonlarıyla bu kodu okutur.</p>
+        {qr?.code && (
+          <div className="pc-code">
+            <span>Bilgisayardan giriş kodu</span>
+            <strong>{qr.code.slice(0, 3)} {qr.code.slice(3)}</strong>
+          </div>
+        )}
+        <p className="muted small center">Kod {qr?.windowSeconds ?? 30} saniyede bir yenilenir. Öğrenciler telefonla karekodu okutur ya da bilgisayardan 6 haneli kodu yazar.</p>
       </div>
     </Modal>
   );

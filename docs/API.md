@@ -160,7 +160,7 @@ Tam gün dersli gün çalışma günü olarak seçilemez. Takvim renkleri: yarı
 | GET | `/api/attendance/sessions` | Fakülte |  |
 | POST | `/api/attendance/sessions/{id}/close` | Fakülte |  |
 | GET | `/api/attendance/sessions/{id}/qr` | Fakülte | Ekranda gösterilecek güncel karekod. `refreshAtUtc` geçince yeniden istenmelidir. |
-| POST | `/api/attendance/check-in` | Öğrenci |  |
+| POST | `/api/attendance/check-in` | Öğrenci | `{ token }` (telefonla okutulan karekod) ya da `{ code }` (bilgisayardan giriş: ekrandaki 6 haneli kod, 30 sn geçerli). |
 | GET | `/api/attendance/me` | Öğrenci |  |
 | GET | `/api/attendance/me/comparison` | Öğrenci |  |
 | GET | `/api/attendance` | Fakülte, Birim Sorumlusu, Sorumlu personel | Günlük (date), aylık (year+month) veya yıllık (year) devam kayıtları. |

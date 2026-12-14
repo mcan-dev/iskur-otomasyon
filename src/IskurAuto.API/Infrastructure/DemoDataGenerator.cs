@@ -145,38 +145,39 @@ internal sealed class DemoDataGenerator
         return students.Select(g => g.Profile).ToList();
     }
 
-    /// <summary>Arşiv dönem (2025-2026): eylülden hazirana tam yıl; dönem sonunda tüm katılımlar kapanır.</summary>
-    public List<StudentProfile> SeedArchiveTerm(ProgramTerm term)
+    /// <summary>Arşiv dönem (ör. 2025-2026): eylülden hazirana tam yıl; dönem sonunda tüm katılımlar kapanır.</summary>
+    public List<StudentProfile> SeedArchiveTerm(ProgramTerm term, int[]? perDepartmentCounts = null)
     {
-        var perDepartment = new[] { 9, 8, 7, 7, 6 };
+        var y = term.Year;
+        var perDepartment = perDepartmentCounts ?? new[] { 9, 8, 7, 7, 6 };
         var students = new List<Generated>();
         for (var i = 0; i < _departments.Count; i++)
             for (var n = 0; n < perDepartment[Math.Min(i, perDepartment.Length - 1)]; n++)
             {
                 // Bir kısmı şubatta (bahar yarıyılı) katıldı.
-                var start = _rng.NextDouble() < 0.25 ? RandomStart(new DateOnly(2026, 2, 16), 10) : RandomStart(new DateOnly(2025, 9, 15), 20);
+                var start = _rng.NextDouble() < 0.25 ? RandomStart(new DateOnly(y + 1, 2, 16), 10) : RandomStart(new DateOnly(y, 9, 15), 20);
                 students.Add(NewStudent(term, _departments[i], start, null));
             }
 
         var nearLimit = students.OrderBy(_ => _rng.Next()).Take(4).ToList();
-        var dropped = students.Where(g => !nearLimit.Contains(g) && g.Start < new DateOnly(2025, 10, 1)).Take(2).ToList();
+        var dropped = students.Where(g => !nearLimit.Contains(g) && g.Start < new DateOnly(y, 10, 1)).Take(2).ToList();
         var dropInfo = new List<(Generated G, DateOnly Date, TerminationBasis Basis, string Note)>();
-        if (dropped.Count > 0) dropInfo.Add((dropped[0], new DateOnly(2026, 3, 27), TerminationBasis.StudentRequest, "Öğrenci yurt dışı değişim programına katıldığı için ayrıldı."));
-        if (dropped.Count > 1) dropInfo.Add((dropped[1], new DateOnly(2026, 1, 9), TerminationBasis.Other, "Mezuniyet nedeniyle programdan ayrıldı."));
+        if (dropped.Count > 0) dropInfo.Add((dropped[0], new DateOnly(y + 1, 3, 27), TerminationBasis.StudentRequest, "Öğrenci yurt dışı değişim programına katıldığı için ayrıldı."));
+        if (dropped.Count > 1) dropInfo.Add((dropped[1], new DateOnly(y + 1, 1, 8), TerminationBasis.Other, "Mezuniyet nedeniyle programdan ayrıldı."));
         foreach (var d in dropInfo) d.G.End = d.Date;
 
         foreach (var g in students)
         {
             var leaveTarget = nearLimit.Contains(g) ? _rng.Next(7, 9) : _rng.Next(1, 6);
             var absenceTarget = nearLimit.Contains(g) ? 2 : _rng.Next(0, 2);
-            SeedHistory(g, new DateOnly(2025, 9, 1), new DateOnly(2026, 6, 1), leaveTarget, absenceTarget, activeTerm: false);
+            SeedHistory(g, new DateOnly(y, 9, 1), new DateOnly(y + 1, 6, 1), leaveTarget, absenceTarget, activeTerm: false);
         }
         foreach (var d in dropInfo) Terminate(d.G, d.Date, d.Basis, d.Note);
 
         foreach (var g in students.Where(g => g.End is null))
         {
-            g.End = new DateOnly(2026, 6, 30);
-            CloseAll(g, g.End.Value, "2025-2026 program dönemi sona erdi.");
+            g.End = new DateOnly(y + 1, 6, 30);
+            CloseAll(g, g.End.Value, $"{y}-{y + 1} program dönemi sona erdi.");
         }
         return students.Select(g => g.Profile).ToList();
     }
@@ -245,8 +246,12 @@ internal sealed class DemoDataGenerator
         var allDays = new List<WorkPlanDay>();
         var plans = new List<MonthlyWorkPlan>();
 
-        for (var month = new DateOnly(termStart.Year, termStart.Month, 1); month <= lastMonth; month = month.AddMonths(1))
+        // Etkin dönemde gelecek ayın planı da girilmiş olur (çoğu gönderildi, bir kısmı taslak).
+        var finalMonth = activeTerm && lastMonth < new DateOnly(2027, 6, 1) ? lastMonth.AddMonths(1) : lastMonth;
+        for (var month = new DateOnly(termStart.Year, termStart.Month, 1); month <= finalMonth; month = month.AddMonths(1))
         {
+            var isNext = month > lastMonth;
+            if (isNext && _rng.NextDouble() < 0.12) break;      // gelecek ay planını henüz girmemiş
             var monthEnd = month.AddMonths(1).AddDays(-1);
             if (monthEnd < g.Start) continue;
             if (g.End is { } end && month > end) break;
@@ -260,18 +265,23 @@ internal sealed class DemoDataGenerator
             var roll = _rng.NextDouble();
             if (isCurrent && roll < 0.08) status = WorkPlanStatus.RevisionRequested;
             else if (isCurrent && roll < 0.16) status = WorkPlanStatus.Resubmitted;
-            else if (!isCurrent && roll < 0.06) status = WorkPlanStatus.Resubmitted;
+            else if (!isCurrent && !isNext && roll < 0.06) status = WorkPlanStatus.Resubmitted;
+            if (isNext) status = roll < 0.25 ? WorkPlanStatus.Draft : WorkPlanStatus.Submitted;
 
-            var saved = Utc(month.AddDays(-_rng.Next(2, 6)), 9 + _rng.Next(0, 9), _rng.Next(0, 60));
+            var saved = Utc(isNext ? _today.AddDays(-_rng.Next(0, 6)) : month.AddDays(-_rng.Next(2, 6)), 9 + _rng.Next(0, 9), _rng.Next(0, 60));
             var plan = new MonthlyWorkPlan
             {
                 StudentProfile = g.Profile, Year = month.Year, Month = month.Month, Status = status,
-                LastSavedAt = saved, SubmittedAt = saved,
+                LastSavedAt = saved, SubmittedAt = status == WorkPlanStatus.Draft ? null : saved,
                 StudentNote = _rng.NextDouble() < 0.3 ? "Ders programıma göre seçtim." : null
             };
             foreach (var d in days) plan.Days.Add(new WorkPlanDay { MonthlyWorkPlan = plan, Date = d });
             var dayList = string.Join(",", days.Select(d => d.ToString("yyyy-MM-dd")));
-            plan.Revisions.Add(new WorkPlanRevision { Action = WorkPlanAction.Submitted, Days = dayList, DayCount = days.Count, ByUser = g.Profile.User, CreatedAt = saved });
+            plan.Revisions.Add(new WorkPlanRevision
+            {
+                Action = status == WorkPlanStatus.Draft ? WorkPlanAction.DraftSaved : WorkPlanAction.Submitted,
+                Days = dayList, DayCount = days.Count, ByUser = g.Profile.User, CreatedAt = saved
+            });
             if (status is WorkPlanStatus.RevisionRequested or WorkPlanStatus.Resubmitted)
             {
                 var note = Pick(new[]
@@ -289,7 +299,7 @@ internal sealed class DemoDataGenerator
             }
             _db.WorkPlans.Add(plan);
             plans.Add(plan);
-            allDays.AddRange(plan.Days);
+            if (status != WorkPlanStatus.Draft) allDays.AddRange(plan.Days);
         }
 
         var past = allDays.Where(d => d.Date < _today).OrderBy(_ => _rng.Next()).ToList();
@@ -315,6 +325,68 @@ internal sealed class DemoDataGenerator
             AddCheckIn(g, todays);
 
         SeedTasks(g, termStart, g.End ?? lastMonth.AddMonths(1).AddDays(-1));
+    }
+
+    /// <summary>
+    /// Elle tanımlanmış örnek öğrencilerin (Mehmet, Burak, Zeynep…) boş kalan aylarını doldurur: planı olmayan her ay
+    /// için gönderilmiş plan ve geçmiş günlerin karekod kayıtları. Var olan plan, izin ve devamsızlıklara dokunmaz;
+    /// izin hakkını değiştirmemek için yeni izin ya da devamsızlık eklemez.
+    /// </summary>
+    public void FillGaps(IEnumerable<StudentProfile> profiles, DateOnly termStart)
+    {
+        var current = new DateOnly(_today.Year, _today.Month, 1);
+        var lastMonth = current < new DateOnly(2027, 6, 1) ? current : new DateOnly(2027, 6, 1);
+        foreach (var profile in profiles)
+        {
+            var participation = profile.Participations.OrderByDescending(p => p.StartDate).FirstOrDefault();
+            if (participation is null) continue;
+            // İlişiği kesilen örnek öğrencilerin (devamsızlık senaryosu) kayıtları olduğu gibi kalır.
+            if (_db.TerminationDecisions.Local.Any(t => t.StudentProfile == profile)) continue;
+            var advisor = profile.AdvisorAssignments.OrderByDescending(a => a.StartDate).FirstOrDefault()?.AdvisorUser;
+            var unit = profile.UnitAssignments.OrderByDescending(a => a.StartDate).FirstOrDefault()?.WorkUnit;
+            if (advisor is null || unit is null) continue;
+
+            var g = new Generated { Profile = profile, Advisor = advisor, Unit = unit, Start = participation.StartDate, End = participation.EndDate };
+            foreach (var c in _db.StudentCourseDays.Local.Where(c => c.StudentProfile == profile && c.Session == CourseSession.FullDay))
+                g.FullDayCourses.Add(c.DayOfWeek);
+
+            var plans = _db.WorkPlans.Local.Where(p => p.StudentProfile == profile).ToList();
+            var busy = _db.LeaveRequests.Local.Where(l => l.StudentProfile == profile).Select(l => l.StartDate)
+                .Concat(_db.Absences.Local.Where(a => a.StudentProfile == profile).Select(a => a.Date))
+                .Concat(_db.AttendanceRecords.Local.Where(r => r.StudentProfile == profile).Select(r => r.Date))
+                .ToHashSet();
+
+            for (var month = new DateOnly(termStart.Year, termStart.Month, 1); month <= lastMonth; month = month.AddMonths(1))
+            {
+                if (plans.Any(p => p.Year == month.Year && p.Month == month.Month)) continue;
+                var monthEnd = month.AddMonths(1).AddDays(-1);
+                if (monthEnd < g.Start) continue;
+                if (g.End is { } end && month > end) break;
+                var from = g.Start > month ? g.Start : month;
+                var to = g.End is { } until && until < monthEnd ? until : monthEnd;
+                var days = PickDays(from, to, g.FullDayCourses).Where(d => !busy.Contains(d)).ToList();
+                if (days.Count == 0) continue;
+
+                var saved = Utc(month.AddDays(-3), 10, _rng.Next(0, 60));
+                var plan = new MonthlyWorkPlan
+                {
+                    StudentProfile = profile, Year = month.Year, Month = month.Month, Status = WorkPlanStatus.Submitted,
+                    LastSavedAt = saved, SubmittedAt = saved
+                };
+                foreach (var d in days) plan.Days.Add(new WorkPlanDay { MonthlyWorkPlan = plan, Date = d });
+                plan.Revisions.Add(new WorkPlanRevision
+                {
+                    Action = WorkPlanAction.Submitted, Days = string.Join(",", days.Select(d => d.ToString("yyyy-MM-dd"))),
+                    DayCount = days.Count, ByUser = profile.User, CreatedAt = saved
+                });
+                _db.WorkPlans.Add(plan);
+                foreach (var d in plan.Days.Where(d => d.Date < _today && _rng.NextDouble() > 0.03))
+                    AddCheckIn(g, d);
+            }
+
+            if (!_db.StudentTasks.Local.Any(t => t.StudentProfile == profile))
+                SeedTasks(g, termStart, g.End ?? lastMonth.AddMonths(1).AddDays(-1));
+        }
     }
 
     private List<DateOnly> PickDays(DateOnly from, DateOnly to, HashSet<DayOfWeek> busy)

@@ -38,6 +38,17 @@ public static class DatabaseSeeder
         db.Departments.AddRange(bm, eem, mak, mek, met);
 
         db.Holidays.AddRange(
+            // 2024-2025 dönemi (arşiv)
+            new Holiday { Date = new DateOnly(2024, 10, 29), Name = "Cumhuriyet Bayramı" },
+            new Holiday { Date = new DateOnly(2025, 1, 1), Name = "Yılbaşı" },
+            new Holiday { Date = new DateOnly(2025, 3, 31), Name = "Ramazan Bayramı 2. gün" },
+            new Holiday { Date = new DateOnly(2025, 4, 1), Name = "Ramazan Bayramı 3. gün" },
+            new Holiday { Date = new DateOnly(2025, 4, 23), Name = "Ulusal Egemenlik ve Çocuk Bayramı" },
+            new Holiday { Date = new DateOnly(2025, 5, 1), Name = "Emek ve Dayanışma Günü" },
+            new Holiday { Date = new DateOnly(2025, 5, 19), Name = "Atatürk'ü Anma, Gençlik ve Spor Bayramı" },
+            new Holiday { Date = new DateOnly(2025, 6, 5), Name = "Kurban Bayramı arifesi" },
+            new Holiday { Date = new DateOnly(2025, 6, 6), Name = "Kurban Bayramı 1. gün" },
+            new Holiday { Date = new DateOnly(2025, 6, 9), Name = "Kurban Bayramı 4. gün" },
             // 2025-2026 dönemi (arşiv)
             new Holiday { Date = new DateOnly(2025, 10, 29), Name = "Cumhuriyet Bayramı" },
             new Holiday { Date = new DateOnly(2026, 1, 1), Name = "Yılbaşı" },
@@ -105,7 +116,12 @@ public static class DatabaseSeeder
         db.Users.AddRange(admin, head, advisor, oldAdvisor, advisorMak, pending, pendingMak, advisorEem, headEem, headMak, headMek, headMet, advisorMek, advisorMet);
         db.Users.AddRange(extraStaff);
 
-        // Program dönemleri akademik yıldır: 2025-2026 arşivde (yalnızca görüntülenir), 2026-2027 etkin.
+        // Program dönemleri akademik yıldır: 2024-2025 ve 2025-2026 arşivde (yalnızca görüntülenir), 2026-2027 etkin.
+        var term2024 = new ProgramTerm
+        {
+            Year = 2024, Name = "2024-2025 Dönemi", StartDate = new DateOnly(2024, 9, 1), EndDate = new DateOnly(2025, 6, 30),
+            IsActive = false, ArchivedAt = new DateTime(2025, 7, 1, 9, 0, 0, DateTimeKind.Utc)
+        };
         var term2025 = new ProgramTerm
         {
             Year = 2025, Name = "2025-2026 Dönemi", StartDate = new DateOnly(2025, 9, 1), EndDate = new DateOnly(2026, 6, 30),
@@ -116,7 +132,7 @@ public static class DatabaseSeeder
             Year = 2026, Name = "2026-2027 Dönemi", StartDate = new DateOnly(2026, 9, 1), EndDate = new DateOnly(2027, 6, 30),
             IsActive = true
         };
-        db.ProgramTerms.AddRange(term2025, term2026);
+        db.ProgramTerms.AddRange(term2024, term2025, term2026);
         CurrentTerm = term2026;
 
         var start = clock.Today.AddDays(-60);
@@ -147,12 +163,23 @@ public static class DatabaseSeeder
         var advisorsByDept = departments.ToDictionary(d => d, d => allStaff.Where(u => u.Role == UserRole.Advisor && u.IsActive && u.Department == d).ToList());
         var units = new[] { dekanlik, sekreter, lab, kutuphane, ogrenciIsleri, bolumSekreterligi, atolye, malzemeLab, bilgiIslem };
         var generator = new DemoDataGenerator(db, Hash, admin, departments, units, heads, advisorsByDept, clock.Today);
+        generator.SeedArchiveTerm(term2024, new[] { 7, 6, 6, 5, 5 });
+        generator.FillGaps(db.StudentProfiles.Local.Where(s => s.ProgramTerm == term2025).ToList(), new DateOnly(2025, 9, 1));
         var archiveStudents = generator.SeedArchiveTerm(term2025);
         var returning = archiveStudents
             .Where(s => s.Participations.Any(p => p.StartDate >= new DateOnly(2026, 2, 1)) && s.RegistrationYear <= 2024)
             .Take(6).ToList();
+        var handStudents = db.StudentProfiles.Local.Where(s => s.ProgramTerm == term2026).ToList();
         var activeStudents = generator.SeedActiveTerm(term2026, returning);
+        generator.FillGaps(handStudents, new DateOnly(2026, 9, 1));
 
+        generator.SeedAnnouncements(term2024, db.StudentProfiles.Local.Where(s => s.ProgramTerm == term2024).ToList(), allStaff, new (DateOnly, string, string, AnnouncementAudience, Department?, WorkUnit?)[]
+        {
+            (new DateOnly(2024, 9, 16), "2024-2025 İŞKUR Gençlik Programı başladı", "Programa kabul edilen öğrencilerimiz aylık çalışma planlarını her ayın ilk iş gününe kadar göndermelidir.", AnnouncementAudience.Everyone, null, null),
+            (new DateOnly(2024, 12, 23), "Yarıyıl sonu çalışma düzeni", "Final haftasında sınavı olan öğrenciler planlı günleri için \"Sınav\" gerekçesiyle izin alabilir.", AnnouncementAudience.Students, null, null),
+            (new DateOnly(2025, 3, 3), "Bahar yarıyılı plan incelemesi", "Sorumlu personelin dikkatine: mart planlarında ders günleriyle çakışan günleri kontrol ediniz.", AnnouncementAudience.Staff, null, null),
+            (new DateOnly(2025, 6, 16), "Dönem sonu", "2024-2025 program dönemi 30 Haziran'da sona erecektir.", AnnouncementAudience.Everyone, null, null),
+        }, notifyLatest: 0);
         generator.SeedAnnouncements(term2025, db.StudentProfiles.Local.Where(s => s.ProgramTerm == term2025).ToList(), allStaff, new (DateOnly, string, string, AnnouncementAudience, Department?, WorkUnit?)[]
         {
             (new DateOnly(2025, 9, 15), "2025-2026 İŞKUR Gençlik Programı başladı", "Programa kabul edilen öğrencilerimiz çalışma planlarını her ayın ilk iş gününe kadar sisteme girmelidir. Karekod okutma saatleri 08:00-09:00 arasıdır.", AnnouncementAudience.Everyone, null, null),

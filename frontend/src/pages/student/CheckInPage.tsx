@@ -20,10 +20,13 @@ export default function CheckInPage() {
   const comparison = useLoad(() => api.get<AttendanceComparison>(`/api/attendance/me/comparison?year=${year}&month=${month}`), [year, month]);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
 
-  async function checkIn(token: string) {
+  async function checkIn(value: string) {
     setResult(null);
+    const digits = value.replace(/\s/g, '');
+    // 6 haneli sayı: bilgisayardan giriş kodu; diğerleri karekod içeriği.
+    const body = /^\d{6}$/.test(digits) ? { code: digits } : { token: value.trim() };
     try {
-      await api.post('/api/attendance/check-in', { token: token.trim() });
+      await api.post('/api/attendance/check-in', body);
       setResult({ ok: true, text: 'Devam kaydınız alındı.' });
       records.reload();
       comparison.reload();
@@ -97,18 +100,25 @@ export default function CheckInPage() {
   );
 }
 
-function ManualToken({ onSubmit }: { onSubmit: (token: string) => void }) {
-  const [token, setToken] = useState('');
+function ManualToken({ onSubmit }: { onSubmit: (value: string) => void }) {
+  const [code, setCode] = useState('');
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (token.trim()) onSubmit(token);
-    setToken('');
+    if (code.trim()) onSubmit(code);
+    setCode('');
   }
   return (
-    <Card title="Kodu elle girin" subtitle="Kamera kullanamıyorsanız ekrandaki kodu buraya yazın.">
+    <Card title="Bilgisayardan giriş" subtitle="Bilgisayardan giriyorsanız ekranda karekodun altında yazan 6 haneli kodu yazın. Kod 30 saniyede bir değişir.">
       <form onSubmit={submit}>
-        <input className="wide-input" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Karekod içeriği" />
-        <button className="btn wide" style={{ marginTop: 10 }}>Gönder</button>
+        <input
+          className="wide-input code-input"
+          value={code}
+          onChange={(e) => setCode(e.target.value.replace(/[^0-9 ]/g, '').slice(0, 7))}
+          placeholder="000 000"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+        />
+        <button className="btn primary wide" style={{ marginTop: 10 }} disabled={code.replace(/\s/g, '').length !== 6}>Devamımı kaydet</button>
       </form>
     </Card>
   );
@@ -156,7 +166,7 @@ function Scanner({ onToken }: { onToken: (token: string) => void }) {
   }, [active]);
 
   if (!Supported) {
-    return <Alert kind="info">Bu tarayıcı karekod okumayı desteklemiyor. Sağdaki alana kodu elle girin ya da Chrome kullanın.</Alert>;
+    return <Alert kind="info">Bu tarayıcı karekod okumayı desteklemiyor. Ekrandaki 6 haneli kodu "Bilgisayardan giriş" alanına yazın.</Alert>;
   }
   return (
     <div className="stack">

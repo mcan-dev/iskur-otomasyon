@@ -99,7 +99,7 @@ function StudentSummary() {
 
   return (
     <>
-      {(profile.error || balance.error) && <Alert kind="warn">Bazı bilgiler yüklenemedi.</Alert>}
+      {(profile.error || balance.error) && <Alert kind="warn">Bilgiler yüklenemedi: {profile.error ?? balance.error}</Alert>}
       {p && !p.iban && <Alert kind="info">IBAN bilginiz kayıtlı değil. Profilim sayfasından ekleyebilirsiniz.</Alert>}
       {b?.warnings.map((w) => (
         <Alert key={w.code} kind="warn">
@@ -110,7 +110,7 @@ function StudentSummary() {
         <Tile icon="clock" label="Bu ay çalışılan saat" value={worked.data?.hasApprovedPlan ? `${hoursLabel(worked.data.workedHours)} saat` : '–'} hint={worked.data?.hasApprovedPlan ? `${worked.data.attendedDays} / ${worked.data.plannedDays} gün` : 'Gönderilmiş plan yok'} tone="green" to="/gecmis" />
         <Tile icon="building" label="Çalıştığı birim" value={p?.currentUnit?.workUnitName ?? 'Atanmadı'} to="/profil" />
         <Tile icon="user" label="Sorumlu personel" value={p?.currentAdvisor?.advisorName ?? 'Atanmadı'} to="/profil" />
-        <Tile icon="mail" label="Kalan izin hakkı" value={b ? `${Math.max(0, b.remaining)} gün` : '–'} hint={b ? (b.remaining <= 0 ? 'İzin hakkınız bitti' : `${b.year}-${b.year + 1} dönemi, ${b.limit} gün üzerinden`) : undefined} tone="green" to="/izinlerim" />
+        <Tile icon="mail" label="Kalan izin hakkı" value={b ? `${Math.max(0, b.remaining)} gün` : '–'} hint={b ? (b.remaining <= 0 ? 'İzin hakkınız bitmiştir' : `${b.year}-${b.year + 1} dönemi, ${b.limit} gün üzerinden`) : undefined} tone="green" to="/izinlerim" />
       </div>
       <Section title="Sizi Bekleyenler">
         <ul className="todo">
@@ -202,7 +202,6 @@ function SecretaryHome() {
   const students = useLoad(() => api.get<Paged<StudentSummary>>('/api/students?page=1&pageSize=1&isActive=true'), []);
   const roster = useLoad(() => api.get<WorkRoster>(`/api/work-roster?year=${now.getFullYear()}&month=${now.getMonth() + 1}`), []);
   const plans = useLoad(() => api.get<WorkPlan[]>(`/api/work-plans?year=${year}&month=${month}`), []);
-  const alerts = useLoad(() => api.get<LeaveAlert[]>('/api/leaves/alerts'), []);
   const leaves = useLoad(() => api.get<Leave[]>('/api/leaves?status=Approved'), []);
   const sent = useLoad(() => api.get<Announcement[]>('/api/announcements'), []);
 
@@ -220,15 +219,13 @@ function SecretaryHome() {
 
   return (
     <>
-      {(students.error || alerts.error || roster.error) && <Alert kind="warn">Bazı bilgiler yüklenemedi.</Alert>}
+      {students.error && roster.error && <Alert kind="warn">Sunucuya ulaşılamadı; sayfayı yenileyin.</Alert>}
       <div className="tiles">
         <Tile icon="users" label="Aktif öğrenci" value={students.data?.totalCount ?? '–'} hint={term.selected ? `${term.selected.label} dönemi` : undefined} to="/ogrenciler" />
         <Tile icon="calendar" label="Bugün çalışan" value={roster.data ? todays.length : '–'} hint={roster.data ? `${attended} geldi · ${onLeave} izinli` : undefined} tone="green" to="/calisanlar" />
         <Tile icon="check" label="Plan işlemleri" value={plans.data ? waitingPlans.length : '–'} hint={plans.data ? `${resubmitted} yeniden gönderildi · ${notSent} taslak` : undefined} tone="amber" to="/plan-onaylari" />
         <Tile icon="mail" label="Bugün izinli" value={leaves.data ? todaysLeaves.length : '–'} hint={leaves.data ? `Son 7 günde ${recentLeaves.length} izin alındı` : undefined} tone="blue" to="/izinler" />
       </div>
-      {alerts.data && <NearLimit alerts={alerts.data} to="/izinler" />}
-
       <div className="home-grid">
         <Section title={`Bugün Çalışan Öğrenciler · ${fmtDate(today)}`} to="/calisanlar" toLabel="TAKVİM">
           {term.isArchive ? (
@@ -319,7 +316,7 @@ function ScopedStaffHome() {
   const upcoming = leaves.data?.filter((l) => l.startDate >= today) ?? [];
   return (
     <>
-      {(students.error || alerts.error) && <Alert kind="warn">Bazı bilgiler yüklenemedi.</Alert>}
+      {(students.error || alerts.error) && <Alert kind="warn">Bilgiler yüklenemedi: {students.error ?? alerts.error}</Alert>}
       <div className="tiles">
         <Tile icon="users" label="Aktif öğrenci" value={students.data?.totalCount ?? '–'} hint="Yetki alanınızdaki kayıtlar" to="/ogrenciler" />
         <Tile icon="calendar" label="Bugün çalışan" value={roster.data ? todays.length : '–'} hint={roster.data ? `${todays.filter((s) => s.status === 'Attended').length} geldi` : undefined} tone="green" to="/calisanlar" />
