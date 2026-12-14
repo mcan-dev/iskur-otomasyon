@@ -87,9 +87,9 @@ public static class DatabaseSeeder
         var demoHash = hasher.Hash(DemoPassword);
         string Hash() => demoHash;
 
-        // Personel: Selçuk Üniversitesi Teknoloji Fakültesi web sitesinde yayımlanan ad, unvan ve kurumsal e-postalar
-        // (selcuk.edu.tr/birim/teknoloji). Bölüm başkanları birim sorumlusu, öğretim üyeleri sorumlu personel olarak
-        // eklenmiştir. Sicil numaraları ve roller örnektir; şifreler yalnızca geliştirme içindir.
+        // Personel: Selçuk Üniversitesi Teknoloji Fakültesi web sitesinde (telefon rehberi ve bölüm personel/yönetim
+        // sayfaları) yayımlanan unvan, ad ve kurumsal e-postalar. Bölüm başkanları birim sorumlusu, diğer akademik
+        // personel sorumlu personel olarak eklenmiştir. Sicil numaraları örnektir; şifreler yalnızca geliştirme içindir.
         User Staff(string name, string registry, string email, UserRole role, Department? dept = null, bool active = true)
             => new() { FullName = name, RegistryNumber = registry, Email = email, PasswordHash = Hash(), Role = role, Department = dept, IsActive = active };
 
@@ -108,16 +108,73 @@ public static class DatabaseSeeder
         // Pasif personel örneği: fakülte sekreteri aktif edene kadar giriş yapamaz ("Hesabınız aktif değil").
         var pending = Staff("Dr. Öğr. Üyesi Uğur Taşkıran", "300007", "utaskiran@selcuk.edu.tr", UserRole.Advisor, eem, active: false);
         var pendingMak = Staff("Doç. Dr. Eyüb Canlı", "300008", "ecanli@selcuk.edu.tr", UserRole.Advisor, mak, active: false);
-        // Yerleştirme listesinde adı geçen diğer sorumlu personel.
+        // Fakültenin diğer akademik personeli (telefon rehberi ve bölüm personel sayfaları, selcuk.edu.tr, Aralık 2026):
+        // unvan, ad ve kurumsal e-posta gerçektir; sorumlu personel rolü ve sicil numaraları örnektir.
         var extraStaff = new[]
         {
-            Staff("Doç. Dr. Murat Köklü", "300009", "mkoklu@selcuk.edu.tr", UserRole.Advisor, bm),
-            Staff("Doç. Dr. Hakan Terzioğlu", "300010", "hterzioglu@selcuk.edu.tr", UserRole.Advisor, eem),
-            Staff("Prof. Dr. Abdullah Engin Özçelik", "300011", "eozcelik@selcuk.edu.tr", UserRole.Advisor, mak),
-            Staff("Dr. Öğr. Üyesi İbrahim Demirci", "300012", "ibrahim.demirci@selcuk.edu.tr", UserRole.Advisor, mek),
-            Staff("Dr. Öğr. Üyesi Ziya Özçelik", "300013", "zozcelik@selcuk.edu.tr", UserRole.Advisor, mek),
-            Staff("Doç. Dr. Mehmet Turan Demirci", "300014", "turandemirci@selcuk.edu.tr", UserRole.Advisor, met),
-            Staff("Dr. Öğr. Üyesi Halit Sübütay", "300015", "halit.subutay@selcuk.edu.tr", UserRole.Advisor, met)
+            Staff("Prof. Dr. Abdullah Engin Özçelik", "300009", "eozcelik@selcuk.edu.tr", UserRole.Advisor, mak),
+            Staff("Prof. Dr. Adem Alpaslan Altun", "300010", "altun@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Prof. Dr. Adnan Berber", "300011", "aberber@selcuk.edu.tr", UserRole.Advisor, mak),
+            Staff("Prof. Dr. Ahmet Ali Sertkaya", "300012", "asertkaya@selcuk.edu.tr", UserRole.Advisor, mak),
+            Staff("Prof. Dr. Hasan Aydoğan", "300013", "haydogan@selcuk.edu.tr", UserRole.Advisor, mak),
+            Staff("Prof. Dr. Hasan Erdinç Koçer", "300014", "ekocer@selcuk.edu.tr", UserRole.Advisor, eem),
+            Staff("Prof. Dr. Hayrettin Düzcükoğlu", "300015", "hayduzcukoglu@selcuk.edu.tr", UserRole.Advisor, mak),
+            Staff("Prof. Dr. Hayri Arabacı", "300016", "hayriarabaci@selcuk.edu.tr", UserRole.Advisor, eem),
+            Staff("Prof. Dr. Mehmet Çunkaş", "300017", "mcunkas@selcuk.edu.tr", UserRole.Advisor, eem),
+            Staff("Prof. Dr. Muhammet Serdar Başçıl", "300018", "serdar.bascil@selcuk.edu.tr", UserRole.Advisor, eem),
+            Staff("Prof. Dr. Murat Ciniviz", "300019", "mciniviz@selcuk.edu.tr", UserRole.Advisor, mak),
+            Staff("Prof. Dr. Mustafa Acaroğlu", "300020", "mustafaacaroglu@selcuk.edu.tr", UserRole.Advisor, mak),
+            Staff("Prof. Dr. Nurcan Akduran", "300021", "nurcan.akduran@selcuk.edu.tr", UserRole.Advisor, met),
+            Staff("Prof. Dr. Nurettin Doğan", "300022", "nurettin.dogan@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Prof. Dr. Recai Kuş", "300023", "rekus@selcuk.edu.tr", UserRole.Advisor, mak),
+            Staff("Prof. Dr. Refik Polat", "300024", "refik.polat@selcuk.edu.tr", UserRole.Advisor, mak),
+            Staff("Prof. Dr. Şakir Taşdemir", "300025", "stasdemir@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Prof. Dr. Şerafettin Ekinci", "300026", "sekinci@selcuk.edu.tr", UserRole.Advisor, mak),
+            Staff("Prof. Dr. Humar Kahramanlı Örnek", "300027", "hkahramanli@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Doç. Dr. Adem Gölcük", "300028", "adem.golcuk@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Doç. Dr. Ahmet Cevahir Çınar", "300029", "accinar@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Doç. Dr. Gökhan Arıcı", "300030", "arici@selcuk.edu.tr", UserRole.Advisor, met),
+            Staff("Doç. Dr. Gül Nihal Güğül", "300031", "gul.gugul@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Doç. Dr. Halil Erdi Gülcan", "300032", "halil.gulcan@selcuk.edu.tr", UserRole.Advisor, mak),
+            Staff("Doç. Dr. Hakan Terzioğlu", "300033", "hterzioglu@selcuk.edu.tr", UserRole.Advisor, eem),
+            Staff("Doç. Dr. Harun Sepetçioğlu", "300034", "harunsepet@selcuk.edu.tr", UserRole.Advisor, met),
+            Staff("Doç. Dr. Havva Demirpolat", "300035", "hdemirpolat@selcuk.edu.tr", UserRole.Advisor, mak),
+            Staff("Doç. Dr. Hulusi Karaca", "300036", "hkaraca@selcuk.edu.tr", UserRole.Advisor, eem),
+            Staff("Doç. Dr. İlkay Çınar", "300037", "ilkay.cinar@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Doç. Dr. İlker Ali Özkan", "300038", "ilkerozkan@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Doç. Dr. Kemal Tütüncü", "300039", "ktutuncu@selcuk.edu.tr", UserRole.Advisor, eem),
+            Staff("Doç. Dr. Kürşad Uçar", "300040", "kucar@selcuk.edu.tr", UserRole.Advisor, eem),
+            Staff("Doç. Dr. Mehmet Akif Şahman", "300041", "asahman@selcuk.edu.tr", UserRole.Advisor, eem),
+            Staff("Doç. Dr. Mehmet Turan Demirci", "300042", "turandemirci@selcuk.edu.tr", UserRole.Advisor, met),
+            Staff("Doç. Dr. Murat Köklü", "300043", "mkoklu@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Doç. Dr. Onur İnan", "300044", "oinan@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Doç. Dr. Yavuz Selim Taşpınar", "300045", "ytaspinar@selcuk.edu.tr", UserRole.Advisor, mek),
+            Staff("Doç. Dr. Yunus Emre Acar", "300046", "yacar@selcuk.edu.tr", UserRole.Advisor, eem),
+            Staff("Doç. Dr. Tahir Sağ", "300047", "tahirsag@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Doç. Dr. Güzin Özmen", "300048", "gozmen@selcuk.edu.tr", UserRole.Advisor, eem),
+            Staff("Dr. Öğr. Üyesi Ali Çetinkaya", "300049", "ali.cetinkaya@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Dr. Öğr. Üyesi Bahar Sayın Kul", "300050", "bsayin@selcuk.edu.tr", UserRole.Advisor, mak),
+            Staff("Dr. Öğr. Üyesi Esra Kaya Erdoğan", "300051", "esrakaya@selcuk.edu.tr", UserRole.Advisor, eem),
+            Staff("Dr. Öğr. Üyesi Fehmi Sevilmiş", "300052", "fehmisevilmis@selcuk.edu.tr", UserRole.Advisor, eem),
+            Staff("Dr. Öğr. Üyesi Halit Sübütay", "300053", "halit.subutay@selcuk.edu.tr", UserRole.Advisor, met),
+            Staff("Dr. Öğr. Üyesi Hasan Hüseyin Çevik", "300054", "hasanhcevik@selcuk.edu.tr", UserRole.Advisor, eem),
+            Staff("Dr. Öğr. Üyesi İbrahim Demirci", "300055", "ibrahim.demirci@selcuk.edu.tr", UserRole.Advisor, mek),
+            Staff("Dr. Öğr. Üyesi İbrahim Uyanık", "300056", "iuyanik@selcuk.edu.tr", UserRole.Advisor, met),
+            Staff("Dr. Öğr. Üyesi Okan Uyar", "300057", "okanuyar@selcuk.edu.tr", UserRole.Advisor, mek),
+            Staff("Dr. Öğr. Üyesi Osman Acar", "300058", "osmanacar@selcuk.edu.tr", UserRole.Advisor, mak),
+            Staff("Dr. Öğr. Üyesi Osman Özer", "300059", "osman.ozer@selcuk.edu.tr", UserRole.Advisor, eem),
+            Staff("Dr. Öğr. Üyesi Sema Servi", "300060", "semaservi@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Dr. Öğr. Üyesi Ziya Özçelik", "300061", "zozcelik@selcuk.edu.tr", UserRole.Advisor, mek),
+            Staff("Öğr. Gör. Dr. Enes Yücel", "300062", "enes.yucel@selcuk.edu.tr", UserRole.Advisor, eem),
+            Staff("Öğr. Gör. Mustafa Gökmen", "300063", "gokmen@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Arş. Gör. Dr. Salih Bilal Çetinkal", "300064", "bilal.cetinkal@selcuk.edu.tr", UserRole.Advisor, met),
+            Staff("Arş. Gör. Dr. Musa Doğan", "300065", "musa.dogan@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Arş. Gör. Ahmet Erharman", "300066", "ahmet.erharman@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Arş. Gör. Ayşe Sena Yamaner", "300067", "aysesena.yamaner@selcuk.edu.tr", UserRole.Advisor, mak),
+            Staff("Arş. Gör. Burak Tezcan", "300068", "btezcan@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Arş. Gör. Gülnihal Uykun", "300069", "gulnihal.uykun@selcuk.edu.tr", UserRole.Advisor, bm),
+            Staff("Arş. Gör. Ramazan Baran", "300070", "ramazan.baran@selcuk.edu.tr", UserRole.Advisor, mak),
+            Staff("Arş. Gör. Yusuf Eryeşil", "300071", "yusuf.eryesil@selcuk.edu.tr", UserRole.Advisor, bm),
         };
         db.Users.AddRange(admin, head, advisor, oldAdvisor, advisorMak, pending, pendingMak, advisorEem, headEem, headMak, headMek, headMet, advisorMek, advisorMet);
         db.Users.AddRange(extraStaff);
