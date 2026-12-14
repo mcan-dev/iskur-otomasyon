@@ -188,8 +188,19 @@ else if (app.Environment.IsDevelopment()
 await app.Services.InitializeDatabaseAsync();
 if (app.Environment.IsDevelopment())
 {
-    await app.Services.SaveSchemaHashAsync();
-    await DatabaseSeeder.SeedDemoDataAsync(app.Services, logger);
+    try
+    {
+        logger.LogInformation("Demo verisi hazırlanıyor (ilk kurulumda birkaç saniye sürer)...");
+        await DatabaseSeeder.SeedDemoDataAsync(app.Services, logger);
+        // Yapı özeti ancak demo verisi başarıyla yüklendikten sonra yazılır: yükleme yarıda kalırsa
+        // bir sonraki açılışta veritabanı yeniden kurulur, yarım veriyle açılmaz.
+        await app.Services.SaveSchemaHashAsync();
+    }
+    catch (Exception ex)
+    {
+        logger.LogCritical(ex, "Demo verisi yüklenemedi; API başlatılmadı. Hata: {Message}", ex.GetBaseException().Message);
+        throw;
+    }
 }
 await DatabaseSeeder.EnsureBootstrapAdminAsync(app.Services, app.Configuration, logger);
 

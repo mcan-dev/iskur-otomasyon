@@ -118,7 +118,7 @@ public static class DependencyInjection
     /// Demo verisinin sürümü. Örnek veri (DatabaseSeeder) değiştiğinde artırılır; özet değişeceği için
     /// geliştirme veritabanı bir kez sıfırlanıp yeni verilerle kurulur.
     /// </summary>
-    public const string DemoDataVersion = "2026-12-14.1";
+    public const string DemoDataVersion = "2026-12-14.2";
 
     private static string CurrentSchemaHash(IskurAutoDbContext db)
     {

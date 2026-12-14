@@ -84,7 +84,7 @@ const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
  * böylece sayfa ilk açıldığında "Bazı bilgiler yüklenemedi" uyarısı çıkmaz.
  */
 async function sendWithRetry(method: string, path: string, body?: unknown): Promise<{ res: Response; text: string }> {
-  const attempts = method === 'GET' ? 12 : 1;
+  const attempts = method === 'GET' ? 30 : 1;   // ~1 dakika
   for (let i = 1; ; i++) {
     try {
       const res = await send(method, path, body);

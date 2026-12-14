@@ -79,6 +79,7 @@ internal sealed class DemoDataGenerator
     private readonly HashSet<DateOnly> _holidays;
     private readonly Dictionary<DateOnly, AttendanceSession> _sessions = new();
     private int _sequence = 100;
+    private readonly Dictionary<Department, int> _advisorCursor = new();
 
     public DemoDataGenerator(IskurAutoDbContext db, Func<string> hash, User admin, IReadOnlyList<Department> departments,
         IReadOnlyList<WorkUnit> units, IReadOnlyDictionary<Department, User> heads, IReadOnlyDictionary<Department, List<User>> advisors,
@@ -92,6 +93,7 @@ internal sealed class DemoDataGenerator
         _heads = heads;
         _advisors = advisors;
         _today = today;
+        db.ChangeTracker.DetectChanges();
         _holidays = db.Holidays.Local.Select(h => h.Date).ToHashSet();
         foreach (var s in db.StudentProfiles.Local) _nationalIds.Add(s.NationalId);
         foreach (var s in db.AttendanceSessions.Local.Where(x => x.DepartmentId == null && x.Department == null))
@@ -113,7 +115,9 @@ internal sealed class DemoDataGenerator
     /// <summary>Etkin dönem: her bölümde öğrenci, eylülden bugüne planlar ve kayıtlar; bugün çalışanlar da olur.</summary>
     public List<StudentProfile> SeedActiveTerm(ProgramTerm term, IReadOnlyList<StudentProfile> returning)
     {
-        var perDepartment = new[] { 11, 9, 9, 8, 8 };
+        // Bölümün aktif sorumlu personel sayısı kadar (en az 8) öğrenci: her sorumlu personelin öğrencisi olur.
+        var perDepartment = _departments
+            .Select(d => Math.Max(8, _advisors.TryGetValue(d, out var l) ? l.Count + 1 : 8)).ToArray();
         var students = new List<Generated>();
         for (var i = 0; i < _departments.Count; i++)
             for (var n = 0; n < perDepartment[Math.Min(i, perDepartment.Length - 1)]; n++)
@@ -218,7 +222,10 @@ internal sealed class DemoDataGenerator
         profile.Participations.Add(new ProgramParticipation { StartDate = start });
 
         var advisors = _advisors.TryGetValue(department, out var list) && list.Count > 0 ? list : _advisors.Values.First(l => l.Count > 0);
-        var advisor = advisors[_rng.Next(advisors.Count)];
+        // Sorumlu personele sırayla dağıtılır: her öğretim elemanının öğrencisi olur, kimse boşta kalmaz.
+        _advisorCursor.TryGetValue(department, out var cursor);
+        var advisor = advisors[cursor % advisors.Count];
+        _advisorCursor[department] = cursor + 1;
         var unit = _units[_rng.Next(_units.Count)];
         var head = _heads.TryGetValue(department, out var h) ? h : _admin;
         profile.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = unit, StartDate = start, AssignedByUser = _admin });
@@ -334,6 +341,7 @@ internal sealed class DemoDataGenerator
     /// </summary>
     public void FillGaps(IEnumerable<StudentProfile> profiles, DateOnly termStart)
     {
+        _db.ChangeTracker.DetectChanges();
         var current = new DateOnly(_today.Year, _today.Month, 1);
         var lastMonth = current < new DateOnly(2027, 6, 1) ? current : new DateOnly(2027, 6, 1);
         foreach (var profile in profiles)
