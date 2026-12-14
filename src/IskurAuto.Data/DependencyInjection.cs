@@ -114,9 +114,15 @@ public static class DependencyInjection
             new object[] { hash }, ct);
     }
 
+    /// <summary>
+    /// Demo verisinin sürümü. Örnek veri (DatabaseSeeder) değiştiğinde artırılır; özet değişeceği için
+    /// geliştirme veritabanı bir kez sıfırlanıp yeni verilerle kurulur.
+    /// </summary>
+    public const string DemoDataVersion = "2026-12-14.1";
+
     private static string CurrentSchemaHash(IskurAutoDbContext db)
     {
-        var script = db.Database.GenerateCreateScript();
+        var script = db.Database.GenerateCreateScript() + "\n-- demo:" + DemoDataVersion;
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(script)));
     }
 }

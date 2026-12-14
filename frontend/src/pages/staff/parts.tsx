@@ -5,7 +5,7 @@ import { Alert, Badge, Empty, Field, Modal } from '../../components/ui';
 import { PlanMonthView } from '../../planColors';
 import { useLoad } from '../../useLoad';
 import {
-  fmtDate, fmtDateTime, hoursLabel, leaveReasonLabels, leaveStatusLabels, leaveTone, monthYear, planActionLabels, planStatusLabels, planTone,
+  fmtDate, fmtDateTime, hoursLabel, leaveReasonLabels, leaveStatusLabels, leaveTone, monthYear, planActionLabels, planStatusLabels, planTone, todayIso,
 } from '../../format';
 
 const msg = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
@@ -91,15 +91,17 @@ function CorrectionModal({ plan, onClose, onDone }: { plan: WorkPlan; onClose: (
       <form onSubmit={submit}>
         {error && <Alert>{error}</Alert>}
         {cal.error && <Alert>{cal.error}</Alert>}
-        <p className="muted small">Günlere dokunarak ekleyin veya çıkarın. Çıkarılan günlerdeki izinler iptal edilir ve öğrencinin izin hakkı iade edilir.</p>
+        <p className="muted small">Bugün ve sonrasındaki günlere dokunarak ekleyin veya çıkarın; geçmiş günler değiştirilemez. Çıkarılan günlerdeki izinler iptal edilir ve öğrencinin izin hakkı iade edilir.</p>
         <div className="cal" style={{ margin: '8px 0 12px' }}>
           {headers.map((h) => <div key={h} className="cal-head">{h}</div>)}
           {Array.from({ length: offset }).map((_, i) => <div key={`o${i}`} className="cal-cell empty-cell" />)}
           {days.map((d) => {
             const on = picked.has(d.date);
-            const can = d.isSelectable || on;
+            // Geçmiş günler kilitli: plan geçmişe yönelik düzeltilemez.
+            const past = d.date < todayIso();
+            const can = !past && (d.isSelectable || on);
             return (
-              <div key={d.date} className={`cal-cell ${on ? 'pickGreen' : d.isSelectable ? 'Gray' : 'Red'} ${can ? 'clickable' : ''}`}
+              <div key={d.date} className={`cal-cell ${on ? 'pickGreen' : d.isSelectable ? 'Gray' : 'Red'} ${can ? 'clickable' : ''} ${past ? 'locked' : ''}`}
                 onClick={() => can && toggle(d.date)} role={can ? 'button' : undefined} title={d.label}>
                 <span className="num">{Number(d.date.slice(8))}</span>
                 <span className="lbl">{on ? 'Çalışma günü' : d.label}</span>
@@ -119,7 +121,11 @@ function CorrectionModal({ plan, onClose, onDone }: { plan: WorkPlan; onClose: (
   );
 }
 
-export function PlanItem({ plan, canReview, onChanged, showStudent = true }: { plan: WorkPlan; canReview: boolean; onChanged: () => void; showStudent?: boolean }) {
+export function PlanItem({ plan, canReview: canReviewRole, onChanged, showStudent = true }: { plan: WorkPlan; canReview: boolean; onChanged: () => void; showStudent?: boolean }) {
+  // Geçmiş ayların planı yalnızca görüntülenir (sekreter dahil).
+  const now = new Date();
+  const isPastMonth = plan.year * 12 + plan.month < now.getFullYear() * 12 + now.getMonth() + 1;
+  const canReview = canReviewRole && !isPastMonth;
   const [modal, setModal] = useState<'revision' | 'correct' | null>(null);
   const [open, setOpen] = useState(false);
   const [history, setHistory] = useState(false);
@@ -157,6 +163,7 @@ export function PlanItem({ plan, canReview, onChanged, showStudent = true }: { p
         )}
         {canRequest && <button className="btn small" onClick={() => setModal('revision')}>Düzenleme iste</button>}
         {canReview && plan.studentId && <button className="btn small primary" onClick={() => setModal('correct')}>Düzelt</button>}
+        {canReviewRole && isPastMonth && <span className="muted small">Geçmiş ay · yalnızca görüntülenir</span>}
       </div>
       {modal === 'revision' && <RevisionModal plan={plan} onClose={() => setModal(null)} onDone={onChanged} />}
       {modal === 'correct' && <CorrectionModal plan={plan} onClose={() => setModal(null)} onDone={onChanged} />}

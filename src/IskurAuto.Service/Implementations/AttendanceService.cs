@@ -120,6 +120,7 @@ public class AttendanceService : IAttendanceService
         {
             SessionId = session.Id,
             Token = QrToken.Create(session.Id, session.SecretKey, now),
+            Code = QrToken.CreateCode(session.Id, session.SecretKey, now),
             RefreshAtUtc = QrToken.RefreshAt(now),
             WindowSeconds = QrToken.WindowSeconds
         };
@@ -134,12 +135,28 @@ public class AttendanceService : IAttendanceService
         var student = await _students.GetDetailByUserIdAsync(_current.UserId, ct)
             ?? throw new NotFoundException("Öğrenci profiliniz bulunamadı.");
 
-        if (!QrToken.TryReadSessionId(request.Token, out var sessionId))
-            throw await RejectAsync("Karekod okunamadı.", null, ct);
+        AttendanceSession? session;
+        if (!string.IsNullOrWhiteSpace(request.Token))
+        {
+            if (!QrToken.TryReadSessionId(request.Token, out var sessionId))
+                throw await RejectAsync("Karekod okunamadı.", null, ct);
 
-        var session = await _sessions.GetDetailAsync(sessionId, ct);
-        if (session is null || !QrToken.IsValid(request.Token, session.Id, session.SecretKey, _clock.UtcNow))
-            throw await RejectAsync("Karekodun süresi dolmuş veya geçersiz. Ekrandaki güncel karekodu okutun.", session?.Id, ct);
+            session = await _sessions.GetDetailAsync(sessionId, ct);
+            if (session is null || !QrToken.IsValid(request.Token, session.Id, session.SecretKey, _clock.UtcNow))
+                throw await RejectAsync("Karekodun süresi dolmuş veya geçersiz. Ekrandaki güncel karekodu okutun.", session?.Id, ct);
+        }
+        else if (!string.IsNullOrWhiteSpace(request.Code))
+        {
+            // Bilgisayardan giriş: kod oturumu taşımaz; bugünün açık oturumlarında eşleşeni ararız.
+            var today = _clock.Today;
+            var candidates = (await _sessions.ListAsync(today, today, null, ct)).Where(s => !s.IsClosed).ToList();
+            var match = candidates.FirstOrDefault(s => QrToken.IsValidCode(request.Code, s.Id, s.SecretKey, _clock.UtcNow));
+            if (match is null)
+                throw await RejectAsync("Kod hatalı ya da süresi dolmuş. Ekrandaki güncel 6 haneli kodu yazın.", null, ct);
+            session = await _sessions.GetDetailAsync(match.Id, ct) ?? match;
+        }
+        else
+            throw new DomainValidationException("Code", "Karekodu okutun ya da ekrandaki 6 haneli kodu yazın.");
 
         var localNow = _clock.LocalNow;
         if (session.IsClosed || !session.IsActiveAt(localNow))

@@ -40,16 +40,21 @@ public class QrCodeDto
     /// <summary>Karekoda yazılacak metin.</summary>
     public string Token { get; set; } = string.Empty;
 
+    /// <summary>Bilgisayardan giriş için karekodun altında gösterilen 6 haneli kod (karekodla birlikte yenilenir).</summary>
+    public string Code { get; set; } = string.Empty;
+
     /// <summary>Bu zamandan sonra ekranın yeni karekod istemesi gerekir.</summary>
     public DateTime RefreshAtUtc { get; set; }
 
     public int WindowSeconds { get; set; }
 }
 
+/// <summary>Devam kaydı: telefonla okutulan karekod (Token) ya da bilgisayardan yazılan 6 haneli kod (Code).</summary>
 public class CheckInRequest
 {
-    [Required]
-    public string Token { get; set; } = string.Empty;
+    public string? Token { get; set; }
+
+    public string? Code { get; set; }
 }
 
 public class ManualAttendanceRequest

@@ -54,6 +54,30 @@ public static class QrToken
         return CryptographicOperations.FixedTimeEquals(expected, actual);
     }
 
+    /// <summary>
+    /// Bilgisayardan giriş için karekodun altında gösterilen 6 haneli kod. Karekodla aynı pencerede yenilenir
+    /// ve aynı gizli anahtardan türetilir; kod oturumu taşımaz, sunucu bugünün açık oturumlarında arar.
+    /// </summary>
+    public static string CreateCode(int sessionId, string secret, DateTime utcNow) => Code(sessionId, WindowOf(utcNow), secret);
+
+    public static bool IsValidCode(string? code, int sessionId, string secret, DateTime utcNow)
+    {
+        var digits = new string((code ?? string.Empty).Where(char.IsDigit).ToArray());
+        if (digits.Length != 6) return false;
+        var current = WindowOf(utcNow);
+        for (var w = current; w >= current - GraceWindows; w--)
+            if (CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(Code(sessionId, w, secret)), Encoding.ASCII.GetBytes(digits)))
+                return true;
+        return false;
+    }
+
+    private static string Code(int sessionId, long window, string secret)
+    {
+        var hash = HMACSHA256.HashData(Convert.FromBase64String(secret), Encoding.ASCII.GetBytes($"code.{sessionId}.{window}"));
+        var value = ((hash[0] & 0x7f) << 24 | hash[1] << 16 | hash[2] << 8 | hash[3]) % 1_000_000;
+        return value.ToString("000000");
+    }
+
     private static long WindowOf(DateTime utc)
         => (long)(utc - DateTime.UnixEpoch).TotalSeconds / WindowSeconds;
 

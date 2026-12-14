@@ -36,7 +36,7 @@ export default function LeavesPage() {
 
   function toggle(date: string) {
     if (b && b.remaining <= 0 && !picked.has(date)) {
-      setMessage({ kind: 'error', text: 'İzin hakkınız bitti; yeni izin alamazsınız.' });
+      setMessage({ kind: 'error', text: 'İzin hakkınız bitmiştir.' });
       return;
     }
     setMessage(null);
@@ -99,7 +99,7 @@ export default function LeavesPage() {
         <Stat label="Kalan" value={b ? `${Math.max(0, b.remaining)} gün` : '–'} tone={b && b.remaining <= 0 ? 'red' : 'green'} />
       </div>
       {b && b.remaining <= 0 ? (
-        <Alert kind="error"><strong>İzin hakkınız bitti.</strong> Bu dönem için yeni izin alamazsınız.</Alert>
+        <Alert kind="error"><strong>İzin hakkınız bitmiştir.</strong> Bu dönem ({b.year}-{b.year + 1}) için {b.limit} günlük hakkın tamamı kullanıldı.</Alert>
       ) : (
         b?.warnings.map((w, i) => <Alert key={i} kind="warn">{w.message}</Alert>)
       )}

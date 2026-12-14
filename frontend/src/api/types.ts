@@ -365,6 +365,8 @@ export interface Session {
 export interface QrCode {
   sessionId: number;
   token: string;
+  /** Bilgisayardan giriş için 6 haneli kod; karekodla birlikte yenilenir. */
+  code: string;
   refreshAtUtc: string;
   windowSeconds: number;
 }

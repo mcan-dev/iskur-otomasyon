@@ -152,7 +152,7 @@ public class LeaveService : ILeaveService
         var balance = await BalanceAsync(student.Id, year, ct);
         if (balance.Remaining < days.Count)
             throw new ConflictException(balance.Remaining <= 0
-                ? "İzin hakkınız kalmadı. Fakülte sekreteri ile görüşün."
+                ? "İzin hakkınız bitmiştir. Bu dönem için yeni izin alamazsınız."
                 : $"İzin hakkınız {balance.Remaining:0.##} gün; {days.Count} gün seçtiniz.");
 
         // Son ay kuralı: program bitişinin bulunduğu ayda hakkın tamamı kullanılamaz.

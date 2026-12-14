@@ -266,6 +266,26 @@ public class AttendanceServiceTests
     }
 
     [Fact]
+    public async Task CheckIn_FromAComputer_WithTheSixDigitCode_Works_AndAWrongCodeIsRejected()
+    {
+        using var f = await CreateAsync();
+        var session = await OpenSessionAsync(f);
+        f.Db.Current.As(UserRole.FacultyAdmin, f.Seed.AdminId);
+        string code;
+        using (var admin = f.Db.NewScope())
+            code = (await admin.Attendance.GetCurrentQrAsync(session.Id)).Code;
+        Assert.Matches("^[0-9]{6}$", code);
+
+        f.Db.Current.As(UserRole.Student, f.Seed.MehmetUserId);
+        using var scope = f.Db.NewScope();
+        var wrong = code == "000000" ? "111111" : "000000";
+        await Assert.ThrowsAsync<DomainValidationException>(() => scope.Attendance.CheckInAsync(new CheckInRequest { Code = wrong }));
+
+        var record = await scope.Attendance.CheckInAsync(new CheckInRequest { Code = code });
+        Assert.Equal(Today, record.Date);
+    }
+
+    [Fact]
     public async Task CheckIn_WithATamperedSignature_IsRejected()
     {
         using var f = await CreateAsync();
