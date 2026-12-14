@@ -559,7 +559,7 @@ public class CourseDayAndCalendarServiceTests
             var september = new MonthlyWorkPlan { StudentProfileId = seed.MehmetId, Year = 2026, Month = 9, Status = WorkPlanStatus.Submitted, LastSavedAt = db.Clock.UtcNow };
             foreach (var d in new[] { 8, 15, 22 }) september.Days.Add(new WorkPlanDay { Date = new DateOnly(2026, 9, d) });
             var october = new MonthlyWorkPlan { StudentProfileId = seed.MehmetId, Year = 2026, Month = 10, Status = WorkPlanStatus.Submitted, LastSavedAt = db.Clock.UtcNow };
-            foreach (var d in new[] { 6, 13, 27 }) october.Days.Add(new WorkPlanDay { Date = new DateOnly(2026, 10, d) });
+            foreach (var d in new[] { 1, 6, 13, 20, 27 }) october.Days.Add(new WorkPlanDay { Date = new DateOnly(2026, 10, d) });
             ctx.WorkPlans.AddRange(september, october);
             ctx.SaveChanges();
             septemberId = september.Id;
@@ -576,16 +576,17 @@ public class CourseDayAndCalendarServiceTests
         }));
 
         // Ekim (içinde bulunulan ay): 13 Ekim geçmiş bir gün, çıkarılamaz; 27 Ekim değiştirilebilir.
+        // (Haftalık en az gün kuralı için her haftada bir gün bulunur; 1 Ekim'in haftası da Ekim'e sayılır.)
         await Assert.ThrowsAsync<ConflictException>(() => scope.WorkPlans.SaveForStudentAsync(seed.MehmetId, new SaveWorkPlanRequest
         {
             Year = 2026, Month = 10, CorrectionNote = "Düzeltme",
-            Days = new[] { 6, 27 }.Select(d => new WorkPlanDayInput { Date = new DateOnly(2026, 10, d) }).ToList()
+            Days = new[] { 1, 6, 20, 27 }.Select(d => new WorkPlanDayInput { Date = new DateOnly(2026, 10, d) }).ToList()
         }));
         var corrected = await scope.WorkPlans.SaveForStudentAsync(seed.MehmetId, new SaveWorkPlanRequest
         {
             Year = 2026, Month = 10, CorrectionNote = "27 yerine 28 Ekim",
-            Days = new[] { 6, 13, 28 }.Select(d => new WorkPlanDayInput { Date = new DateOnly(2026, 10, d) }).ToList()
+            Days = new[] { 1, 6, 13, 20, 28 }.Select(d => new WorkPlanDayInput { Date = new DateOnly(2026, 10, d) }).ToList()
         });
-        Assert.Equal(3, corrected.Days.Count);
+        Assert.Equal(5, corrected.Days.Count);
     }
 }
