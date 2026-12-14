@@ -30,6 +30,9 @@ public static class DatabaseSeeder
 
         if (await db.Departments.AnyAsync()) return;   // veri varsa dokunma
 
+        // Binlerce kayıt eklenirken her erişimde değişiklik taraması yapılmasın; kaydetmeden önce bir kez taranır.
+        db.ChangeTracker.AutoDetectChangesEnabled = false;
+
         var bm = new Department { Name = "Bilgisayar Mühendisliği", Code = "BM" };
         var eem = new Department { Name = "Elektrik-Elektronik Mühendisliği", Code = "EEM" };
         var mak = new Department { Name = "Makine Mühendisliği", Code = "MAK" };
@@ -79,7 +82,10 @@ public static class DatabaseSeeder
         db.WorkUnits.AddRange(dekanlik, sekreter, lab, kutuphane, ogrenciIsleri, bolumSekreterligi, atolye, malzemeLab, bilgiIslem);
 
         // Her kullanıcı için aynı demo parolası; her seferinde farklı salt ile ayrı özetlenir.
-        string Hash() => hasher.Hash(DemoPassword);
+        // Parola özetleme bilerek yavaştır (PBKDF2, 600.000 tur). Yüzlerce demo hesabı için her seferinde ayrı özet
+        // üretmek ilk açılışı dakikalarca uzatıyordu; herkesçe bilinen demo parolası için tek özet yeterlidir.
+        var demoHash = hasher.Hash(DemoPassword);
+        string Hash() => demoHash;
 
         // Personel: Selçuk Üniversitesi Teknoloji Fakültesi web sitesinde yayımlanan ad, unvan ve kurumsal e-postalar
         // (selcuk.edu.tr/birim/teknoloji). Bölüm başkanları birim sorumlusu, öğretim üyeleri sorumlu personel olarak
@@ -201,7 +207,9 @@ public static class DatabaseSeeder
             (new DateOnly(2026, 12, 1), "Kütüphane yıl sonu sayımı", "Kütüphanede çalışan öğrencilerimiz 21-25 Aralık tarihlerinde yıl sonu sayımında görev alacaktır.", AnnouncementAudience.Everyone, null, kutuphane),
         }, notifyLatest: 2);
 
+        db.ChangeTracker.DetectChanges();
         await db.SaveChangesAsync();
+        db.ChangeTracker.AutoDetectChangesEnabled = true;
 
         logger.LogWarning(
             "DEMO VERİSİ oluşturuldu. Tüm demo hesapların şifresi '{Password}'. Bu yalnızca geliştirme içindir. " +

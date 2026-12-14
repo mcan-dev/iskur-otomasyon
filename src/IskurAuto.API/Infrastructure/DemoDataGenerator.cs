@@ -92,6 +92,7 @@ internal sealed class DemoDataGenerator
         _heads = heads;
         _advisors = advisors;
         _today = today;
+        db.ChangeTracker.DetectChanges();
         _holidays = db.Holidays.Local.Select(h => h.Date).ToHashSet();
         foreach (var s in db.StudentProfiles.Local) _nationalIds.Add(s.NationalId);
         foreach (var s in db.AttendanceSessions.Local.Where(x => x.DepartmentId == null && x.Department == null))
@@ -334,6 +335,7 @@ internal sealed class DemoDataGenerator
     /// </summary>
     public void FillGaps(IEnumerable<StudentProfile> profiles, DateOnly termStart)
     {
+        _db.ChangeTracker.DetectChanges();
         var current = new DateOnly(_today.Year, _today.Month, 1);
         var lastMonth = current < new DateOnly(2027, 6, 1) ? current : new DateOnly(2027, 6, 1);
         foreach (var profile in profiles)
