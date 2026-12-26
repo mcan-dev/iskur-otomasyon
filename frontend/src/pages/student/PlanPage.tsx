@@ -5,21 +5,25 @@ import type { CourseDay, CourseSession, PlanCalendar, WorkPlan } from '../../api
 import { Alert, Badge, Card, MonthPicker } from '../../components/ui';
 import { courseSessionLabels, fmtDate, fmtDateTime, hoursLabel, planStatusLabels, planTone, weekdays } from '../../format';
 import { useLoad } from '../../useLoad';
+import { useTerm, useTermMonth } from '../../auth/TermContext';
 import { dayTone } from '../../planColors';
 
 const headers = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
 export default function PlanPage() {
-  const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
+  const { isArchive } = useTerm();
+  const termMonth = useTermMonth();
+  const [year, setYear] = useState(termMonth.year);
+  const [month, setMonth] = useState(termMonth.month);
 
   const calendar = useLoad(() => api.get<PlanCalendar>(`/api/work-plans/me/calendar?year=${year}&month=${month}`), [year, month]);
   const plan = useLoad(() => api.get<WorkPlan>(`/api/work-plans/me?year=${year}&month=${month}`).catch(() => null), [year, month]);
 
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [note, setNote] = useState('');
-  const [message, setMessage] = useState<{ kind: 'error' | 'warn' | 'info'; text: string; iban?: boolean } | null>(null);
+  // Gün seçimi uyarıları takvimin üstünde, gönderme / kaydetme sonucu düğmelerin hemen üstünde gösterilir.
+  const [message, setMessage] = useState<Message | null>(null);
+  const [result, setResult] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
 
   // Takvim yüklenince seçimleri sunucudaki duruma getir.
@@ -85,6 +89,7 @@ export default function PlanPage() {
       }
     }
     setMessage(null);
+    setResult(null);
     setPicked((p) => {
       const copy = new Set(p);
       if (copy.has(date)) copy.delete(date);
@@ -94,12 +99,24 @@ export default function PlanPage() {
   }
 
   async function save(submit = true) {
-    if (submit && missing.length > 0) {
-      setMessage({ kind: 'warn', text: `Plan gönderilemedi: ${weeksText(missing)} haftasında en az ${cal?.minDaysPerWeek ?? 1} gün seçmelisiniz.` });
+    const verb = submit ? 'Plan gönderilemedi' : 'Taslak kaydedilemedi';
+    const problems: string[] = [];
+    if (!cal) problems.push(calendar.error || 'Takvim yüklenemedi; sayfayı yenileyin.');
+    else if (isArchive) problems.push('Geçmiş dönem görüntüleniyor; plan yalnızca etkin dönemde gönderilebilir.');
+    else if (!canEdit) problems.push(status === 'Submitted' || status === 'Resubmitted'
+      ? 'Bu ayın planı zaten gönderildi. Değişiklik için fakülte sekreterinin düzenleme istemesi gerekir.'
+      : `Bu ay için plan gönderilemez: plan en geç ${fmtDate(cal.editDeadline)} tarihine kadar, en erken bir önceki ayın başında gönderilebilir.`);
+    else {
+      if (picked.size === 0) problems.push('Takvimden en az bir çalışma günü seçin.');
+      if (submit && picked.size > 0) missing.forEach((w) => problems.push(`${shortDate(w.start)}–${shortDate(w.end)} haftasında en az ${cal.minDaysPerWeek} gün seçmelisiniz (seçilen: ${w.chosen}).`));
+    }
+    if (problems.length > 0) {
+      setResult({ kind: 'error', text: `${verb}:`, items: problems });
       return;
     }
     setBusy(true);
     setMessage(null);
+    setResult(null);
     try {
       await api.put('/api/work-plans/me', {
         year,
@@ -110,14 +127,14 @@ export default function PlanPage() {
       });
       calendar.reload();
       plan.reload();
-      setMessage({
+      setResult({
         kind: 'info',
         text: submit
           ? 'Planınız gönderildi ve geçerli. Değişiklik gerekirse fakülte sekreteri düzenleme isteyebilir.'
           : 'Taslak kaydedildi. Taslak gönderilmediği için izin ve devam için geçerli değildir; son tarihe kadar gönderin.',
       });
     } catch (err) {
-      setMessage(failure(err, 'Plan kaydedilemedi.'));
+      setResult(failure(err, `${verb}. Sunucuya ulaşılamadı; biraz sonra tekrar deneyin.`, `${verb}:`));
     } finally {
       setBusy(false);
     }
@@ -141,14 +158,14 @@ export default function PlanPage() {
           </div>
 
           {calendar.error && <Alert>{calendar.error}</Alert>}
-          {message && <Alert kind={message.kind}>{message.text}{message.iban && <> <Link to="/profil">Profilime git</Link></>}</Alert>}
+          {message && <MessageBox m={message} />}
           {cal && (status === 'Submitted' || status === 'Resubmitted') && (
             <Alert kind="info">Planınız gönderildi ve geçerli. Değişiklik gerekirse fakülte sekreteri düzenleme isteyebilir ya da planı düzeltebilir.</Alert>
           )}
           {cal && status === 'Draft' && canEdit && (
             <Alert kind="warn">Bu plan taslak; gönderilmediği için izin ve devam için geçerli değil. {fmtDate(cal.editDeadline)} tarihine kadar gönderin.</Alert>
           )}
-          {cal && !canEdit && !status && <Alert kind="info">Bu ay için plan gönderilemez (plan, ayın {fmtDate(cal.editDeadline)} tarihine kadar gönderilebilir; bir önceki ayın başından itibaren açılır).</Alert>}
+          {cal && !canEdit && !status && !isArchive && <Alert kind="info">Bu ay için plan gönderilemez (plan, ayın {fmtDate(cal.editDeadline)} tarihine kadar gönderilebilir; bir önceki ayın başından itibaren açılır).</Alert>}
           {status === 'RevisionRequested' && (
             <Alert kind="warn">
               <strong>Fakülte sekreteri düzenleme istedi:</strong> {cal?.reviewNote ?? plan.data?.reviewNote}
@@ -208,12 +225,13 @@ export default function PlanPage() {
             <span>Not (isteğe bağlı)</span>
             <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} disabled={!canEdit} maxLength={1000} />
           </label>
+          {result && <div role="alert" style={{ marginBottom: 12 }} ref={(el) => el?.scrollIntoView({ block: 'nearest' })}><MessageBox m={result} /></div>}
           <div className="row">
-            <button className="btn primary" disabled={!canEdit || busy || picked.size === 0} onClick={() => save(true)}>
+            <button className="btn primary" disabled={busy || isArchive} onClick={() => save(true)}>
               {busy ? 'Kaydediliyor…' : status === 'RevisionRequested' ? 'Yeniden Gönder' : 'Planı Gönder'}
             </button>
             {status !== 'RevisionRequested' && (
-              <button className="btn" disabled={!canEdit || busy || picked.size === 0} onClick={() => save(false)}>
+              <button className="btn" disabled={busy || isArchive} onClick={() => save(false)}>
                 Taslak olarak kaydet
               </button>
             )}
@@ -244,9 +262,23 @@ export default function PlanPage() {
   );
 }
 
-function failure(err: unknown, fallback: string): { kind: 'error' | 'warn'; text: string; iban?: boolean } {
+interface Message { kind: 'error' | 'warn' | 'info'; text: string; items?: string[]; iban?: boolean }
+
+function MessageBox({ m }: { m: Message }) {
+  return (
+    <Alert kind={m.kind}>
+      {m.items && m.items.length > 0 ? <strong>{m.text}</strong> : m.text}
+      {m.items && m.items.length > 0 && <ul className="error-list">{m.items.map((x) => <li key={x}>{x}</li>)}</ul>}
+      {m.iban && <> <Link to="/profil">Profilime git</Link></>}
+    </Alert>
+  );
+}
+
+function failure(err: unknown, fallback: string, title?: string): Message {
   if (!(err instanceof ApiError)) return { kind: 'error', text: fallback };
   if (err.fieldErrors.Iban || err.fieldErrors.iban) return { kind: 'warn', text: "IBAN'ı giriniz. Gün seçimini kaydedebilmek için önce IBAN bilginizi kaydetmelisiniz.", iban: true };
+  const details = Object.values(err.fieldErrors).flat();
+  if (title) return { kind: 'error', text: title, items: details.length ? details : [err.message] };
   return { kind: 'error', text: errorText(err) };
 }
 
@@ -256,9 +288,10 @@ function errorText(err: ApiError): string {
 }
 
 function CourseDays({ onSaved }: { onSaved: () => void }) {
+  const { isArchive } = useTerm();
   const days = useLoad(() => api.get<CourseDay[]>('/api/students/me/course-days'), []);
   const [selected, setSelected] = useState<Record<string, CourseSession>>({});
-  const [message, setMessage] = useState<{ kind: 'error' | 'warn' | 'info'; text: string; iban?: boolean } | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
 
   useEffect(() => {
     const next: Record<string, CourseSession> = {};
@@ -289,7 +322,7 @@ function CourseDays({ onSaved }: { onSaved: () => void }) {
 
   return (
     <Card title="Ders günlerim" subtitle="Derslerinizin olduğu günleri ve zamanını girin; takvimde işaretlenir.">
-      {message && <Alert kind={message.kind}>{message.text}{message.iban && <> <Link to="/profil">Profilime git</Link></>}</Alert>}
+      {message && <MessageBox m={message} />}
       <div className="course-days">
         {weekdays.slice(0, 5).map((w) => {
           const on = w.value in selected;
@@ -308,9 +341,11 @@ function CourseDays({ onSaved }: { onSaved: () => void }) {
           );
         })}
       </div>
-      <div className="row" style={{ marginTop: 12 }}>
-        <button className="btn primary" onClick={save}>Kaydet</button>
-      </div>
+      {!isArchive && (
+        <div className="row" style={{ marginTop: 12 }}>
+          <button className="btn primary" onClick={save}>Kaydet</button>
+        </div>
+      )}
     </Card>
   );
 }

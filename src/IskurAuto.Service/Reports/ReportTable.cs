@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace IskurAuto.Service.Reports;
 
 public enum ReportKind
@@ -25,7 +27,19 @@ public enum ReportKind
     MonthlyStatement = 8,
 
     /// <summary>Detaylı puantaj: her gün için 1 = çalıştı, İ = izinli, G = gelmedi; plansız gün boş.</summary>
-    DetailedTimesheet = 9
+    DetailedTimesheet = 9,
+
+    /// <summary>
+    /// Ödeme özeti (Excel 1): T.C. kimlik no, ad soyad, telefon, IBAN, çalışma saati ve ödenecek tutar.
+    /// Ay verilirse o ay, verilmezse dönemin tamamı.
+    /// </summary>
+    PaymentSummary = 10,
+
+    /// <summary>
+    /// Çalışma tarihleri (Excel 2): her kişinin çalıştığı her gün ayrı satırda; ikinci sayfada kişi bazında özet.
+    /// Ay verilirse o ay, verilmezse dönemin tamamı.
+    /// </summary>
+    WorkDates = 11
 }
 
 public enum ReportFormat
@@ -42,6 +56,14 @@ public sealed class ReportTable
     public IReadOnlyList<string> Columns { get; init; } = Array.Empty<string>();
 
     public IReadOnlyList<IReadOnlyList<object?>> Rows { get; init; } = Array.Empty<IReadOnlyList<object?>>();
+
+    /// <summary>Excel sayfasının adı; boşsa başlıktan üretilir.</summary>
+    [JsonIgnore]
+    public string? SheetName { get; init; }
+
+    /// <summary>Yalnızca Excel dosyasında yer alan ikinci sayfa.</summary>
+    [JsonIgnore]
+    public ReportTable? SecondSheet { get; init; }
 }
 
 public sealed record ReportFile(byte[] Content, string ContentType, string FileName);

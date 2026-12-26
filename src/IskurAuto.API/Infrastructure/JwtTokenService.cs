@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using IskurAuto.Core.Entities;
+using IskurAuto.Core.Enums;
 using IskurAuto.Core.Interfaces;
 using IskurAuto.Service.Abstractions;
 using Microsoft.Extensions.Options;
@@ -42,17 +43,21 @@ public sealed class JwtTokenService : ITokenService
             SecurityAlgorithms.HmacSha256);
     }
 
-    public TokenResult CreateToken(User user)
+    public TokenResult CreateToken(User user, UserRole? actingRole = null)
     {
         var now = _clock.UtcNow;
         var expires = now.AddMinutes(_options.ExpirationMinutes);
+
+        // "role" yetki denetimi içindir (başkan yardımcısı = bölüm başkanı yetkisi), "acting" seçili görevi taşır.
+        var acting = actingRole ?? user.Role;
 
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new(AppClaimTypes.UserId, user.Id.ToString()),
-            new(AppClaimTypes.Role, user.Role.ToString()),
+            new(AppClaimTypes.Role, UserRoles.Permission(acting).ToString()),
+            new(AppClaimTypes.ActingRole, acting.ToString()),
             new(AppClaimTypes.Email, user.Email)
         };
 

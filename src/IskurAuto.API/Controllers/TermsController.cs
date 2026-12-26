@@ -13,14 +13,14 @@ namespace IskurAuto.API.Controllers;
 [ApiController]
 [Route("api/terms")]
 [Produces("application/json")]
-[Authorize(Roles = AppRoles.FacultyAdmin + "," + AppRoles.DepartmentHead + "," + AppRoles.Advisor)]
+[Authorize(Roles = AppRoles.FacultyAdmin + "," + AppRoles.DepartmentHead + "," + AppRoles.Advisor + "," + AppRoles.Student)]
 public class TermsController : ControllerBase
 {
     private readonly IProgramTermService _terms;
 
     public TermsController(IProgramTermService terms) => _terms = terms;
 
-    /// <summary>Tüm dönemler, yeniden eskiye. Etkin dönem <c>isActive=true</c>.</summary>
+    /// <summary>Tüm dönemler, yeniden eskiye (öğrenci: yalnızca kayıtlı olduğu dönemler). Etkin dönem <c>isActive=true</c>.</summary>
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ProgramTermDto>>> List(CancellationToken ct)
         => Ok(await _terms.ListAsync(ct));

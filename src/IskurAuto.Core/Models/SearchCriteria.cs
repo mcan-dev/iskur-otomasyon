@@ -4,7 +4,7 @@ namespace IskurAuto.Core.Models;
 
 /// <summary>
 /// Öğrenci arama kriterleri (belge madde 10: bölüm, sorumlu personel, yıl, çalışma durumu vb. filtreler).
-/// Bir kriter null ise o filtre uygulanmaz. Rol kapsamı (örn. birim sorumlusu sadece kendi bölümü)
+/// Bir kriter null ise o filtre uygulanmaz. Rol kapsamı (örn. bölüm başkanı sadece kendi bölümü)
 /// kullanıcı girdisiyle değil, servis katmanında zorla bu alanlara yazılır.
 /// </summary>
 public class StudentSearchCriteria
@@ -41,8 +41,9 @@ public class AuditLogSearchCriteria
 
 public class WorkPlanSearchCriteria
 {
-    public int Year { get; set; }
-    public int Month { get; set; }
+    /// <summary>Yıl ve ay boşsa dönemin bütün planları.</summary>
+    public int? Year { get; set; }
+    public int? Month { get; set; }
     public int? StudentId { get; set; }
     public int? DepartmentId { get; set; }
     public int? AdvisorUserId { get; set; }

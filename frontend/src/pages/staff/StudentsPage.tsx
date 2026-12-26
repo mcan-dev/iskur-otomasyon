@@ -4,6 +4,7 @@ import { api, ApiError } from '../../api/client';
 import type { BulkAssignResult, Department, Paged, StudentSummary, User, WorkUnit } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
 import { Alert, Badge, Card, Empty, Field, Modal, Pager, PhoneInput } from '../../components/ui';
+import { useTerm } from '../../auth/TermContext';
 import { useLoad } from '../../useLoad';
 import { Filters } from './parts';
 
@@ -23,7 +24,7 @@ export default function StudentsPage() {
   const [departmentId, setDepartmentId] = useState('');
   const [advisorId, setAdvisorId] = useState('');
   const [year, setYear] = useState('');
-  const [active, setActive] = useState('true');
+  const [active, setActive] = useState(useTerm().isArchive ? '' : 'true');
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [creating, setCreating] = useState(false);

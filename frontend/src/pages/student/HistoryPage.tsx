@@ -6,6 +6,7 @@ import {
   fmtDate, fmtDateTime, hoursLabel, leaveStatusLabels, leaveTone, monthYear, outcomeLabels, outcomeTone, planStatusLabels, planTone, leaveReasonLabels,
 } from '../../format';
 import { useLoad } from '../../useLoad';
+import { useTerm, useTermMonth } from '../../auth/TermContext';
 
 type Tab = 'summary' | 'plans' | 'leaves' | 'absences' | 'attendance';
 const tabs: { id: Tab; label: string }[] = [
@@ -17,13 +18,11 @@ const tabs: { id: Tab; label: string }[] = [
 ];
 
 export default function HistoryPage() {
-  const thisYear = new Date().getFullYear();
-  const [year, setYear] = useState(thisYear);
+  const term = useTerm();
   const [tab, setTab] = useState<Tab>('summary');
-  const years = Array.from({ length: 6 }, (_, i) => thisYear - i);
 
   return (
-    <Card title="Geçmiş kayıtlarım" subtitle="Önceki ay ve yıllara ait kayıtlarınız.">
+    <Card title="Geçmiş kayıtlarım" subtitle="Programda bulunduğunuz her dönemin plan, çalışma, izin ve devam kayıtları. Geçmiş dönemi görmek için dönemi değiştirin.">
       <div className="row between" style={{ marginBottom: 12 }}>
         <div className="tabs">
           {tabs.map((t) => (
@@ -32,17 +31,18 @@ export default function HistoryPage() {
             </button>
           ))}
         </div>
-        {tab !== 'summary' && (
-        <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
-          {years.map((y) => <option key={y} value={y}>{y}</option>)}
-        </select>
-        )}
+        <label className="row">
+          Dönem
+          <select value={term.selected?.id ?? ''} onChange={(e) => term.select(Number(e.target.value))}>
+            {term.terms.map((t) => <option key={t.id} value={t.id}>{t.label}{t.isActive ? ' (etkin)' : ''}</option>)}
+          </select>
+        </label>
       </div>
       {tab === 'summary' && <Summary />}
-      {tab === 'plans' && <Plans year={year} />}
-      {tab === 'leaves' && <Leaves year={year} />}
-      {tab === 'absences' && <Absences year={year} />}
-      {tab === 'attendance' && <Records year={year} />}
+      {tab === 'plans' && <Plans />}
+      {tab === 'leaves' && <Leaves />}
+      {tab === 'absences' && <Absences />}
+      {tab === 'attendance' && <Records />}
     </Card>
   );
 }
@@ -51,9 +51,9 @@ const weekdayName = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateStr
 
 /** Seçilen ayda kaç saat çalışıldığını ve hangi günlerde çalışıldığını gösterir. */
 function Summary() {
-  const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
+  const termMonth = useTermMonth();
+  const [year, setYear] = useState(termMonth.year);
+  const [month, setMonth] = useState(termMonth.month);
   const data = useLoad(() => api.get<AttendanceComparison>(`/api/attendance/me/comparison?year=${year}&month=${month}`), [year, month]);
   const c = data.data;
 
@@ -106,18 +106,20 @@ function Summary() {
   );
 }
 
-function Plans({ year }: { year: number }) {
+function Plans() {
   const plans = useLoad(() => api.get<WorkPlan[]>('/api/work-plans/me/history'), []);
-  const rows = (plans.data ?? []).filter((p) => p.year === year).sort((a, b) => b.month - a.month);
+  const rows = [...(plans.data ?? [])].sort((a, b) => b.year - a.year || b.month - a.month);
   if (plans.error) return <Alert>{plans.error}</Alert>;
-  if (rows.length === 0) return <Empty>Bu yıl için plan yok.</Empty>;
+  if (plans.loading) return <p className="muted">Yükleniyor…</p>;
+  if (rows.length === 0) return <Empty>Bu dönemde plan yok.</Empty>;
   return (
     <table className="table">
-      <thead><tr><th>Dönem</th><th>Gün</th><th>Saat</th><th>Durum</th><th>Not</th></tr></thead>
+      <thead><tr><th>Ay</th><th>Seçilen günler</th><th>Gün</th><th>Saat</th><th>Durum</th><th>Not</th></tr></thead>
       <tbody>
         {rows.map((p) => (
           <tr key={p.id}>
             <td>{monthYear(p.year, p.month)}</td>
+            <td>{p.days.map((d) => d.date).sort().map((d) => <span key={d} className="pill">{Number(d.slice(8))} {weekdayName(d).slice(0, 3)}</span>)}</td>
             <td>{p.plannedDays}</td>
             <td>{p.plannedHours}</td>
             <td><Badge tone={planTone[p.status]}>{planStatusLabels[p.status]}</Badge></td>
@@ -129,10 +131,11 @@ function Plans({ year }: { year: number }) {
   );
 }
 
-function Leaves({ year }: { year: number }) {
-  const leaves = useLoad(() => api.get<Leave[]>(`/api/leaves/me?year=${year}`), [year]);
+function Leaves() {
+  const leaves = useLoad(() => api.get<Leave[]>('/api/leaves/me'), []);
   if (leaves.error) return <Alert>{leaves.error}</Alert>;
-  if (!leaves.data?.length) return <Empty>Bu yıl için izin kaydı yok.</Empty>;
+  if (leaves.loading) return <p className="muted">Yükleniyor…</p>;
+  if (!leaves.data?.length) return <Empty>Bu dönemde izin kaydı yok.</Empty>;
   return (
     <table className="table">
       <thead><tr><th>Tarih</th><th>Süre</th><th>Gerekçe</th><th>Durum</th></tr></thead>
@@ -150,10 +153,11 @@ function Leaves({ year }: { year: number }) {
   );
 }
 
-function Absences({ year }: { year: number }) {
-  const absences = useLoad(() => api.get<Absence[]>(`/api/absences/me?year=${year}`), [year]);
+function Absences() {
+  const absences = useLoad(() => api.get<Absence[]>('/api/absences/me'), []);
   if (absences.error) return <Alert>{absences.error}</Alert>;
-  if (!absences.data?.length) return <Empty>Bu yıl için devamsızlık kaydı yok.</Empty>;
+  if (absences.loading) return <p className="muted">Yükleniyor…</p>;
+  if (!absences.data?.length) return <Empty>Bu dönemde devamsızlık kaydı yok.</Empty>;
   return (
     <table className="table">
       <thead><tr><th>Tarih</th><th>Not</th><th></th></tr></thead>
@@ -170,10 +174,11 @@ function Absences({ year }: { year: number }) {
   );
 }
 
-function Records({ year }: { year: number }) {
-  const records = useLoad(() => api.get<Attendance[]>(`/api/attendance/me?year=${year}`), [year]);
+function Records() {
+  const records = useLoad(() => api.get<Attendance[]>('/api/attendance/me'), []);
   if (records.error) return <Alert>{records.error}</Alert>;
-  if (!records.data?.length) return <Empty>Bu yıl için devam kaydı yok.</Empty>;
+  if (records.loading) return <p className="muted">Yükleniyor…</p>;
+  if (!records.data?.length) return <Empty>Bu dönemde devam kaydı yok.</Empty>;
   return (
     <table className="table">
       <thead><tr><th>Tarih</th><th>Kayıt zamanı</th><th></th></tr></thead>

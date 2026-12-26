@@ -182,7 +182,7 @@ public class LeaveService : ILeaveService
         foreach (var leave in created)
             await _leaves.AddAsync(leave);
 
-        // Rapor 07: izin anında kesinleşir; bildirim sorumlu personele (yoksa birim sorumlusuna) gider.
+        // Rapor 07: izin anında kesinleşir; bildirim sorumlu personele (yoksa bölüm başkanına) gider.
         var dayText = string.Join(", ", days.Select(Format));
         await _notifier.NotifyStudentStaffAsync(student, NotificationType.LeaveTaken, "İzin kullanıldı",
             $"{student.User.FullName}: {dayText} ({TurkishText.LeaveReason(request.Reason)}). Kalan hak: {balance.Remaining - days.Count:0.##} gün.", "/izinler");

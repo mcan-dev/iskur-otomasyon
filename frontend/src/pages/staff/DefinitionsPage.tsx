@@ -1,16 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../../api/client';
-import type { Department, ExamPeriod, Holiday, LeavePolicy, ProgramTerm, Role, User, WorkUnit } from '../../api/types';
+import type { Department, DepartmentManagement, ExamPeriod, Holiday, LeavePolicy, ProgramTerm, Role, User, WorkUnit } from '../../api/types';
 import { useTerm } from '../../auth/TermContext';
 import { Alert, Badge, Card, Empty, Field, Modal, PhoneInput } from '../../components/ui';
 import { academicYearOf, fmtDate } from '../../format';
 import { roleLabels } from '../../layout/menu';
 import { useLoad } from '../../useLoad';
 
-type Tab = 'terms' | 'departments' | 'units' | 'staff' | 'holidays' | 'exams' | 'policy';
+type Tab = 'terms' | 'management' | 'departments' | 'units' | 'staff' | 'holidays' | 'exams' | 'policy';
 
 const tabs: { id: Tab; label: string }[] = [
   { id: 'terms', label: 'Program dönemleri' },
+  { id: 'management', label: 'Bölüm yönetimi' },
   { id: 'departments', label: 'Bölümler' },
   { id: 'units', label: 'Çalışma birimleri' },
   { id: 'staff', label: 'Personel hesapları' },
@@ -22,7 +24,9 @@ const tabs: { id: Tab; label: string }[] = [
 const msg = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
 
 export default function DefinitionsPage() {
-  const [tab, setTab] = useState<Tab>('terms');
+  const [params, setParams] = useSearchParams();
+  const tab = tabs.find((t) => t.id === params.get('sekme'))?.id ?? 'terms';
+  const setTab = (id: Tab) => setParams({ sekme: id }, { replace: true });
   return (
     <>
       <div className="tabs">
@@ -31,6 +35,7 @@ export default function DefinitionsPage() {
         ))}
       </div>
       {tab === 'terms' && <Terms />}
+      {tab === 'management' && <Management />}
       {tab === 'departments' && <Departments />}
       {tab === 'units' && <Units />}
       {tab === 'staff' && <Staff />}
@@ -49,12 +54,13 @@ function Terms() {
   const active = list.data?.find((t) => t.isActive) ?? null;
   // Dönemler akademik yıldır: etkin dönem 2026-2027 ise yeni dönem varsayılan olarak 2027-2028 gelir.
   const nextYear = active ? active.year + 1 : academicYearOf(new Date());
-  const defaults = (y: number) => ({ year: String(y), name: '', startDate: `${y}-09-01`, endDate: `${y + 1}-06-30` });
+  const defaults = (y: number) => ({ year: String(y), name: '', startDate: `${y}-09-01`, endDate: `${y + 1}-06-30`, dailyWage: String(active?.dailyWage ?? 1375) });
   const [v, setV] = useState(() => defaults(nextYear));
-  useEffect(() => { setV(defaults(nextYear)); }, [nextYear]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { setV(defaults(nextYear)); }, [nextYear, active?.dailyWage]);
   const label = (y: number | string) => (y ? `${y}-${Number(y) + 1}` : '');
   const [confirming, setConfirming] = useState(false);
-  const [edit, setEdit] = useState<{ name: string; startDate: string; endDate: string } | null>(null);
+  const [edit, setEdit] = useState<{ name: string; startDate: string; endDate: string; dailyWage: string } | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -62,7 +68,7 @@ function Terms() {
     setError('');
     setBusy(true);
     try {
-      await api.post('/api/terms', { year: Number(v.year), name: v.name.trim() || null, startDate: v.startDate, endDate: v.endDate });
+      await api.post('/api/terms', { year: Number(v.year), name: v.name.trim() || null, startDate: v.startDate, endDate: v.endDate, dailyWage: Number(v.dailyWage) });
       setConfirming(false);
       setV(defaults(Number(v.year) + 1));
       list.reload();
@@ -80,7 +86,7 @@ function Terms() {
     if (!edit) return;
     setError('');
     try {
-      await api.put('/api/terms/active', { name: edit.name.trim() || null, startDate: edit.startDate, endDate: edit.endDate });
+      await api.put('/api/terms/active', { name: edit.name.trim() || null, startDate: edit.startDate, endDate: edit.endDate, dailyWage: Number(edit.dailyWage) });
       setEdit(null);
       list.reload();
       await term.reload();
@@ -97,17 +103,18 @@ function Terms() {
         {list.data && list.data.length > 0 && (
           <div className="scroll-x">
             <table className="table">
-              <thead><tr><th>Dönem</th><th>Ad</th><th>Tarihler</th><th>Durum</th><th /></tr></thead>
+              <thead><tr><th>Dönem</th><th>Ad</th><th>Tarihler</th><th>Günlük ücret</th><th>Durum</th><th /></tr></thead>
               <tbody>
                 {list.data.map((t) => (
                   <tr key={t.id}>
                     <td><strong>{t.label}</strong></td>
                     <td>{t.name}</td>
                     <td>{fmtDate(t.startDate)} – {fmtDate(t.endDate)}</td>
+                    <td>{t.dailyWage.toLocaleString('tr-TR')} TL</td>
                     <td><Badge tone={t.isActive ? 'green' : 'gray'}>{t.isActive ? 'Etkin' : 'Arşiv (salt okunur)'}</Badge></td>
                     <td className="right-cell">
                       {t.isActive ? (
-                        !term.isArchive && <button className="btn small" onClick={() => setEdit({ name: t.name, startDate: t.startDate, endDate: t.endDate })}>Düzenle</button>
+                        !term.isArchive && <button className="btn small" onClick={() => setEdit({ name: t.name, startDate: t.startDate, endDate: t.endDate, dailyWage: String(t.dailyWage) })}>Düzenle</button>
                       ) : (
                         <button className="btn small" onClick={() => term.select(t.id)}>Görüntüle</button>
                       )}
@@ -119,7 +126,7 @@ function Terms() {
           </div>
         )}
       </Card>
-      <Card title="Yeni dönem başlat" subtitle={active ? `Başlatıldığında ${active.label} dönemi arşive alınır ve açık program katılımları kapatılır.` : 'İlk program dönemini başlatın.'}>
+      <Card title="Yeni dönem aç" subtitle={active ? `Başlatıldığında ${active.label} dönemi arşive alınır ve açık program katılımları kapatılır.` : 'İlk program dönemini başlatın.'}>
         {term.isArchive ? (
           <Alert kind="info">Yeni dönemi başlatmak için üst çubuktan etkin dönemi seçin.</Alert>
         ) : (
@@ -132,7 +139,8 @@ function Terms() {
             <Field label="Ad (isteğe bağlı)" hint={`Boş bırakılırsa "${label(v.year || nextYear)} Dönemi".`}><input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} maxLength={150} /></Field>
             <Field label="Başlangıç"><input type="date" value={v.startDate} onChange={(e) => setV({ ...v, startDate: e.target.value })} required /></Field>
             <Field label="Bitiş" hint="Bitiş tarihinin bulunduğu ay son ay sayılır; son ayda izin hakkının tamamı kullanılamaz."><input type="date" value={v.endDate} onChange={(e) => setV({ ...v, endDate: e.target.value })} required /></Field>
-            <button className="btn primary wide">Dönemi başlat</button>
+            <Field label="Günlük ücret (TL)" hint="Ödeme özetinde çalışılan gün sayısıyla çarpılır."><input type="number" min={1} step="0.01" value={v.dailyWage} onChange={(e) => setV({ ...v, dailyWage: e.target.value })} required /></Field>
+            <button className="btn primary wide">Yeni dönemi aç</button>
           </form>
         )}
       </Card>
@@ -154,11 +162,87 @@ function Terms() {
             <Field label="Ad"><input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} maxLength={150} /></Field>
             <Field label="Başlangıç"><input type="date" value={edit.startDate} onChange={(e) => setEdit({ ...edit, startDate: e.target.value })} required /></Field>
             <Field label="Bitiş"><input type="date" value={edit.endDate} onChange={(e) => setEdit({ ...edit, endDate: e.target.value })} required /></Field>
+            <Field label="Günlük ücret (TL)" hint="Ödeme özetinde çalışılan gün sayısıyla çarpılır."><input type="number" min={1} step="0.01" value={edit.dailyWage} onChange={(e) => setEdit({ ...edit, dailyWage: e.target.value })} required /></Field>
             <button className="btn primary wide">Kaydet</button>
           </form>
         </Modal>
       )}
     </div>
+  );
+}
+
+/* ── Bölüm yönetimi ───────────────────────────────────────── */
+
+function Management() {
+  const list = useLoad(() => api.get<DepartmentManagement[]>('/api/department-management'), []);
+  const [editing, setEditing] = useState<DepartmentManagement | null>(null);
+  return (
+    <Card title="Bölüm yönetimi" subtitle="Bölüm başkanını ve başkan yardımcılarını belirleyin. Bu kişiler tek hesapla girer ve sağ üstteki menüden öğretim elemanı rolüne geçebilir. Görevi biten kişi öğretim elemanı olarak kalır.">
+      {list.error && <Alert>{list.error}</Alert>}
+      {list.loading && <p className="muted">Yükleniyor…</p>}
+      {list.data && (
+        <div className="scroll-x">
+          <table className="table">
+            <thead><tr><th>Bölüm</th><th>Bölüm başkanı</th><th>Başkan yardımcıları</th><th /></tr></thead>
+            <tbody>
+              {list.data.map((d) => (
+                <tr key={d.departmentId}>
+                  <td><strong>{d.departmentName}</strong></td>
+                  <td>{d.head?.fullName ?? <span className="muted">Belirlenmedi</span>}</td>
+                  <td>{d.deputies.length ? d.deputies.map((u) => <div key={u.id}>{u.fullName}</div>) : <span className="muted">Belirlenmedi</span>}</td>
+                  <td className="right-cell"><button className="btn small" onClick={() => setEditing(d)}>Belirle</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {editing && <ManagementForm item={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); list.reload(); }} />}
+    </Card>
+  );
+}
+
+function ManagementForm({ item, onClose, onDone }: { item: DepartmentManagement; onClose: () => void; onDone: () => void }) {
+  const [head, setHead] = useState(item.head ? String(item.head.id) : '');
+  const [deputies, setDeputies] = useState<number[]>(item.deputies.map((d) => d.id));
+  const [error, setError] = useState('');
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setError('');
+    try {
+      await api.put(`/api/department-management/${item.departmentId}`, { headUserId: Number(head), deputyUserIds: deputies });
+      onDone();
+    } catch (err) {
+      setError(err instanceof ApiError ? Object.values(err.fieldErrors).flat().join(' ') || err.message : 'Kaydedilemedi.');
+    }
+  }
+
+  return (
+    <Modal title={item.departmentName} onClose={onClose}>
+      <form onSubmit={submit}>
+        {error && <Alert>{error}</Alert>}
+        <Field label="Bölüm başkanı">
+          <select value={head} onChange={(e) => { setHead(e.target.value); setDeputies((x) => x.filter((id) => id !== Number(e.target.value))); }} required>
+            <option value="">Seçin</option>
+            {item.members.map((u) => <option key={u.id} value={u.id}>{u.fullName}</option>)}
+          </select>
+        </Field>
+        <div className="field">
+          <span>Başkan yardımcıları (en fazla 3)</span>
+          <div className="check-list">
+            {item.members.filter((u) => String(u.id) !== head).sort((a, b) => Number(b.role === 'DeputyHead') - Number(a.role === 'DeputyHead')).map((u) => (
+              <label key={u.id}>
+                <input type="checkbox" checked={deputies.includes(u.id)} disabled={!deputies.includes(u.id) && deputies.length >= 3}
+                  onChange={(e) => setDeputies((x) => (e.target.checked ? [...x, u.id] : x.filter((id) => id !== u.id)))} />
+                {u.fullName}
+              </label>
+            ))}
+          </div>
+        </div>
+        <button className="btn primary wide" style={{ marginTop: 12 }}>Kaydet</button>
+      </form>
+    </Modal>
   );
 }
 
@@ -287,7 +371,7 @@ function NameForm({ title, initial, withCode, withDescription, onClose, onSave }
 
 /* ── Personel hesapları ───────────────────────────────────── */
 
-const staffRoles: Exclude<Role, 'Student'>[] = ['FacultyAdmin', 'DepartmentHead', 'Advisor'];
+const staffRoles: Exclude<Role, 'Student'>[] = ['FacultyAdmin', 'DepartmentHead', 'DeputyHead', 'Advisor'];
 
 function Staff() {
   const [role, setRole] = useState('');

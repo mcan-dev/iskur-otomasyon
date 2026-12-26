@@ -23,6 +23,8 @@ export const auditActions: Record<string, string> = {
   'User.Activated': 'Hesap aktif edildi',
   'User.ApplicationRejected': 'Hesap başvurusu reddedildi',
   'User.Deactivated': 'Hesap pasif yapıldı',
+  'User.RoleSwitched': 'Rol değiştirildi',
+  'Department.ManagementChanged': 'Bölüm başkanı / yardımcıları belirlendi',
   'Department.Created': 'Bölüm eklendi',
   'Department.Updated': 'Bölüm güncellendi',
   'WorkUnit.Created': 'Çalışma birimi eklendi',

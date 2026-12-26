@@ -32,6 +32,11 @@ public sealed class CurrentUser : ICurrentUser
         }
     }
 
+    public UserRole? ActingRole
+        => Enum.TryParse<UserRole>(Principal?.FindFirst(AppClaimTypes.ActingRole)?.Value, out var role) && Enum.IsDefined(role)
+            ? role
+            : Role;
+
     public int? DepartmentId
         => int.TryParse(Principal?.FindFirst(AppClaimTypes.DepartmentId)?.Value, out var id) ? id : null;
 

@@ -135,6 +135,7 @@ public static class TurkishNaming
         ["PhoneNumber"] = "Telefon",
         ["PasswordHash"] = "SifreOzeti",
         ["Role"] = "Rol",
+        ["DailyWage"] = "GunlukUcret",
         ["LastLoginAt"] = "SonGirisZamani",
         ["MonthlyWorkPlanId"] = "AylikPlanId",
         ["IsLessonDay"] = "DersliGunMu",

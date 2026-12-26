@@ -18,13 +18,13 @@ public class UsersController : ControllerBase
 
     public UsersController(IUserService users) => _users = users;
 
-    /// <summary>Personel listesi. Birim sorumlusu yalnızca kendi bölümündekileri görür (sorumlu personel seçimi için).</summary>
+    /// <summary>Personel listesi. Bölüm başkanı yalnızca kendi bölümündekileri görür (sorumlu personel seçimi için).</summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<UserDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<UserDto>>> Search([FromQuery] UserSearchQuery query, CancellationToken ct)
         => Ok(await _users.SearchAsync(query, ct));
 
-    /// <summary>Personel hesabı oluşturur (Fakülte sekreteri, Birim sorumlusu veya Sorumlu personel); giriş kurumsal e-posta ile.</summary>
+    /// <summary>Personel hesabı oluşturur (Fakülte sekreteri, Bölüm başkanı veya Sorumlu personel); giriş kurumsal e-posta ile.</summary>
     [HttpPost]
     [Authorize(Roles = AppRoles.FacultyAdmin)]
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status201Created)]
@@ -49,6 +49,28 @@ public class UsersController : ControllerBase
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<UserDto>> SetActive(int id, [FromBody] SetUserActiveRequest request, CancellationToken ct)
         => Ok(await _users.SetActiveAsync(id, request.IsActive, ct));
+}
+
+/// <summary>Bölüm yönetimi: bölüm başkanı ve başkan yardımcılarının belirlenmesi.</summary>
+[ApiController]
+[Route("api/department-management")]
+[Produces("application/json")]
+[Authorize(Roles = AppRoles.FacultyAdmin)]
+public class DepartmentManagementController : ControllerBase
+{
+    private readonly IUserService _users;
+
+    public DepartmentManagementController(IUserService users) => _users = users;
+
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<DepartmentManagementDto>>> List(CancellationToken ct)
+        => Ok(await _users.ListManagementAsync(ct));
+
+    /// <summary>Başkanı ve yardımcıları belirler; görevi bitenler öğretim elemanı olarak kalır.</summary>
+    [HttpPut("{departmentId:int}")]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<DepartmentManagementDto>> Set(int departmentId, [FromBody] SetDepartmentManagementRequest request, CancellationToken ct)
+        => Ok(await _users.SetManagementAsync(departmentId, request, ct));
 }
 
 /// <summary>Bölüm tanımları.</summary>

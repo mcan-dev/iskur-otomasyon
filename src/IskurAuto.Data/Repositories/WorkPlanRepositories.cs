@@ -61,9 +61,12 @@ public class WorkPlanRepository : GenericRepository<MonthlyWorkPlan>, IWorkPlanR
 
     public async Task<IReadOnlyList<MonthlyWorkPlan>> SearchAsync(WorkPlanSearchCriteria criteria, CancellationToken ct = default)
     {
-        var query = WithDetails().AsNoTracking()
-            .Where(p => p.Year == criteria.Year && p.Month == criteria.Month);
+        var query = WithDetails().AsNoTracking().AsQueryable();
 
+        if (criteria.Year is int year)
+            query = query.Where(p => p.Year == year);
+        if (criteria.Month is int month)
+            query = query.Where(p => p.Month == month);
         if (criteria.StudentId is int studentId)
             query = query.Where(p => p.StudentProfileId == studentId);
         if (criteria.DepartmentId is int departmentId)
@@ -102,5 +105,6 @@ public class WorkPlanRepository : GenericRepository<MonthlyWorkPlan>, IWorkPlanR
             .Include(p => p.StudentProfile).ThenInclude(s => s.User)
             .Include(p => p.StudentProfile).ThenInclude(s => s.Department)
             .Include(p => p.StudentProfile).ThenInclude(s => s.AdvisorAssignments)
+            .Include(p => p.StudentProfile).ThenInclude(s => s.UnitAssignments).ThenInclude(u => u.WorkUnit)
             .Include(p => p.StudentProfile).ThenInclude(s => s.Participations);
 }

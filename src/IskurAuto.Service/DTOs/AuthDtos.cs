@@ -11,7 +11,7 @@ namespace IskurAuto.Service.DTOs;
 
 /// <summary>
 /// Giriş. Öğrenci üniversite öğrenci e-postası ve OBİS şifresiyle; personel kurumsal e-postası ve şifresiyle girer.
-/// Tüm personel (fakülte sekreteri, birim sorumlusu, sorumlu personel) aynı sayfadan girer; rolü hesabından belirlenir.
+/// Tüm personel (fakülte sekreteri, bölüm başkanı, sorumlu personel) aynı sayfadan girer; rolü hesabından belirlenir.
 /// Bu bilgiler fakültedeki İŞKUR öğrencileri için bilgi işlemden alınır; sistemde kayıt olma ekranı yoktur.
 /// </summary>
 public class LoginRequest
@@ -59,6 +59,12 @@ public class ResetPasswordRequest
     public string NewPassword { get; set; } = string.Empty;
 }
 
+/// <summary>Rol değişimi: kişi kendi görevlerinden birini seçer (ör. bölüm başkanı ↔ öğretim elemanı).</summary>
+public class SwitchRoleRequest
+{
+    public UserRole Role { get; set; }
+}
+
 public class UserDto
 {
     public int Id { get; set; }
@@ -70,8 +76,17 @@ public class UserDto
 
     public string? PhoneNumber { get; set; }
 
-    /// <summary>FacultyAdmin | DepartmentHead (birim sorumlusu) | Advisor (sorumlu personel) | Student</summary>
+    /// <summary>
+    /// FacultyAdmin | DepartmentHead (bölüm başkanı) | DeputyHead (başkan yardımcısı) | Advisor (öğretim elemanı) | Student.
+    /// Oturum yanıtlarında yetki rolüdür (başkan yardımcısında DepartmentHead); personel listesinde asıl roldür.
+    /// </summary>
     public string Role { get; set; } = string.Empty;
+
+    /// <summary>Oturumda seçili görev (yalnızca oturum yanıtlarında).</summary>
+    public string? ActingRole { get; set; }
+
+    /// <summary>Kişinin arasında geçiş yapabildiği görevler (yalnızca oturum yanıtlarında).</summary>
+    public List<string> AvailableRoles { get; set; } = new();
 
     public int? DepartmentId { get; set; }
     public string? DepartmentName { get; set; }

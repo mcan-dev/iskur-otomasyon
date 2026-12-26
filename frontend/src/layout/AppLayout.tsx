@@ -2,13 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useTerm } from '../auth/TermContext';
+import type { Role } from '../api/types';
 import { Icon } from '../components/Icon';
 import { menus, roleLabels } from './menu';
 import NotificationBell from './NotificationBell';
 import { Accessibility, BackToTop, Brand, SiteFooter } from './SiteChrome';
 
 export default function AppLayout() {
-  const { user, logout } = useAuth();
+  const { user, logout, switchRole } = useAuth();
+  const [switching, setSwitching] = useState(false);
+  const [switchError, setSwitchError] = useState(false);
   const term = useTerm();
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
@@ -41,12 +44,27 @@ export default function AppLayout() {
   // Dar ekranda menü çekmece gibi açılır, geniş ekranda daralır / genişler.
   const toggleMenu = () => (window.matchMedia('(max-width: 800px)').matches ? setDrawer((d) => !d) : setCollapsed((c) => !c));
 
+  const acting = user.actingRole ?? user.role;
+  const roles = user.availableRoles ?? [];
+
+  async function changeRole(role: Role) {
+    if (role === acting || switching) return;
+    setSwitching(true);
+    setSwitchError(false);
+    try {
+      await switchRole(role);
+    } catch {
+      setSwitching(false);
+      setSwitchError(true);
+    }
+  }
+
   const items = menus[user.role];
   const current = items.find((m) => (m.path === '/' ? location.pathname === '/' : location.pathname.startsWith(m.path)));
   const title = current?.label ?? (location.pathname.startsWith('/ogrenciler/') ? 'Öğrenci Bilgileri' : 'İŞKUR Otomasyonu');
   const initials = user.fullName
     .split(' ')
-    .filter(Boolean)
+    .filter((p) => p && !p.endsWith('.') && p !== 'Üyesi')   // unvan baş harfe katılmaz
     .slice(0, 2)
     .map((p) => p[0].toLocaleUpperCase('tr'))
     .join('');
@@ -60,7 +78,7 @@ export default function AppLayout() {
           </button>
           <Brand />
           <div className="header-actions">
-            {term.terms.length > 0 && (
+            {term.terms.length > (user.role === 'Student' ? 1 : 0) && (
               <label className={`term-switch ${term.isArchive ? 'archive' : ''}`} title="Görüntülenen program dönemi">
                 <Icon name="calendar" size={16} />
                 <span className="sr-only">Program dönemi</span>
@@ -79,7 +97,7 @@ export default function AppLayout() {
                 <span className="avatar">{initials}</span>
                 <span className="user-text">
                   <strong>{user.fullName}</strong>
-                  <span>{roleLabels[user.role]}</span>
+                  <span>{roleLabels[acting]}</span>
                 </span>
                 <Icon name="chevron" size={16} />
               </button>
@@ -90,6 +108,17 @@ export default function AppLayout() {
                     <span>{user.email}</span>
                     <span>{user.departmentName ?? 'Teknoloji Fakültesi'}</span>
                   </div>
+                  {roles.length > 1 && (
+                    <div className="role-switch" role="group" aria-label="Rol değiştir">
+                      <span className="role-switch-title">Rol değiştir</span>
+                      {roles.map((r) => (
+                        <button key={r} className={r === acting ? 'active' : ''} aria-pressed={r === acting} disabled={switching} onClick={() => changeRole(r)}>
+                          <Icon name={r === acting ? 'check' : 'user'} size={18} /> {roleLabels[r]}
+                        </button>
+                      ))}
+                      {switchError && <span className="field-error small">Rol değiştirilemedi, tekrar deneyin.</span>}
+                    </div>
+                  )}
                   {user.role === 'Student' && (
                     <Link to="/profil">
                       <Icon name="user" size={18} /> Profilim

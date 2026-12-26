@@ -12,6 +12,8 @@ public class ProgramTermDto
     public string Name { get; set; } = string.Empty;
     public DateOnly StartDate { get; set; }
     public DateOnly EndDate { get; set; }
+    /// <summary>Çalışılan gün başına ödenecek tutar (TL).</summary>
+    public decimal DailyWage { get; set; }
     public bool IsActive { get; set; }
     public DateTime? ArchivedAt { get; set; }
 }
@@ -28,6 +30,9 @@ public class StartTermRequest
     public DateOnly StartDate { get; set; }
 
     public DateOnly EndDate { get; set; }
+
+    /// <summary>Günlük ücret (TL). Boşsa mevcut dönemin ücreti korunur.</summary>
+    public decimal? DailyWage { get; set; }
 }
 
 /// <summary>Etkin dönemin adı ve tarihleri düzeltilebilir.</summary>
@@ -39,4 +44,7 @@ public class UpdateTermRequest
     public DateOnly StartDate { get; set; }
 
     public DateOnly EndDate { get; set; }
+
+    /// <summary>Günlük ücret (TL). Boşsa mevcut dönemin ücreti korunur.</summary>
+    public decimal? DailyWage { get; set; }
 }

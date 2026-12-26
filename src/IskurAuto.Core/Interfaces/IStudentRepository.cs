@@ -11,6 +11,9 @@ public interface IStudentRepository : IRepository<StudentProfile>
     /// </summary>
     Task<StudentProfile?> GetDetailAsync(int studentId, CancellationToken ct = default);
 
+    /// <summary>Kullanıcının herhangi bir dönemde program kaydı var mı?</summary>
+    Task<bool> HasAnyProfileAsync(int userId, CancellationToken ct = default);
+
     Task<StudentProfile?> GetDetailByUserIdAsync(int userId, CancellationToken ct = default);
 
     Task<bool> NationalIdExistsAsync(string nationalId, int? exceptStudentId = null, CancellationToken ct = default);

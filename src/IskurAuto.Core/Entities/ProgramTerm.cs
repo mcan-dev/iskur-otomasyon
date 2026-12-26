@@ -17,6 +17,11 @@ public class ProgramTerm : BaseEntity
     /// <summary>Program bitişi. Bitiş tarihinin bulunduğu ay "son ay" sayılır (izin kuralı).</summary>
     public DateOnly EndDate { get; set; }
 
+    /// <summary>Çalışılan her gün için öğrenciye ödenecek tutar (TL). Ödeme özeti bununla hesaplanır.</summary>
+    public decimal DailyWage { get; set; } = DefaultDailyWage;
+
+    public const decimal DefaultDailyWage = 1375m;
+
     public bool IsActive { get; set; }
 
     public DateTime? ArchivedAt { get; set; }

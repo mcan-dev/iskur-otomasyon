@@ -3,8 +3,8 @@ import { api, ApiError } from '../../api/client';
 import type { Department, ReportTable, StudentSummary, User } from '../../api/types';
 import StudentPicker from '../../components/StudentPicker';
 import { Alert, Card, Empty, Field } from '../../components/ui';
-import { monthName, reportKinds } from '../../format';
-import { useTermMonth } from '../../auth/TermContext';
+import { fmtDate, monthName, monthYear, reportKinds } from '../../format';
+import { useTerm, useTermMonth } from '../../auth/TermContext';
 import { useLoad } from '../../useLoad';
 import { Filters } from './parts';
 
@@ -49,6 +49,8 @@ export default function ReportsPage() {
   }
 
   return (
+    <div className="stack">
+    <MonthEndFiles departments={departments.data ?? []} />
     <Card title="Raporlar" subtitle="Ekrandaki tablo ile indirilen dosya aynı filtrelerle üretilir.">
       <Filters>
         <Field label="Rapor">
@@ -114,7 +116,7 @@ export default function ReportsPage() {
                 <thead><tr>{report.data.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
                 <tbody>
                   {report.data.rows.map((row, i) => (
-                    <tr key={i}>{row.map((cell, j) => <td key={j} className={kind === 'DetailedTimesheet' && j > 3 ? 'center-cell' : undefined}>{cell === null || cell === '' ? (kind === 'DetailedTimesheet' ? '' : '—') : String(cell)}</td>)}</tr>
+                    <tr key={i}>{row.map((cell, j) => <td key={j} className={kind === 'DetailedTimesheet' && j > 3 ? 'center-cell' : undefined}>{cell === null || cell === '' ? (kind === 'DetailedTimesheet' ? '' : '—') : typeof cell === 'number' ? cell.toLocaleString('tr-TR', { minimumFractionDigits: report.data!.columns[j].endsWith('(TL)') ? 2 : 0 }) : /^\d{4}-\d{2}-\d{2}$/.test(String(cell)) ? fmtDate(String(cell)) : String(cell)}</td>)}</tr>
                   ))}
                 </tbody>
               </table>
@@ -123,6 +125,76 @@ export default function ReportsPage() {
           <p className="muted small" style={{ marginTop: 8 }}>{report.data.rows.length} satır</p>
         </>
       )}
+    </Card>
+    </div>
+  );
+}
+
+/** Ay sonunda ödeme birimine gönderilen iki Excel dosyası; ay ya da dönemin tamamı için. */
+function MonthEndFiles({ departments }: { departments: Department[] }) {
+  const { selected } = useTerm();
+  const termMonth = useTermMonth();
+  // Dönemin ayları (eylül–haziran); içinde bulunulan ay seçili gelir.
+  const months: { year: number; month: number }[] = [];
+  if (selected) {
+    const end = new Date(`${selected.endDate}T00:00:00`);
+    for (const d = new Date(`${selected.startDate.slice(0, 7)}-01T00:00:00`); d <= end; d.setMonth(d.getMonth() + 1))
+      months.push({ year: d.getFullYear(), month: d.getMonth() + 1 });
+  }
+  const initial = `${termMonth.year}-${termMonth.month}`;
+  const [period, setPeriod] = useState(months.some((m) => `${m.year}-${m.month}` === initial) ? initial : '');
+  const [departmentId, setDepartmentId] = useState('');
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+
+  async function save(kind: 'PaymentSummary' | 'WorkDates') {
+    setError('');
+    setBusy(kind);
+    const q = new URLSearchParams({ format: 'Xlsx' });
+    if (period) {
+      const [y, m] = period.split('-');
+      q.set('year', y);
+      q.set('month', m);
+    }
+    if (departmentId) q.set('departmentId', departmentId);
+    try {
+      await api.download(`/api/reports/${kind}/export?${q}`, kind === 'PaymentSummary' ? 'odeme-ozeti.xlsx' : 'calisma-tarihleri.xlsx');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Dosya indirilemedi.');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  return (
+    <Card title="Ay sonu Excel dosyaları" subtitle="Ayı seçip iki dosyayı indirin. Yalnızca gönderilmiş plandaki, karekodla (ya da elle) devamı kaydedilmiş günler sayılır.">
+      <Filters>
+        <Field label="Ay">
+          <select value={period} onChange={(e) => setPeriod(e.target.value)}>
+            {months.map((m) => <option key={`${m.year}-${m.month}`} value={`${m.year}-${m.month}`}>{monthYear(m.year, m.month)}</option>)}
+            <option value="">Dönemin tamamı{selected ? ` (${selected.label})` : ''}</option>
+          </select>
+        </Field>
+        <Field label="Bölüm">
+          <select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
+            <option value="">Tümü</option>
+            {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+        </Field>
+      </Filters>
+      {error && <Alert>{error}</Alert>}
+      <div className="excel-grid">
+        <div className="excel-card">
+          <strong>1. Ödeme özeti</strong>
+          <p className="muted small">Kişi başına tek satır: T.C. kimlik no, ad soyad, telefon, IBAN, çalışma saati, ödenecek tutar{selected ? ` (günlük ${selected.dailyWage.toLocaleString('tr-TR')} TL)` : ''}.</p>
+          <button className="btn primary" disabled={!!busy} onClick={() => save('PaymentSummary')}>{busy === 'PaymentSummary' ? 'Hazırlanıyor…' : 'Özet Excel indir'}</button>
+        </div>
+        <div className="excel-card">
+          <strong>2. Çalışma tarihleri</strong>
+          <p className="muted small">Her kişinin çalıştığı her tarih ayrı satırda; ikinci sayfada kişi başına toplam gün ve tarih listesi.</p>
+          <button className="btn primary" disabled={!!busy} onClick={() => save('WorkDates')}>{busy === 'WorkDates' ? 'Hazırlanıyor…' : 'Tarih tarih Excel indir'}</button>
+        </div>
+      </div>
     </Card>
   );
 }

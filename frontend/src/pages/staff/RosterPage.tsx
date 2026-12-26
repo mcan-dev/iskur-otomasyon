@@ -8,6 +8,7 @@ import { fmtDate, todayIso } from '../../format';
 import { useTerm, useTermMonth } from '../../auth/TermContext';
 import { useLoad } from '../../useLoad';
 import { Filters } from './parts';
+import { focusDay } from '../../roster';
 
 const labels: Record<RosterStatus, string> = { Planned: 'Planlı', Attended: 'Çalıştı', OnLeave: 'İzinli', Missing: 'Kayıt yok' };
 const statusLabels = (s: RosterStatus, isToday: boolean) =>
@@ -15,7 +16,7 @@ const statusLabels = (s: RosterStatus, isToday: boolean) =>
 const statusTone: Record<RosterStatus, 'blue' | 'green' | 'gray' | 'amber'> = { Planned: 'blue', Attended: 'green', OnLeave: 'gray', Missing: 'amber' };
 const dayNames = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
-/** Hangi gün kimin çalıştığı (sorumlu personel, birim sorumlusu, sekreter) ve geçmiş yıllarda çalışanlar. */
+/** Hangi gün kimin çalıştığı (sorumlu personel, bölüm başkanı, sekreter) ve geçmiş yıllarda çalışanlar. */
 export default function RosterPage() {
   const { user } = useAuth();
   const canSeeYears = user?.role === 'FacultyAdmin' || user?.role === 'DepartmentHead';
@@ -60,11 +61,13 @@ function Days({ isFaculty }: { isFaculty: boolean }) {
 
   const today = todayIso();
   const days = roster.data?.days ?? [];
+  const focus = focusDay(days, term.isArchive);
   const todays = !term.isArchive ? days.find((d) => d.date === today) : undefined;
+  const spot = focus?.day;
   const isCurrentMonth = !term.isArchive && year === new Date().getFullYear() && month === new Date().getMonth() + 1;
   const upcoming = days.filter((d) => d.date > today);
   const past = days.filter((d) => d.date < today).reverse();
-  const count = (st: RosterStatus) => todays?.students.filter((s) => s.status === st).length ?? 0;
+  const count = (st: RosterStatus) => spot?.students.filter((s) => s.status === st).length ?? 0;
 
   const dayTable = (d: WorkRoster['days'][number], big = false) => (
     <table className={`table ${big ? '' : 'compact'}`}>
@@ -85,25 +88,26 @@ function Days({ isFaculty }: { isFaculty: boolean }) {
 
   return (
     <div className="stack">
-      {isCurrentMonth && (
+      {(isCurrentMonth || (term.isArchive && focus)) && (
         <div className="today-spot">
           <div className="today-head">
             <div>
-              <span className="today-kicker">BUGÜN ÇALIŞANLAR</span>
-              <h3>{fmtDate(today)} {dayNames[new Date(today + 'T00:00:00').getDay()]}</h3>
+              <span className="today-kicker">{(focus?.title ?? 'Bugün çalışanlar').toLocaleUpperCase('tr')}</span>
+              <h3>{focus?.dateText ?? `${fmtDate(today)} ${dayNames[new Date(today + 'T00:00:00').getDay()]}`}</h3>
+              {focus?.kind === 'next' && <span className="small">Bugün ({dayNames[new Date(today + 'T00:00:00').getDay()]}) çalışma planında kimse yok; sıradaki gün gösteriliyor.</span>}
             </div>
-            {todays && (
+            {spot && (
               <div className="today-counts">
-                <span><strong>{todays.students.length}</strong> öğrenci</span>
-                <span className="ok"><strong>{count('Attended')}</strong> geldi</span>
-                <span className="wait"><strong>{count('Planned') + count('Missing')}</strong> bekleniyor</span>
+                <span><strong>{spot.students.length}</strong> öğrenci</span>
+                <span className="ok"><strong>{count('Attended')}</strong> {focus?.kind === 'last' ? 'çalıştı' : 'geldi'}</span>
+                <span className="wait"><strong>{count('Planned') + count('Missing')}</strong> {focus?.kind === 'last' ? 'kayıt yok' : focus?.kind === 'next' ? 'planlı' : 'bekleniyor'}</span>
                 <span className="leave"><strong>{count('OnLeave')}</strong> izinli</span>
               </div>
             )}
           </div>
           {roster.loading && !roster.data ? <p className="muted">Yükleniyor…</p>
-            : todays ? dayTable(todays, true)
-            : <p className="muted">Bugün çalışma planında olan öğrenci yok.</p>}
+            : spot ? dayTable(spot, true)
+            : !roster.error && <p className="muted">Bu ay çalışma planında olan öğrenci yok.</p>}
         </div>
       )}
 
@@ -113,6 +117,7 @@ function Days({ isFaculty }: { isFaculty: boolean }) {
           {isFaculty && <DepartmentFilter value={departmentId} onChange={setDepartmentId} />}
         </Filters>
         {roster.error && <Alert>{roster.error}</Alert>}
+        {roster.loading && <p className="muted">Yükleniyor…</p>}
         {roster.data?.days.length === 0 && <Empty>Bu ay için gönderilmiş çalışma planı yok.</Empty>}
         <div className="stack">
           {upcoming.length > 0 && <h3 className="sub">Önümüzdeki günler</h3>}
@@ -173,6 +178,7 @@ function Years({ isFaculty }: { isFaculty: boolean }) {
         {isFaculty && <DepartmentFilter value={departmentId} onChange={setDepartmentId} />}
       </Filters>
       {workers.error && <Alert>{workers.error}</Alert>}
+      {workers.loading && <p className="muted">Yükleniyor…</p>}
       {workers.data?.length === 0 && <Empty>{y}-{y + 1} döneminde çalışan öğrenci kaydı yok.</Empty>}
       {workers.data && workers.data.length > 0 && (
         <>

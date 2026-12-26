@@ -159,8 +159,8 @@ public class UserServiceTests
         using var scope = db.NewScope();
 
         var advisors = await scope.Users.SearchAsync(new UserSearchQuery { Role = UserRole.Advisor, DepartmentId = seed.YmId });
-        var advisor = Assert.Single(advisors);          // YM isteği yok sayıldı, BM sorumlu personeli döndü
-        Assert.Equal("Zeynep Arslan", advisor.FullName);
+        // YM isteği yok sayıldı, BM öğretim elemanları döndü; bölüm başkanı da öğretim elemanıdır.
+        Assert.Equal(new[] { "Mehmet Demir", "Zeynep Arslan" }, advisors.Select(a => a.FullName).ToArray());
     }
 
     [Fact]

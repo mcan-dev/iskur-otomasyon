@@ -99,7 +99,7 @@ public sealed class FakeEmailSender : IEmailSender
 
 public sealed class FakeTokenService : ITokenService
 {
-    public TokenResult CreateToken(User user) => new($"token-for-{user.Id}", DateTime.UtcNow.AddHours(1));
+    public TokenResult CreateToken(User user, UserRole? actingRole = null) => new($"token-for-{user.Id}", DateTime.UtcNow.AddHours(1));
 }
 
 /// <summary>
@@ -213,7 +213,7 @@ public sealed class TestScope : IDisposable
         Tasks = new TaskService(new StudentTaskRepository(context), students, context, db.Clock, audit, db.Current);
         AbsenceNotices = new AbsenceNoticeService(new AbsenceNoticeRepository(context), students, context, db.Clock, audit, db.Current);
         Reports = new ReportService(students, new WorkPlanRepository(context), new AttendanceRecordRepository(context), leaveRepository,
-            absenceRepository, new StudentTaskRepository(context), policy, db.WorkPlanSettings, context, db.Clock, audit, db.Current);
+            absenceRepository, new StudentTaskRepository(context), policy, db.WorkPlanSettings, context, db.Clock, audit, db.Current, new ProgramTermRepository(context));
         Terminations = new TerminationService(new TerminationRepository(context), students, Students, leaveRepository, absenceRepository,
             policy, context, db.Clock, audit, db.Current);
         AttendanceDisplay = new AttendanceDisplayService(new SystemSettingRepository(context), new AttendanceSessionRepository(context),

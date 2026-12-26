@@ -1,7 +1,7 @@
 namespace IskurAuto.Core.Entities;
 
 /// <summary>
-/// Öğrenciye sorumlu personel öğretim elemanı atama kaydı. Birim Sorumlusu (veya Fakülte yönetimi) yapar.
+/// Öğrenciye sorumlu personel öğretim elemanı atama kaydı. Bölüm Başkanı (veya Fakülte yönetimi) yapar.
 /// Sorumlu personel değiştiğinde eski kayıt kapatılır, silinmez: "sorumlu personeli değiştiğinde geçmiş
 /// sorumluluk kayıtları kaybolmamalıdır" (belge madde 9).
 /// </summary>

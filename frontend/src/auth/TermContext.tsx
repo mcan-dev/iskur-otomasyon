@@ -5,6 +5,8 @@ import { useAuth } from './AuthContext';
 
 interface TermState {
   terms: ProgramTerm[];
+  /** Dönem listesi yüklendi mi? Sayfalar bundan sonra açılır; yoksa arşivde yanlış ayla başlarlar. */
+  ready: boolean;
   active: ProgramTerm | null;
   /** Görüntülenen dönem (seçim yoksa etkin dönem). */
   selected: ProgramTerm | null;
@@ -17,16 +19,18 @@ interface TermState {
 const TermContext = createContext<TermState | null>(null);
 
 /**
- * Personelin üst çubuktan seçtiği program dönemi. Seçim oturum boyunca saklanır ve her isteğe eklenir;
+ * Üst çubuktan seçilen program dönemi. Öğrenci yalnızca kayıtlı olduğu dönemleri görür. Seçim oturum boyunca saklanır ve her isteğe eklenir;
  * değişince sayfa yeniden yüklenir, böylece tüm listeler seçili dönemin verisiyle gelir.
  */
 export function TermProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [terms, setTerms] = useState<ProgramTerm[]>([]);
+  const [loadedFor, setLoadedFor] = useState<number | null>(null);
 
   const reload = useCallback(async () => {
-    if (!user || user.role === 'Student') {
+    if (!user) {
       setTerms([]);
+      setLoadedFor(null);
       return;
     }
     try {
@@ -38,9 +42,17 @@ export function TermProvider({ children }: { children: ReactNode }) {
         setSelectedTerm(null);
         if (list.some((t) => t.id === stored)) return;
         window.location.reload();
+        return;
+      }
+      if (!getSelectedTerm() && list.length > 0 && !list.some((t) => t.isActive)) {
+        // Etkin dönemde kaydı olmayan (geçmiş dönem) öğrenci: son kayıtlı olduğu dönem açılır.
+        setSelectedTerm(list[0].id);
+        setTerms([...list]);
       }
     } catch {
       setTerms([]);
+    } finally {
+      setLoadedFor(user.id);
     }
   }, [user]);
 
@@ -53,6 +65,7 @@ export function TermProvider({ children }: { children: ReactNode }) {
     const storedId = getSelectedTerm();
     const selected = terms.find((t) => t.id === storedId) ?? active;
     return {
+      ready: !user || loadedFor === user.id,
       terms,
       active,
       selected,
@@ -63,7 +76,7 @@ export function TermProvider({ children }: { children: ReactNode }) {
       },
       reload,
     };
-  }, [terms, reload]);
+  }, [terms, reload, user, loadedFor]);
 
   return <TermContext.Provider value={value}>{children}</TermContext.Provider>;
 }

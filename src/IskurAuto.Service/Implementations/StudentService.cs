@@ -107,7 +107,7 @@ public class StudentService : IStudentService
             Text = query.Text
         };
 
-        // Rol kapsamı kullanıcının gönderdiği filtrenin ÜZERİNE yazılır: birim sorumlusu başka bölümün
+        // Rol kapsamı kullanıcının gönderdiği filtrenin ÜZERİNE yazılır: bölüm başkanı başka bölümün
         // Id'sini yollasa bile kendi bölümüyle sınırlanır. Yetki sınırı asla istemciye bırakılmaz.
         switch (_current.Role)
         {
@@ -270,7 +270,7 @@ public class StudentService : IStudentService
         _current.RequireRole(UserRole.FacultyAdmin, UserRole.DepartmentHead);
         var student = await LoadAsync(studentId, ct);
 
-        // Birim sorumlusu yalnızca kendi bölümünün öğrencisine sorumlu personel atayabilir.
+        // Bölüm başkanı yalnızca kendi bölümünün öğrencisine sorumlu personel atayabilir.
         if (_current.Role == UserRole.DepartmentHead && _current.DepartmentId != student.DepartmentId)
             throw new NotFoundException("Öğrenci bulunamadı.");
 
@@ -501,7 +501,7 @@ public class StudentService : IStudentService
         else
             throw new DomainValidationException(nameof(AssignAdvisorRequest.AdvisorRegistryNumber), "Sorumlu personelin sicil numarasını girin.");
 
-        if (advisor is null || advisor.Role != UserRole.Advisor || !advisor.IsActive)
+        if (advisor is null || !UserRoles.CanAdvise(advisor.Role) || !advisor.IsActive)
             throw new DomainValidationException(nameof(AssignAdvisorRequest.AdvisorRegistryNumber),
                 "Bu sicil numarasında aktif bir sorumlu personel bulunamadı.");
         return advisor;

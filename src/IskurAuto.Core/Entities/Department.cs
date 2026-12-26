@@ -2,7 +2,7 @@ namespace IskurAuto.Core.Entities;
 
 /// <summary>
 /// Fakültenin bölümü (örn. Bilgisayar Mühendisliği).
-/// Birim Sorumlusu ve Sorumlu personel yetki kapsamını belirleyen ana sınırdır.
+/// Bölüm Başkanı ve Sorumlu personel yetki kapsamını belirleyen ana sınırdır.
 /// </summary>
 public class Department : BaseEntity
 {

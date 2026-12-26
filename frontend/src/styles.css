@@ -73,6 +73,21 @@ html[data-contrast="high"] .badge { border: 1px solid #000; }
 .user-drop-head span { font-size: 12px; color: var(--muted); }
 .user-drop a, .user-drop button { display: flex; gap: 10px; align-items: center; background: none; border: 0; font: inherit; color: var(--text); padding: 10px 12px; border-radius: 8px; cursor: pointer; text-align: left; }
 .user-drop a:hover, .user-drop button:hover { background: var(--bg); text-decoration: none; color: var(--blue); }
+.role-switch { display: flex; flex-direction: column; padding: 6px 0; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.role-switch-title { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--muted); padding: 2px 12px 4px; text-transform: uppercase; }
+.role-switch button.active { background: var(--bg); font-weight: 700; color: var(--blue); cursor: default; }
+.focus-note { margin: 0 0 10px; }
+.hero-roles { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.term-strip { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; }
+.term-strip-main { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+.term-strip-main small { display: block; color: var(--muted); }
+.term-strip-list { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.excel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+.excel-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.excel-card p { margin: 0; flex: 1; }
+.error-list { margin: 6px 0 0; padding-left: 18px; }
+.check-list { max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; display: grid; gap: 2px; }
+.check-list label { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
 .tile { width: 42px; height: 42px; border-radius: 10px; background: var(--navy); color: var(--gold); display: grid; place-items: center; flex: none; }
 
 /* Gövde: kenar çubuğu + içerik */

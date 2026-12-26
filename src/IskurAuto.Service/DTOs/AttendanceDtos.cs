@@ -15,7 +15,7 @@ public class CreateSessionRequest
     [StringLength(150)]
     public string? Title { get; set; }
 
-    /// <summary>Boşsa fakülte geneli. Birim sorumlusu için her zaman kendi bölümü kullanılır.</summary>
+    /// <summary>Boşsa fakülte geneli. Bölüm başkanı için her zaman kendi bölümü kullanılır.</summary>
     public int? DepartmentId { get; set; }
 }
 

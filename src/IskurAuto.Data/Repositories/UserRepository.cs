@@ -1,4 +1,5 @@
 using IskurAuto.Core.Entities;
+using IskurAuto.Core.Enums;
 using IskurAuto.Core.Interfaces;
 using IskurAuto.Core.Models;
 using IskurAuto.Data.Context;
@@ -35,7 +36,13 @@ public class UserRepository : GenericRepository<User>, IUserRepository
     {
         var query = Context.Users.AsNoTracking().Include(u => u.Department).AsQueryable();
 
-        if (criteria.Role.HasValue)         query = query.Where(u => u.Role == criteria.Role.Value);
+        // Bölüm başkanı ve yardımcısı da öğretim elemanıdır: "Advisor" arandığında onlar da gelir.
+        if (criteria.Role == UserRole.Advisor)
+            query = query.Where(u => u.Role == UserRole.Advisor || u.Role == UserRole.DepartmentHead || u.Role == UserRole.DeputyHead);
+        else if (criteria.Role.HasValue)
+            query = query.Where(u => u.Role == criteria.Role.Value);
+        else
+            query = query.Where(u => u.Role != UserRole.Student);   // personel listesi: öğrenciler öğrenci ekranındadır
         if (criteria.DepartmentId.HasValue) query = query.Where(u => u.DepartmentId == criteria.DepartmentId.Value);
         if (criteria.IsActive.HasValue)     query = query.Where(u => u.IsActive == criteria.IsActive.Value);
         if (criteria.RegistryNumber is { Length: > 0 } registry) query = query.Where(u => u.RegistryNumber == registry);

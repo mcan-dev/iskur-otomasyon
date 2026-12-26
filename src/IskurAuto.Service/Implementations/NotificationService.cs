@@ -46,7 +46,7 @@ public class NotificationService : INotificationService, INotifier
 
     public async Task NotifyStudentStaffAsync(StudentProfile student, NotificationType type, string title, string message, string? link = null)
     {
-        // Sorumlu personel varsa ona, yoksa öğrencinin bölümündeki birim sorumlularına.
+        // Sorumlu personel varsa ona, yoksa öğrencinin bölümündeki bölüm başkanlarına.
         var advisorId = student.CurrentAdvisorAssignment?.AdvisorUserId;
         if (advisorId is int id)
         {

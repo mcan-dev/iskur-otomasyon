@@ -54,13 +54,19 @@ Personel, Teknoloji Fakültesi web sitesinde yayımlanan ad, unvan ve kurumsal e
 | Rol | Giriş (Personel sekmesi) |
 |---|---|
 | Fakülte Sekreteri | **hasanunal@selcuk.edu.tr** (Hasan Ünal) |
-| Birim Sorumlusu | **basciftci@selcuk.edu.tr** (Bilgisayar); isaritas@ (EEM), sneseli@ (Makine), aliyasar@ (Mekatronik), macarer@ (Metalurji) |
-| Sorumlu Personel | **salan@selcuk.edu.tr** (Bilgisayar; öğrencileri Mehmet, Burak, Zeynep); fakültenin diğer tüm akademik personeli (71 kişi; Prof. Dr., Doç. Dr., Dr. Öğr. Üyesi, Öğr. Gör., Arş. Gör.) kurumsal e-postasıyla giriş yapar, her birine öğrenci atanmıştır |
+| Bölüm Başkanı | **basciftci@selcuk.edu.tr** (Bilgisayar); isaritas@ (EEM), sneseli@ (Makine), aliyasar@ (Mekatronik), macarer@ (Metalurji) |
+| Bölüm Başkan Yardımcısı | **salan@selcuk.edu.tr** (Bilgisayar), zuleyhayilmaz@ (Bilgisayar), ozcancataltas@ (EEM), huseyindogan@ ve zozcelik@ (Mekatronik), esalur@ ve halit.subutay@ (Metalurji) |
+| Öğretim Elemanı | **mkoklu@selcuk.edu.tr** (Bilgisayar) ve fakültenin diğer akademik personeli; her birinin üç dönemde de öğrencisi vardır |
 | Pasif personel ("Hesabınız aktif değil" der) | utaskiran@selcuk.edu.tr, ecanli@selcuk.edu.tr |
 | Öğrenci (Öğrenci sekmesi) | **230000001@ogr.selcuk.edu.tr** (Mehmet, en dolu hesap; 2025-2026 döneminde de kaydı var), 240000002@ (Elif), 250000003@ (Burak, plan için düzenleme istenmiş), 260000004@ (Selin, izin hakkı dolmuş), 230000005@ (Kerem, ilişiği kesilmiş), 250000006@ (Ahmet), 240000007@ (Fatma), 300000011@ (Zeynep), 310000022@ (Emre), 320000033@ (Berkay), 330000044@ (Merve), 340000055@ (Oğuz, taslak plan) — hepsi `@ogr.selcuk.edu.tr` |
 
-**Program dönemleri:** 2026 etkin dönemdir, 2025 arşivdedir. Personel üst çubuktaki dönem seçicisinden 2025'i seçerek
-geçmiş kayıtları aynen görür; arşivde değişiklik yapılamaz. Yeni yıl **Tanımlar ve Hesaplar > Program dönemleri**
+**Rol değişimi:** Bölüm başkanı ve başkan yardımcıları aynı zamanda öğretim elemanıdır. Tek hesapla girer, sağ üstteki
+kullanıcı menüsünden (**Rol değiştir**) rol değiştirir; her rolün menüsü ve ekranları farklıdır. Başkanı ve yardımcılarını
+fakülte sekreteri **Tanımlar ve Hesaplar > Bölüm yönetimi** sekmesinden belirler. Veritabanında rol Türkçe saklanır
+(`SELECT AdSoyad, Eposta, Rol FROM Kullanicilar WHERE Rol <> N'Öğrenci'`).
+
+**Program dönemleri:** 2026-2027 etkin; 2025-2026 ve 2024-2025 arşivdedir. Her rol (öğrenci kendi kayıtlı olduğu dönemlerle
+sınırlı) üst çubuktan ya da ana sayfadan dönem seçerek geçmiş kayıtları aynen görür; arşivde değişiklik yapılamaz. Yeni yıl **Tanımlar ve Hesaplar > Program dönemleri**
 sekmesinden başlatılır: personel, bölüm, birim, tatil ve ayarlar aynen kalır; öğrenciler ve tüm işlemler yeni dönemde
 sıfırdan başlar.
 

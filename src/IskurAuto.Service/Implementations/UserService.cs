@@ -47,7 +47,7 @@ public class UserService : IUserService
             RegistryNumber = string.IsNullOrWhiteSpace(query.RegistryNumber) ? null : InputNormalizer.RegistryNumber(query.RegistryNumber)
         };
 
-        // Birim sorumlusu (örn. sorumlu personel seçmek için) yalnızca kendi bölümündeki personeli listeleyebilir.
+        // Bölüm başkanı (örn. sorumlu personel seçmek için) yalnızca kendi bölümündeki personeli listeleyebilir.
         if (_current.Role == UserRole.DepartmentHead)
             criteria.DepartmentId = _current.DepartmentId
                 ?? throw new ForbiddenException("Hesabınıza bir bölüm atanmamış.");
@@ -63,11 +63,11 @@ public class UserService : IUserService
         var email = InputNormalizer.Email(request.Email);
         var fullName = InputNormalizer.Name(request.FullName);
         var registry = InputNormalizer.RegistryNumber(request.RegistryNumber);
-        var needsDepartment = request.Role is UserRole.DepartmentHead or UserRole.Advisor;
+        var needsDepartment = UserRoles.NeedsDepartment(request.Role);
 
         var errors = new ValidationErrors();
         if (!Enum.IsDefined(request.Role) || request.Role == UserRole.Student)
-            errors.Add(nameof(request.Role), "Rol fakülte sekreteri, birim sorumlusu veya sorumlu personel olmalıdır. Öğrenci hesapları öğrenci ekranından açılır.");
+            errors.Add(nameof(request.Role), "Rol fakülte sekreteri, bölüm başkanı, bölüm başkan yardımcısı veya öğretim elemanı olmalıdır. Öğrenci hesapları öğrenci ekranından açılır.");
         if (registry.Length < 3)
             errors.Add(nameof(request.RegistryNumber), "Sicil numarası en az 3 karakter olmalıdır.");
         if (fullName.Length < 2)
@@ -96,7 +96,7 @@ public class UserService : IUserService
         if (await _users.RegistryNumberExistsAsync(registry, ct: ct))
             throw new ConflictException("Bu sicil numarasıyla kayıtlı bir personel zaten var.");
 
-        // Bir bölümde aynı anda tek aktif birim sorumlusu olur (başkan değişirken eskisi önce pasifleştirilir).
+        // Bir bölümde aynı anda tek aktif bölüm başkanı olur (başkan değişirken eskisi önce pasifleştirilir).
         if (request.Role == UserRole.DepartmentHead)
             await EnsureNoActiveHeadAsync(department!.Id, ct);
 
@@ -163,11 +163,11 @@ public class UserService : IUserService
         var email = InputNormalizer.Email(request.Email);
         var fullName = InputNormalizer.Name(request.FullName);
         var registry = InputNormalizer.RegistryNumber(request.RegistryNumber);
-        var needsDepartment = request.Role is UserRole.DepartmentHead or UserRole.Advisor;
+        var needsDepartment = UserRoles.NeedsDepartment(request.Role);
 
         var errors = new ValidationErrors();
         if (!Enum.IsDefined(request.Role) || request.Role == UserRole.Student)
-            errors.Add(nameof(request.Role), "Rol fakülte sekreteri, birim sorumlusu veya sorumlu personel olmalıdır.");
+            errors.Add(nameof(request.Role), "Rol fakülte sekreteri, bölüm başkanı, bölüm başkan yardımcısı veya öğretim elemanı olmalıdır.");
         if (fullName.Length < 2)
             errors.Add(nameof(request.FullName), "Ad soyad en az 2 karakter olmalıdır.");
         if (registry.Length < 3)
@@ -222,6 +222,65 @@ public class UserService : IUserService
         return user.ToDto();
     }
 
+    public async Task<IReadOnlyList<DepartmentManagementDto>> ListManagementAsync(CancellationToken ct = default)
+    {
+        _current.RequireRole(UserRole.FacultyAdmin);
+        var departments = (await _departments.FindAsync(d => d.IsActive)).OrderBy(d => d.Name, StringComparer.Create(new System.Globalization.CultureInfo("tr-TR"), ignoreCase: true)).ToList();
+        var staff = await _users.SearchAsync(new UserSearchCriteria { Role = UserRole.Advisor, IsActive = true }, ct);
+        return departments.Select(d => Management(d, staff)).ToList();
+    }
+
+    public async Task<DepartmentManagementDto> SetManagementAsync(int departmentId, SetDepartmentManagementRequest request, CancellationToken ct = default)
+    {
+        _current.RequireRole(UserRole.FacultyAdmin);
+        var department = await _departments.GetByIdAsync(departmentId) ?? throw new NotFoundException("Bölüm bulunamadı.");
+
+        var ids = (await _users.SearchAsync(new UserSearchCriteria { Role = UserRole.Advisor, DepartmentId = departmentId, IsActive = true }, ct))
+            .Select(u => u.Id).ToHashSet();
+        var deputyIds = (request.DeputyUserIds ?? new()).Distinct().ToList();
+
+        var errors = new ValidationErrors();
+        if (!ids.Contains(request.HeadUserId))
+            errors.Add(nameof(request.HeadUserId), "Bölüm başkanını bu bölümün aktif öğretim elemanları arasından seçin.");
+        if (deputyIds.Contains(request.HeadUserId))
+            errors.Add(nameof(request.DeputyUserIds), "Bölüm başkanı aynı anda başkan yardımcısı olamaz.");
+        if (deputyIds.Any(id => !ids.Contains(id)))
+            errors.Add(nameof(request.DeputyUserIds), "Başkan yardımcılarını bu bölümün aktif öğretim elemanları arasından seçin.");
+        if (deputyIds.Count > 3)
+            errors.Add(nameof(request.DeputyUserIds), "En fazla 3 başkan yardımcısı seçilebilir.");
+        errors.ThrowIfAny();
+
+        var changed = new List<User>();
+        foreach (var id in ids)
+        {
+            var user = (await _users.GetWithDepartmentAsync(id, ct))!;
+            // Görevi biten kişi öğretim elemanı olarak kalır; öğrencileri ve kayıtları değişmez.
+            var role = id == request.HeadUserId ? UserRole.DepartmentHead
+                : deputyIds.Contains(id) ? UserRole.DeputyHead : UserRole.Advisor;
+            if (user.Role != role) user.Role = role;
+            changed.Add(user);
+        }
+
+        var result = Management(department, changed);
+        await _audit.RecordAsync(AuditActions.ManagementChanged, nameof(Department), department.Id,
+            $"{department.Name}: başkan {result.Head?.FullName}; yardımcılar: {(result.Deputies.Count == 0 ? "yok" : string.Join(", ", result.Deputies.Select(d => d.FullName)))}", ct: ct);
+        await _uow.SaveChangesAsync(ct);
+        return result;
+    }
+
+    private static DepartmentManagementDto Management(Department department, IEnumerable<User> staff)
+    {
+        var members = staff.Where(u => u.DepartmentId == department.Id).ToList();
+        return new DepartmentManagementDto
+        {
+            DepartmentId = department.Id,
+            DepartmentName = department.Name,
+            Head = members.FirstOrDefault(u => u.Role == UserRole.DepartmentHead)?.ToDto(),
+            Deputies = members.Where(u => u.Role == UserRole.DeputyHead).Select(u => u.ToDto()).ToList(),
+            Members = members.Select(u => u.ToDto()).ToList()
+        };
+    }
+
     private async Task EnsureNoActiveHeadAsync(int departmentId, CancellationToken ct)
     {
         var heads = await _users.SearchAsync(new UserSearchCriteria
@@ -232,6 +291,6 @@ public class UserService : IUserService
         }, ct);
 
         if (heads.Count > 0)
-            throw new ConflictException("Bu bölümde zaten aktif bir birim sorumlusu var. Önce mevcut birim sorumlusunu pasifleştirin.");
+            throw new ConflictException("Bu bölümde zaten aktif bir bölüm başkanı var. Başkanı değiştirmek için \"Bölüm yönetimi\" sekmesini kullanın.");
     }
 }

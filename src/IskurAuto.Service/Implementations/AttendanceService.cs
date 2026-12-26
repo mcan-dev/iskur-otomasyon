@@ -345,7 +345,7 @@ public class AttendanceService : IAttendanceService
         errors.ThrowIfAny();
     }
 
-    /// <summary>Birim sorumlusu yalnızca kendi bölümünün (ve fakülte geneli) oturumlarını görür.</summary>
+    /// <summary>Bölüm başkanı yalnızca kendi bölümünün (ve fakülte geneli) oturumlarını görür.</summary>
     private async Task<AttendanceSession> LoadSessionInScopeAsync(int sessionId, CancellationToken ct)
     {
         var session = await _sessions.GetDetailAsync(sessionId, ct)
