@@ -124,7 +124,7 @@ public sealed class TestDb : IDisposable
     {
         _connection = new SqliteConnection("DataSource=:memory:");
         _connection.Open();
-        _options = new DbContextOptionsBuilder<IskurAutoDbContext>().UseSqlite(_connection).Options;
+        _options = new DbContextOptionsBuilder<IskurAutoDbContext>().UseSqlite(_connection, o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)).Options;
 
         using var context = new IskurAutoDbContext(_options);
         context.Database.EnsureCreated();
