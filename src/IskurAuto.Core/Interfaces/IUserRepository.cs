@@ -20,5 +20,8 @@ public interface IUserRepository : IRepository<User>
 
     Task<bool> EmailExistsExceptAsync(string normalizedEmail, int exceptUserId, CancellationToken ct = default);
 
+    /// <summary>Verilen e-postalara sahip hesaplar (izlenen halde).</summary>
+    Task<IReadOnlyList<User>> ListByEmailsAsync(IReadOnlyCollection<string> normalizedEmails, CancellationToken ct = default);
+
     Task<IReadOnlyList<User>> SearchAsync(UserSearchCriteria criteria, CancellationToken ct = default);
 }

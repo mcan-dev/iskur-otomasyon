@@ -73,12 +73,12 @@ public static class DatabaseSeeder
         var dekanlik = new WorkUnit { Name = "Dekanlık", Description = "Dekanlık ofisi" };
         var sekreter = new WorkUnit { Name = "Fakülte Sekreteri" };
         var lab = new WorkUnit { Name = "Bilgisayar Laboratuvarı" };
-        var kutuphane = new WorkUnit { Name = "Kütüphane" };
+        var kutuphane = new WorkUnit { Name = "Kütüphane", Description = "Merkez kütüphane", IsExternal = true };
         var ogrenciIsleri = new WorkUnit { Name = "Öğrenci İşleri", Description = "Fakülte öğrenci işleri bürosu" };
         var bolumSekreterligi = new WorkUnit { Name = "Bölüm Sekreterlikleri" };
         var atolye = new WorkUnit { Name = "Atölyeler", Description = "Makine ve mekatronik atölyeleri" };
         var malzemeLab = new WorkUnit { Name = "Malzeme Laboratuvarı" };
-        var bilgiIslem = new WorkUnit { Name = "Bilgi İşlem" };
+        var bilgiIslem = new WorkUnit { Name = "Bilgi İşlem", Description = "Bilgi İşlem Daire Başkanlığı", IsExternal = true };
         db.WorkUnits.AddRange(dekanlik, sekreter, lab, kutuphane, ogrenciIsleri, bolumSekreterligi, atolye, malzemeLab, bilgiIslem);
 
         // Her kullanıcı için aynı demo parolası; her seferinde farklı salt ile ayrı özetlenir.

@@ -23,8 +23,8 @@ public sealed class SystemClock : IClock
 public static class PersonalDataMasker
 {
     /// <summary>"12345678950" → "123******50"</summary>
-    public static string MaskNationalId(string value)
-        => value.Length < 6 ? new string('*', value.Length) : value[..3] + new string('*', value.Length - 5) + value[^2..];
+    public static string MaskNationalId(string? value)
+        => string.IsNullOrEmpty(value) ? string.Empty : value.Length < 6 ? new string('*', value.Length) : value[..3] + new string('*', value.Length - 5) + value[^2..];
 
     /// <summary>"TR400006200000000000000001" → "TR40********************01"</summary>
     public static string MaskIban(string value)

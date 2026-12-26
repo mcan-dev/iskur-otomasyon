@@ -27,6 +27,8 @@ public class WorkUnitDto
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
+    /// <summary>Fakülte dışı birim: devam imza çizelgesiyle izlenir.</summary>
+    public bool IsExternal { get; set; }
     public bool IsActive { get; set; }
 }
 
@@ -37,6 +39,9 @@ public class WorkUnitUpsertRequest
 
     [StringLength(500)]
     public string? Description { get; set; }
+
+    /// <summary>Fakülte dışı birim: devam imza çizelgesiyle izlenir.</summary>
+    public bool IsExternal { get; set; }
 
     public bool IsActive { get; set; } = true;
 }

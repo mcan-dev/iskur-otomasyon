@@ -91,17 +91,17 @@ export const terminationBasisLabels: Record<TerminationBasis, string> = {
 };
 
 export const reportKinds: { id: string; label: string; needsMonth?: boolean }[] = [
-  { id: 'PaymentSummary', label: 'Ödeme özeti (TC, telefon, IBAN, saat, tutar)', needsMonth: true },
-  { id: 'WorkDates', label: 'Çalışma tarihleri (kişi kişi, gün gün)', needsMonth: true },
-  { id: 'MonthlyWork', label: 'Aylık çalışma (planlanan / gerçekleşen)', needsMonth: true },
+  { id: 'PaymentSummary', label: 'Ödeme özeti', needsMonth: true },
+  { id: 'WorkDates', label: 'Çalışma tarihleri', needsMonth: true },
+  { id: 'DetailedTimesheet', label: 'Detaylı puantaj', needsMonth: true },
+  { id: 'MonthlyStatement', label: 'Ay sonu icmali', needsMonth: true },
+  { id: 'MonthlyWork', label: 'Aylık çalışma', needsMonth: true },
   { id: 'YearlyWork', label: 'Yıllık çalışma saati' },
   { id: 'LeaveAndAbsence', label: 'İzin ve devamsızlık' },
   { id: 'Advisor', label: 'Sorumlu personel özeti' },
-  { id: 'StudentList', label: 'Öğrenci listesi (aktif / pasif)' },
+  { id: 'StudentList', label: 'Öğrenci listesi' },
   { id: 'NearLeaveLimit', label: 'İzin sınırına yaklaşanlar' },
   { id: 'TerminationReview', label: 'İlişik kesme incelemesi' },
-  { id: 'DetailedTimesheet', label: 'Detaylı puantaj (1 / İ / G)', needsMonth: true },
-  { id: 'MonthlyStatement', label: 'Ay sonu dökümü / icmal (TC ve IBAN içerir)', needsMonth: true },
 ];
 
 /** Saat değerini Türkçe ondalık ayracıyla yazar: 7.5 → "7,5". */

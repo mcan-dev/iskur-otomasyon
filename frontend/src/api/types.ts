@@ -352,6 +352,7 @@ export interface StudentProfileFull extends StudentDetail {
   nationalId: string;
   iban: string;
   isPersonalDataMasked: boolean;
+  isEveningEducation?: boolean;
   participations: { id: number; startDate: string; endDate?: string | null; endReason?: string | null; isOpen: boolean }[];
   unitHistory: { id: number; workUnitName: string; startDate: string; endDate?: string | null }[];
   advisorHistory: { id: number; advisorName: string; startDate: string; endDate?: string | null }[];
@@ -361,7 +362,47 @@ export interface WorkUnit {
   id: number;
   name: string;
   description?: string | null;
+  /** Fakülte dışı birim: devam imza çizelgesiyle izlenir. */
+  isExternal: boolean;
   isActive: boolean;
+}
+
+/** İŞKUR yerleştirme listesinin bir satırı. */
+export interface StudentImportRow {
+  rowNumber: number;
+  fullName: string;
+  studentNumber: string;
+  departmentText: string;
+  departmentId?: number | null;
+  isEveningEducation: boolean;
+  nationalId?: string | null;
+  phoneNumber?: string | null;
+  isReturning: boolean;
+  problems: string[];
+}
+
+export interface StudentImportPreview {
+  rows: StudentImportRow[];
+  ready: number;
+  withProblems: number;
+}
+
+export interface StudentImportResult {
+  created: number;
+  returning: number;
+  skipped: StudentImportRow[];
+  /** Yeni hesapların ilk şifreleri (Excel, base64). */
+  accountsFile?: string | null;
+}
+
+export interface SignatureSheet {
+  workUnitId: number;
+  workUnitName: string;
+  year: number;
+  month: number;
+  days: { date: string; weekday: string }[];
+  students: { studentId: number; fullName: string; studentNumber: string; departmentName: string; cells: ('Work' | 'Signed' | 'Leave' | 'Off')[] }[];
+  withoutPlan: string[];
 }
 
 export interface Session {
@@ -410,6 +451,10 @@ export interface StudentDetailStaff extends StudentProfileFull {
 export interface ReportTable {
   title: string;
   columns: string[];
+  /** Tablonun altındaki açıklama (hücre kodlarının anlamı). */
+  note?: string | null;
+  /** Gün sütunları: ilk sütunun sırası, gün adları ve hafta sonları. */
+  dayColumns?: { first: number; nameColumn: number; weekdays: string[]; weekend: boolean[] } | null;
   rows: (string | number | boolean | null)[][];
 }
 

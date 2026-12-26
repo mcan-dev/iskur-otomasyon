@@ -64,10 +64,10 @@ export function MonthPicker({ year, month, onChange }: { year: number; month: nu
   );
 }
 
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Modal({ title, onClose, wide, children }: { title: string; onClose: () => void; wide?: boolean; children: ReactNode }) {
   return (
     <div className="modal-back" onMouseDown={onClose}>
-      <div className="modal" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
+      <div className={`modal ${wide ? 'wide-modal' : ''}`} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
         <div className="row between">
           <h2>{title}</h2>
           <button type="button" className="btn ghost small" onClick={onClose}>Kapat</button>

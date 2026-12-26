@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../../api/client';
-import type { BulkAssignResult, Department, Paged, StudentSummary, User, WorkUnit } from '../../api/types';
+import type { BulkAssignResult, Department, Paged, StudentImportPreview, StudentImportResult, StudentSummary, User, WorkUnit } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
 import { Alert, Badge, Card, Empty, Field, Modal, Pager, PhoneInput } from '../../components/ui';
+import StudentImport, { importError, ImportResult } from '../../components/StudentImport';
 import { useTerm } from '../../auth/TermContext';
 import { useLoad } from '../../useLoad';
 import { Filters } from './parts';
@@ -28,6 +29,8 @@ export default function StudentsPage() {
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const { isArchive } = useTerm();
   const [notice, setNotice] = useState<{ kind: 'info' | 'warn' | 'error'; text: string } | null>(null);
 
   const departments = useLoad(() => (isFaculty ? api.get<Department[]>('/api/departments') : Promise.resolve([])), []);
@@ -70,10 +73,10 @@ export default function StudentsPage() {
         ? 'Bölüm seçince o bölümün öğrencileri listelenir. Birden çok öğrenciyi işaretleyip tek işlemde birime veya sorumlu personele atayabilirsiniz. Satıra tıklayınca öğrencinin ayrıntısı açılır.'
         : 'Satıra tıklayarak öğrencinin plan, izin, devam ve görev kayıtlarını görebilirsiniz.'}
     >
-      {isFaculty && (
+      {isFaculty && !isArchive && (
         <div className="row" style={{ marginBottom: 12 }}>
-          <button className="btn primary" onClick={() => setCreating(true)}>Öğrenci ekle</button>
-          <span className="muted small">Öğrenci hesapları bilgi işlemden gelen öğrenci e-postası ve OBİS şifresiyle açılır; öğrenciler kayıt olmaz.</span>
+          <button className="btn primary" onClick={() => setImporting(true)}>Listeden ekle</button>
+          <button className="btn" onClick={() => setCreating(true)}>Tek öğrenci ekle</button>
         </div>
       )}
       <Filters>
@@ -158,6 +161,7 @@ export default function StudentsPage() {
           <Pager page={students.data.page} totalPages={students.data.totalPages} onChange={setPage} />
         </>
       )}
+      {importing && <ImportModal onClose={() => { setImporting(false); students.reload(); }} />}
       {creating && (
         <CreateStudent
           departments={departments.data ?? []}
@@ -273,6 +277,40 @@ function CreateStudent({ departments, onClose, onDone }: { departments: Departme
         <Field label="Kayıt yılı"><input type="number" value={v.registrationYear} onChange={set('registrationYear')} required /></Field>
         <button className="btn primary wide" disabled={busy}>{busy ? 'Kaydediliyor…' : 'Öğrenci hesabını aç'}</button>
       </form>
+    </Modal>
+  );
+}
+
+/** Dönem açıldıktan sonra gelen İŞKUR listesinden toplu ekleme. */
+function ImportModal({ onClose }: { onClose: () => void }) {
+  const [list, setList] = useState<StudentImportPreview | null>(null);
+  const [result, setResult] = useState<StudentImportResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function save() {
+    setBusy(true);
+    setError('');
+    try {
+      setResult(await api.post<StudentImportResult>('/api/students/import', { rows: list!.rows, forNewTerm: false }));
+    } catch (err) {
+      setError(importError(err, 'Öğrenciler eklenemedi.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal title="Listeden öğrenci ekle" onClose={onClose} wide>
+      {result ? <ImportResult result={result} /> : (
+        <>
+          {error && <Alert>{error}</Alert>}
+          <StudentImport forNewTerm={false} value={list} onChange={setList} />
+          <div className="row">
+            <button className="btn primary" disabled={busy || !list || list.ready === 0} onClick={save}>{busy ? 'Ekleniyor…' : list ? `${list.ready} öğrenciyi ekle` : 'Ekle'}</button>
+          </div>
+        </>
+      )}
     </Modal>
   );
 }

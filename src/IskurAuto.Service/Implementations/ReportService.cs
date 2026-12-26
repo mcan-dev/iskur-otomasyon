@@ -67,6 +67,8 @@ public class ReportService : IReportService
         {
             Title = table.Title,
             Columns = table.Columns,
+            Note = table.Note,
+            DayColumns = table.DayColumns,
             Rows = table.Rows.Select(r => (IReadOnlyList<object?>)r.Select((cell, i) =>
                 i == ibanColumn && cell is string iban ? PersonalDataMasker.MaskIban(iban) : cell).ToList()).ToList()
         };
@@ -142,9 +144,9 @@ public class ReportService : IReportService
     {
         var errors = new ValidationErrors();
 
-        // Ödeme özeti ve çalışma tarihleri: ay seçilmezse dönemin tamamı alınır.
-        var needsYear = kind is not (ReportKind.StudentList or ReportKind.PaymentSummary or ReportKind.WorkDates) || query.Month is not null;
-        var needsMonth = kind is ReportKind.MonthlyWork or ReportKind.MonthlyStatement or ReportKind.DetailedTimesheet;
+        // Ödeme özeti: ay seçilmezse dönemin tamamı alınır.
+        var needsYear = kind is not (ReportKind.StudentList or ReportKind.PaymentSummary) || query.Month is not null;
+        var needsMonth = kind is ReportKind.WorkDates or ReportKind.MonthlyWork or ReportKind.MonthlyStatement or ReportKind.DetailedTimesheet;
 
         if (needsYear && query.Year is null) errors.Add(nameof(query.Year), "Yıl seçmelisiniz.");
         if (needsMonth && query.Month is null) errors.Add(nameof(query.Month), "Ay seçmelisiniz.");
@@ -221,7 +223,7 @@ public class ReportService : IReportService
         {
             Title = $"Yıllık çalışma saati raporu - {year}",
             Columns = new[] { "Öğrenci No", "Ad Soyad", "Bölüm", "Durum" }
-                .Concat(ShortMonthNames.Select(n => n + " (saat)"))
+                .Concat(ShortMonthNames)
                 .Concat(new[] { "Toplam Saat", "Gerçekleşen Gün" }).ToList(),
             Rows = rows
         };
@@ -245,7 +247,7 @@ public class ReportService : IReportService
 
         return new ReportTable
         {
-            Title = $"Aylık çalışma dökümü (icmal) - {MonthNames[month - 1]} {year}",
+            Title = $"Ay sonu icmali - {MonthNames[month - 1]} {year}",
             Columns = new[]
             {
                 "T.C. Kimlik No", "Ad Soyad", "IBAN", "Bölüm", "Çalışma Birimi", "Dönem",
@@ -312,40 +314,49 @@ public class ReportService : IReportService
         };
     }
 
-    /// <summary>Her kişinin çalıştığı her tarih ayrı satırda; Excel'de ikinci sayfada kişi başına tarih listesi.</summary>
+    /// <summary>Çalışma tarihleri: öğrenci başına tek satır; ayın her günü için çalıştıysa 1, çalışmadıysa 0.</summary>
     private async Task<ReportTable> WorkDatesAsync(ReportQuery query, StudentSearchCriteria scope,
         IReadOnlyList<StudentProfile> students, CancellationToken ct)
     {
+        var (year, month) = (query.Year!.Value, query.Month!.Value);
+        var last = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
         var worked = await LoadWorkedDaysAsync(query, scope, ct);
-        var (_, period) = await PeriodAsync(query, students, ct);
-        var culture = new CultureInfo("tr-TR");
-        var present = students.Where(s => worked[s.Id].Any()).ToList();
+        var planned = (await _plans.SearchAsync(new WorkPlanSearchCriteria
+        {
+            Year = year, Month = month, StudentId = scope.StudentId, DepartmentId = scope.DepartmentId,
+            AdvisorUserId = scope.AdvisorUserId, EffectiveOnly = true
+        }, ct)).Select(p => p.StudentProfileId).ToHashSet();
 
-        string UnitOn(StudentProfile s, DateOnly date) =>
-            s.UnitAssignments.Where(u => u.StartDate <= date && (u.EndDate is null || u.EndDate >= date))
-                .OrderByDescending(u => u.StartDate).FirstOrDefault()?.WorkUnit.Name ?? "";
+        var rows = students.Where(s => planned.Contains(s.Id)).Select((s, index) =>
+        {
+            var days = worked[s.Id].Select(d => d.Date.Day).ToHashSet();
+            var cells = new List<object?>
+            {
+                index + 1, s.NationalId ?? "", s.User.FullName, s.StudentNumber, s.Department.Name,
+                s.IsEveningEducation ? "II. Öğretim" : "Örgün", UnitDuring(s, last)
+            };
+            cells.AddRange(Enumerable.Range(1, last.Day).Select(d => (object?)(days.Contains(d) ? 1 : 0)));
+            cells.Add(days.Count);
+            return (IReadOnlyList<object?>)cells;
+        }).ToList();
 
         return new ReportTable
         {
-            Title = $"Çalışma tarihleri - {period}",
-            SheetName = "Çalışma tarihleri",
-            Columns = new[] { "T.C. kimlik no", "Ad soyad", "Öğrenci no", "Bölüm", "Çalışma birimi", "Tarih", "Gün", "Giriş saati", "Çalışma saati" },
-            Rows = present.SelectMany(s => worked[s.Id].Select(d => Row(s.NationalId, s.User.FullName, s.StudentNumber, s.Department.Name,
-                UnitOn(s, d.Date), d.Date, culture.DateTimeFormat.GetDayName(d.Date.DayOfWeek),
-                d.CheckedInAt.Add(_clock.LocalNow - _clock.UtcNow).ToString("HH:mm", CultureInfo.InvariantCulture), _settings.DailyHours))).ToList(),
-            SecondSheet = new ReportTable
-            {
-                Title = "Kişi özeti",
-                Columns = new[] { "T.C. kimlik no", "Ad soyad", "Öğrenci no", "Bölüm", "Çalıştığı gün", "Çalışma saati", "Çalıştığı tarihler" },
-                Rows = present.Select(s =>
-                {
-                    var days = worked[s.Id].ToList();
-                    return Row(s.NationalId, s.User.FullName, s.StudentNumber, s.Department.Name, days.Count, days.Count * _settings.DailyHours,
-                        string.Join(", ", days.Select(d => d.Date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture))));
-                }).ToList()
-            }
+            Title = $"Çalışma tarihleri - {MonthNames[month - 1]} {year}",
+            SheetName = $"{MonthNames[month - 1]} {year}",
+            Note = "1: çalıştı, 0: çalışmadı",
+            DayColumns = DayColumns.ForMonth(year, month, first: 7, nameColumn: 2),
+            Columns = new[] { "SIRA", "T.C. KİMLİK NO", "ADI SOYADI", "ÖĞRENCİ NO", "BÖLÜMÜ", "ÖĞRENİM", "ÇALIŞMA BİRİMİ" }
+                .Concat(Enumerable.Range(1, last.Day).Select(d => d.ToString(CultureInfo.InvariantCulture)))
+                .Append("TOPLAM").ToList(),
+            Rows = rows
         };
     }
+
+    /// <summary>Verilen tarihte (ya da ondan önce en son) çalıştığı birim.</summary>
+    private static string UnitDuring(StudentProfile s, DateOnly date)
+        => s.UnitAssignments.Where(u => u.StartDate <= date).OrderByDescending(u => u.StartDate).ThenByDescending(u => u.Id)
+            .FirstOrDefault()?.WorkUnit.Name ?? "";
 
     /// <summary>
     /// Detaylı puantaj (rapor 10): her gün hücresinde 1 = çalıştı, İ = izinli, G = gelmedi; plansız ve henüz
@@ -386,7 +397,7 @@ public class ReportService : IReportService
             var onLeave = leaves[s.Id].ToHashSet();
             var absent = absences[s.Id].ToHashSet();
 
-            var cells = new List<object?> { s.NationalId, s.User.FullName, s.Department.Name, s.CurrentUnitAssignment?.WorkUnit.Name ?? "" };
+            var cells = new List<object?> { s.NationalId ?? "", s.User.FullName, s.Department.Name, s.CurrentUnitAssignment?.WorkUnit.Name ?? "" };
             int w = 0, l = 0, g = 0;
             for (var d = 0; d < dayCount; d++)
             {
@@ -408,7 +419,9 @@ public class ReportService : IReportService
 
         return new ReportTable
         {
-            Title = $"Detaylı puantaj - {MonthNames[month - 1]} {year} (1 = çalıştı, İ = izinli, G = gelmedi)",
+            Title = $"Detaylı puantaj - {MonthNames[month - 1]} {year}",
+            Note = "1: çalıştı, İ: izinli, G: gelmedi",
+            DayColumns = DayColumns.ForMonth(year, month, first: 4, nameColumn: 1),
             Columns = new[] { "T.C. Kimlik No", "Ad Soyad", "Bölüm", "Çalışma Birimi" }
                 .Concat(Enumerable.Range(1, dayCount).Select(d => d.ToString()))
                 .Concat(new[] { "Çalıştı", "İzinli", "Gelmedi" }).ToList(),

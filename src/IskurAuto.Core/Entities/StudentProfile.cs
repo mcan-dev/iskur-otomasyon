@@ -12,8 +12,11 @@ public class StudentProfile : BaseEntity
     /// <summary>Öğrencinin kayıtlı olduğu program dönemi. Aynı kişi sonraki yıl yeniden kaydedilirse yeni bir profil açılır.</summary>
     public int ProgramTermId { get; set; }
 
-    /// <summary>T.C. Kimlik No (11 hane, algoritmayla doğrulanmış, benzersiz).</summary>
-    public string NationalId { get; set; } = string.Empty;
+    /// <summary>
+    /// T.C. Kimlik No (11 hane, algoritmayla doğrulanmış, benzersiz). Listeyle toplu eklenen öğrencide boş olabilir;
+    /// öğrenci ilk girişte profilinden bir kez yazar.
+    /// </summary>
+    public string? NationalId { get; set; }
 
     /// <summary>IBAN (boşluksuz, büyük harf; "TR" + 24 hane).</summary>
     public string Iban { get; set; } = string.Empty;
@@ -25,6 +28,9 @@ public class StudentProfile : BaseEntity
 
     /// <summary>Kayıt yılı (örn. 2026).</summary>
     public int RegistrationYear { get; set; }
+
+    /// <summary>İkinci öğretim öğrencisi mi? (puantajda ÖĞRENİM sütunu)</summary>
+    public bool IsEveningEducation { get; set; }
 
     /// <summary>
     /// Öğrenciye özel yıllık izin hakkı (gün). Boşsa genel izin hakkı geçerlidir.

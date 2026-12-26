@@ -111,7 +111,7 @@ function TermStrip({ canStart }: { canStart: boolean }) {
         {others.map((t) => (
           <button key={t.id} className="btn small" onClick={() => term.select(t.id)}>{t.label}{t.isActive ? ' (etkin)' : ''}</button>
         ))}
-        {canStart && !term.isArchive && <Link to="/tanimlar?sekme=terms" className="btn small primary">Yeni dönem aç</Link>}
+        {canStart && !term.isArchive && <Link to="/tanimlar?sekme=terms&yeni=1" className="btn small primary">Yeni dönem aç</Link>}
       </div>
     </div>
   );

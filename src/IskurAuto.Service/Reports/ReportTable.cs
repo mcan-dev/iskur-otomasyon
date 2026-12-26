@@ -36,8 +36,7 @@ public enum ReportKind
     PaymentSummary = 10,
 
     /// <summary>
-    /// Çalışma tarihleri (Excel 2): her kişinin çalıştığı her gün ayrı satırda; ikinci sayfada kişi bazında özet.
-    /// Ay verilirse o ay, verilmezse dönemin tamamı.
+    /// Çalışma tarihleri: her öğrenci tek satırda, ayın günleri yan yana; çalıştığı gün 1, çalışmadığı gün 0.
     /// </summary>
     WorkDates = 11
 }
@@ -61,9 +60,29 @@ public sealed class ReportTable
     [JsonIgnore]
     public string? SheetName { get; init; }
 
-    /// <summary>Yalnızca Excel dosyasında yer alan ikinci sayfa.</summary>
-    [JsonIgnore]
-    public ReportTable? SecondSheet { get; init; }
+    /// <summary>Tablonun altında gösterilen kısa açıklama (ör. hücre kodlarının anlamı).</summary>
+    public string? Note { get; init; }
+
+    /// <summary>Gün sütunları olan puantaj raporlarında günlerin yeri, adı ve hafta sonları.</summary>
+    public DayColumns? DayColumns { get; init; }
+}
+
+/// <param name="First">İlk gün sütununun sırası (0 tabanlı).</param>
+/// <param name="NameColumn">Ad soyad sütunu; Excel'de buraya kadar olan sütunlar sabit kalır.</param>
+/// <param name="Weekdays">Gün kısaltmaları: Pt, Sa, Ça, Pe, Cu, Ct, Pz.</param>
+public sealed record DayColumns(int First, int NameColumn, IReadOnlyList<string> Weekdays, IReadOnlyList<bool> Weekend)
+{
+    private static readonly string[] Names = { "Pz", "Pt", "Sa", "Ça", "Pe", "Cu", "Ct" };
+
+    public static string ShortName(DateOnly date) => Names[(int)date.DayOfWeek];
+
+    public static bool IsWeekend(DateOnly date) => date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+
+    public static DayColumns ForMonth(int year, int month, int first, int nameColumn)
+    {
+        var days = Enumerable.Range(1, DateTime.DaysInMonth(year, month)).Select(d => new DateOnly(year, month, d)).ToList();
+        return new DayColumns(first, nameColumn, days.Select(ShortName).ToList(), days.Select(IsWeekend).ToList());
+    }
 }
 
 public sealed record ReportFile(byte[] Content, string ContentType, string FileName);

@@ -75,7 +75,7 @@ public class StudentsController : ControllerBase
     public async Task<ActionResult<StudentDetailDto>> Create([FromBody] CreateStudentRequest request, CancellationToken ct)
         => StatusCode(StatusCodes.Status201Created, await _students.CreateAsync(request, ct));
 
-    /// <summary>Sekreter öğrencinin bilgilerini düzenler (ad, e-posta, TC, numara, bölüm, IBAN, OBİS şifresi).</summary>
+    /// <summary>Kayıt bilgisi düzeltme (ad, numara, TC, bölüm, öğrenim, kayıt yılı). Telefon ve IBAN'ı yalnızca öğrenci günceller.</summary>
     [HttpPut("{id:int}")]
     [Authorize(Roles = AppRoles.FacultyAdmin)]
     [ProducesResponseType(typeof(StudentDetailDto), StatusCodes.Status200OK)]

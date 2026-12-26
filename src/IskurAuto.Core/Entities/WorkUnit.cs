@@ -10,5 +10,8 @@ public class WorkUnit : BaseEntity
 
     public string? Description { get; set; }
 
+    /// <summary>Fakülte dışındaki birim (ör. Bilgi İşlem): devam karekodla değil, aylık imza çizelgesiyle izlenir.</summary>
+    public bool IsExternal { get; set; }
+
     public bool IsActive { get; set; } = true;
 }

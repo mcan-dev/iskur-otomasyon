@@ -358,9 +358,8 @@ public class StudentManagementTests
         {
             var updated = await scope.Students.UpdateAsync(seed.MehmetId, new UpdateStudentRequest
             {
-                FullName = "Mehmet Can Öztürk", Email = "230000001@ogr.selcuk.edu.tr", PhoneNumber = "05330001122",
-                NationalId = "12345678950", StudentNumber = "230000001", DepartmentId = seed.YmId, RegistrationYear = 2023,
-                NewObisPassword = "YeniObis1"
+                FullName = "Mehmet Can Öztürk", NationalId = "12345678950", StudentNumber = "230000001",
+                DepartmentId = seed.YmId, RegistrationYear = 2023, NewPassword = "YeniObis1"
             });
             Assert.Equal("Mehmet Can Öztürk", updated.FullName);
             Assert.Equal("Yazılım Mühendisliği", updated.DepartmentName);
@@ -369,7 +368,7 @@ public class StudentManagementTests
 
         db.Current.Anonymous();
         using var login = db.NewScope();
-        await login.Auth.LoginAsync(new LoginRequest { Username = "230000001@ogr.selcuk.edu.tr", Password = "YeniObis1", Kind = LoginKind.Student });
+        await login.Auth.LoginAsync(new LoginRequest { Username = "mehmet@test.local", Password = "YeniObis1", Kind = LoginKind.Student });
     }
 
     [Fact]
@@ -382,7 +381,7 @@ public class StudentManagementTests
 
         await Assert.ThrowsAsync<ForbiddenException>(() => scope.Students.UpdateAsync(seed.MehmetId, new UpdateStudentRequest
         {
-            FullName = "X", Email = "x@test.local", PhoneNumber = "05330001122", NationalId = "12345678950",
+            FullName = "X", NationalId = "12345678950",
             StudentNumber = "230000001", DepartmentId = seed.BmId, RegistrationYear = 2023
         }));
     }

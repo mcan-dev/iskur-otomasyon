@@ -10,7 +10,7 @@ public class StudentProfileConfiguration : IEntityTypeConfiguration<StudentProfi
     {
         b.ToTable("StudentProfiles");
 
-        b.Property(x => x.NationalId).IsRequired().HasMaxLength(11).IsFixedLength();
+        b.Property(x => x.NationalId).HasMaxLength(11).IsFixedLength();
         b.Property(x => x.Iban).IsRequired().HasMaxLength(26);
         b.Property(x => x.StudentNumber).IsRequired().HasMaxLength(9);
 

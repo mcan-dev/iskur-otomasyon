@@ -111,6 +111,8 @@ public static class TurkishNaming
         ["DayOfWeek"] = "Gun",
         ["Session"] = "DersZamani",
         ["NationalId"] = "TcKimlikNo",
+        ["IsEveningEducation"] = "IkinciOgretimMi",
+        ["IsExternal"] = "FakulteDisiMi",
         ["Iban"] = "Iban",
         ["StudentNumber"] = "OgrenciNo",
         ["RegistrationYear"] = "KayitYili",

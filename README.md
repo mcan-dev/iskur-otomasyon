@@ -70,7 +70,7 @@ sınırlı) üst çubuktan ya da ana sayfadan dönem seçerek geçmiş kayıtlar
 sekmesinden başlatılır: personel, bölüm, birim, tatil ve ayarlar aynen kalır; öğrenciler ve tüm işlemler yeni dönemde
 sıfırdan başlar.
 
-Yeni öğrenci: Fakülte Sekreteri > **Öğrenciler > Öğrenci ekle** (öğrenci e-postası ve OBİS şifresi bilgi işlemden;
+Yeni öğrenciler: dönem açılırken yüklenen listeden ya da **Öğrenciler > Listeden ekle** ile (tek öğrenci: **Tek öğrenci ekle**;
 önceki yıllarda katılmış öğrencinin hesabı korunur, bu dönem için yeni kayıt açılır). Yeni personel: **Tanımlar ve
 Hesaplar > Personel hesapları > Yeni personel**. İlk sekreter hesabı kurulumda `Bootstrap` ayarlarıyla açılır; ilk
 program dönemi de Tanımlar sayfasından başlatılır.

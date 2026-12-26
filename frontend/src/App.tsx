@@ -14,6 +14,7 @@ import DefinitionsPage from './pages/staff/DefinitionsPage';
 import LeavesStaffPage from './pages/staff/LeavesStaffPage';
 import NoticesPage from './pages/staff/NoticesPage';
 import PlansReviewPage from './pages/staff/PlansReviewPage';
+import SignatureSheetPage from './pages/staff/SignatureSheetPage';
 import ReportsPage from './pages/staff/ReportsPage';
 import SessionsPage from './pages/staff/SessionsPage';
 import StudentDetailPage from './pages/staff/StudentDetailPage';
@@ -58,6 +59,7 @@ export default function App() {
     '/tanimlar': <DefinitionsPage />,
     '/denetim': <AuditPage />,
     '/duyurular': <AnnouncementsPage />,
+    '/imza-cizelgesi': <SignatureSheetPage />,
   };
 
   // Menüdeki yollar yalnızca ilgili rol için tanımlanır; başka rolün adresi ana sayfaya döner.

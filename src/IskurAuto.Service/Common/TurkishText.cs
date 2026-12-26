@@ -30,10 +30,10 @@ public static class TurkishText
         ReportKind.TerminationReview => "İlişik kesme inceleme listesi",
         ReportKind.Advisor => "Sorumlu personel özet raporu",
         ReportKind.StudentList => "Öğrenci listesi",
-        ReportKind.MonthlyStatement => "Ay sonu dökümü (icmal)",
+        ReportKind.MonthlyStatement => "Ay sonu icmali",
         ReportKind.DetailedTimesheet => "Detaylı puantaj",
         ReportKind.PaymentSummary => "Ödeme özeti",
-        ReportKind.WorkDates => "Çalışma tarihleri (kişi bazında)",
+        ReportKind.WorkDates => "Çalışma tarihleri",
         _ => kind.ToString()
     };
 
