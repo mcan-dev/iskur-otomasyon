@@ -16,7 +16,10 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddDataLayer(this IServiceCollection services, string connectionString)
     {
-        services.AddDbContext<IskurAutoDbContext>(options => options.UseSqlServer(connectionString));
+        // SplitQuery: birden çok koleksiyon (günler, atamalar, düzeltmeler...) tek dev JOIN yerine ayrı küçük
+        // sorgularla okunur. Tek sorguda 24 tablo birleşince SQL Server 30 saniyelik süreyi aşabiliyordu.
+        services.AddDbContext<IskurAutoDbContext>(options => options.UseSqlServer(connectionString,
+            sql => sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
 
         // DbContext aynı zamanda IUnitOfWork'tür; aynı scoped örnek paylaşılır.
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<IskurAutoDbContext>());
