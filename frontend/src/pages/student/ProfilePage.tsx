@@ -128,9 +128,9 @@ function EditContact({ profile, onSaved }: { profile: StudentProfileFull; onSave
             <input value={holder} onChange={(e) => setHolder(e.target.value)} required />
           </Field>
         </div>
-        <label className="row" style={{ margin: '8px 0 12px' }}>
-          <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
-          Bu IBAN bana aittir ve şubesi olan bir bankadaki hesabımdır.
+        <label className="row" style={{ margin: '8px 0 12px', flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+          <input type="checkbox" style={{ marginTop: 3 }} checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
+          <span>Bu IBAN bana aittir ve şubesi olan bir bankadaki hesabımdır.</span>
         </label>
         {firstError(error, 'confirmOwnIban') && <Alert>{firstError(error, 'confirmOwnIban')}</Alert>}
         <button className="btn primary">Kaydet</button>

@@ -220,8 +220,8 @@ public interface ISignatureSheetService
     /// <summary>İmzalatılacak Excel: çalışma günleri boş, diğer günler taralı.</summary>
     Task<ReportFile> ExportAsync(int workUnitId, int year, int month, CancellationToken ct = default);
 
-    /// <summary>İmzalı çizelgedeki günleri devam kaydına işler ya da kaldırır.</summary>
-    Task<SignatureSheetDto> SaveSignaturesAsync(int workUnitId, SaveSignaturesRequest request, CancellationToken ct = default);
+    /// <summary>İmzalı çizelge dönünce geçmiş çalışma günlerini topluca devam kaydına işler; izinli ve devamsız günler atlanır.</summary>
+    Task<SignatureSheetDto> RecordAsync(int workUnitId, int year, int month, CancellationToken ct = default);
 }
 
 public interface ITaskService

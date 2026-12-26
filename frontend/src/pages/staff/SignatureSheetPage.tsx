@@ -4,13 +4,12 @@ import { api } from '../../api/client';
 import type { SignatureSheet, WorkUnit } from '../../api/types';
 import { useTerm, useTermMonth } from '../../auth/TermContext';
 import { importError } from '../../components/StudentImport';
-import { Alert, Card, Empty, Field, MonthPicker } from '../../components/ui';
-import { monthYear, todayIso } from '../../format';
+import { Alert, Badge, Card, Empty, Field, MonthPicker } from '../../components/ui';
 import { useLoad } from '../../useLoad';
 
 /**
- * Fakülte dışındaki birimlerde çalışan öğrencilerin aylık imza çizelgesi: Excel indirilir, birimde imzalatılır,
- * dönen imzalar aynı tabloda işaretlenip devam kaydına işlenir.
+ * Fakülte dışındaki birimlerde çalışan öğrenciler: birim seçilir, öğrencileri listelenir, imza listesi Excel olarak indirilir.
+ * Günler elle seçilmez, öğrencinin planından gelir.
  */
 export default function SignatureSheetPage() {
   const { isArchive } = useTerm();
@@ -20,115 +19,88 @@ export default function SignatureSheetPage() {
   const [unitId, setUnitId] = useState('');
   const [year, setYear] = useState(termMonth.year);
   const [month, setMonth] = useState(termMonth.month);
-  const [changes, setChanges] = useState<Map<string, boolean>>(new Map());
   const [message, setMessage] = useState<{ kind: 'error' | 'info'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const unit = unitId || (external[0] ? String(external[0].id) : '');
-  const sheet = useLoad(() => (unit ? api.get<SignatureSheet>(`/api/signature-sheets/${unit}?year=${year}&month=${month}`) : Promise.resolve(null)), [unit, year, month]);
-  useEffect(() => { setChanges(new Map()); setMessage(null); }, [unit, year, month]);
+  const query = `year=${year}&month=${month}`;
+  const sheet = useLoad(() => (unit ? api.get<SignatureSheet>(`/api/signature-sheets/${unit}?${query}`) : Promise.resolve(null)), [unit, year, month]);
+  useEffect(() => { setMessage(null); }, [unit, year, month]);
 
   const data = sheet.data;
-  const today = todayIso();
+  const planned = (data?.students ?? []).filter((s) => s.hasPlan).length;
 
-  function toggle(studentId: number, date: string, signed: boolean) {
-    const key = `${studentId}|${date}`;
-    setChanges((c) => {
-      const copy = new Map(c);
-      if (copy.has(key)) copy.delete(key);   // eski haline döndü
-      else copy.set(key, !signed);
-      return copy;
-    });
-  }
-
-  async function download() {
-    setMessage(null);
-    try {
-      await api.download(`/api/signature-sheets/${unit}/export?year=${year}&month=${month}`, 'imza-cizelgesi.xlsx');
-    } catch (err) {
-      setMessage({ kind: 'error', text: importError(err, 'Dosya indirilemedi.') });
-    }
-  }
-
-  async function save() {
+  async function run(action: () => Promise<unknown>, failed: string, done?: string) {
     setBusy(true);
     setMessage(null);
     try {
-      await api.put(`/api/signature-sheets/${unit}/signatures`, {
-        year, month,
-        changes: [...changes].map(([key, signed]) => ({ studentId: Number(key.split('|')[0]), date: key.split('|')[1], signed })),
-      });
-      setChanges(new Map());
-      sheet.reload();
-      setMessage({ kind: 'info', text: 'İmzalar devam kaydına işlendi.' });
+      await action();
+      if (done) {
+        sheet.reload();
+        setMessage({ kind: 'info', text: done });
+      }
     } catch (err) {
-      setMessage({ kind: 'error', text: importError(err, 'İmzalar kaydedilemedi.') });
+      setMessage({ kind: 'error', text: importError(err, failed) });
     } finally {
       setBusy(false);
     }
   }
 
+  const download = () => run(() => api.download(`/api/signature-sheets/${unit}/export?${query}`, 'imza-listesi.xlsx'), 'Dosya indirilemedi.');
+  const record = () => run(() => api.post(`/api/signature-sheets/${unit}/record?${query}`, {}), 'İmzalar işlenemedi.', 'İmzalar devam kaydına işlendi.');
+
   return (
-    <Card title="Fakülte dışı birimler" subtitle="Çizelgeyi indirip birimde imzalatın. İmzalı çizelge gelince imzalanan günlere tıklayıp kaydedin; günler saat ve ödeme raporlarına yansır.">
-      {units.error && <Alert>{units.error}</Alert>}
-      {units.data && external.length === 0 && (
-        <Empty>Fakülte dışı birim yok. <Link to="/tanimlar?sekme=units">Çalışma birimleri</Link> sekmesinde birimi "Fakülte dışında" olarak işaretleyin.</Empty>
-      )}
-      {external.length > 0 && (
-        <>
-          <div className="sheet-bar">
-            <Field label="Çalışma birimi">
-              <select value={unit} onChange={(e) => setUnitId(e.target.value)}>
-                {external.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-              </select>
-            </Field>
-            <MonthPicker year={year} month={month} onChange={(y, m) => { setYear(y); setMonth(m); }} />
-            <button className="btn primary" onClick={download} disabled={!data || data.students.length === 0}>Excel olarak indir</button>
+    <div className="stack">
+      <Card title="Fakülte dışı birimler" subtitle="Birimi seçin ve imza listesini indirin. Çalışma günleri öğrencinin planından gelir.">
+        {units.error && <Alert>{units.error}</Alert>}
+        {units.data && external.length === 0 && (
+          <Empty>Fakülte dışı birim yok. <Link to="/tanimlar?sekme=units">Çalışma birimleri</Link> sekmesinde birimi "Fakülte dışında" olarak işaretleyin.</Empty>
+        )}
+        {external.length > 0 && (
+          <>
+            <div className="sheet-bar">
+              <Field label="Çalışma birimi">
+                <select value={unit} onChange={(e) => setUnitId(e.target.value)}>
+                  {external.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                </select>
+              </Field>
+              <MonthPicker year={year} month={month} onChange={(y, m) => { setYear(y); setMonth(m); }} />
+              <button className="btn primary" onClick={download} disabled={busy || planned === 0}>İmza listesini indir</button>
+            </div>
+            {message && <Alert kind={message.kind}>{message.text}</Alert>}
+            {sheet.error && <Alert>{sheet.error}</Alert>}
+            {sheet.loading && !data && <p className="muted">Yükleniyor…</p>}
+            {data && data.students.length === 0 && <Empty>Bu birimde öğrenci yok.</Empty>}
+            {data && data.students.length > 0 && (
+              <table className="table">
+                <thead><tr><th>Ad soyad</th><th>Öğrenci no</th><th>Bölüm</th><th>Çalışma günü</th><th>İzinli</th><th>İşlenen imza</th></tr></thead>
+                <tbody>
+                  {data.students.map((s) => (
+                    <tr key={s.studentId}>
+                      <td><Link to={`/ogrenciler/${s.studentId}`}>{s.fullName}</Link></td>
+                      <td>{s.studentNumber}</td>
+                      <td>{s.departmentName}</td>
+                      {s.hasPlan
+                        ? <><td>{s.workDays}</td><td>{s.leaveDays || '–'}</td><td>{s.recordedDays} / {s.workDays}</td></>
+                        : <td colSpan={3}><Badge tone="amber">Planını göndermedi, listede yer almaz</Badge></td>}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </>
+        )}
+      </Card>
+
+      {!isArchive && data && planned > 0 && (
+        <Card title="İmzalı liste geri geldiğinde" subtitle="Bugüne kadarki çalışma günleri topluca işlenir, saat ve ödeme raporlarına yansır.">
+          <p className="muted small" style={{ marginBottom: 12 }}>İmzası eksik gün varsa önce <Link to="/devamsizlik">Devamsızlık</Link> sayfasına girin; o gün işlenmez.</p>
+          <div className="row">
+            <button className="btn primary" onClick={record} disabled={busy || data.pendingDays === 0}>{busy ? 'Bekleyin…' : 'İmzaları işle'}</button>
+            <span className="muted small">{data.pendingDays > 0 ? `${data.pendingDays} gün işlenecek` : 'İşlenecek yeni gün yok'}</span>
           </div>
-          {message && <Alert kind={message.kind}>{message.text}</Alert>}
-          {sheet.error && <Alert>{sheet.error}</Alert>}
-          {sheet.loading && !data && <p className="muted">Yükleniyor…</p>}
-          {data && data.students.length === 0 && <Empty>{monthYear(year, month)} için bu birimde planı gönderilmiş öğrenci yok.</Empty>}
-          {data && data.students.length > 0 && (
-            <>
-              <div className="scroll-x">
-                <table className="day-grid">
-                  <thead>
-                    <tr><th rowSpan={2} className="name">Ad soyad</th>{data.days.map((d) => <th key={d.date}>{Number(d.date.slice(8))}</th>)}</tr>
-                    <tr>{data.days.map((d) => <th key={d.date}>{d.weekday}</th>)}</tr>
-                  </thead>
-                  <tbody>
-                    {data.students.map((s) => (
-                      <tr key={s.studentId}>
-                        <td className="name">{s.fullName}<small>{s.studentNumber}</small></td>
-                        {s.cells.map((c, i) => {
-                          const date = data.days[i].date;
-                          if (c === 'Off' || c === 'Leave') return <td key={date} className="hatched" title={c === 'Leave' ? 'İzinli' : 'Çalışma günü değil'}>{c === 'Leave' ? 'İ' : ''}</td>;
-                          const change = changes.get(`${s.studentId}|${date}`);
-                          const signed = change ?? c === 'Signed';
-                          const locked = isArchive || date > today;
-                          return (
-                            <td key={date} className={`sign ${signed ? 'signed' : ''} ${change !== undefined ? 'changed' : ''}`}>
-                              <button disabled={locked} aria-pressed={signed} title={locked ? 'Çalışma günü' : signed ? 'İmzalı' : 'İmzalandı olarak işaretle'}
-                                aria-label={`${s.fullName} ${date}`} onClick={() => toggle(s.studentId, date, c === 'Signed')}>{signed ? '✓' : ''}</button>
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="row" style={{ marginTop: 12 }}>
-                {!isArchive && <button className="btn primary" onClick={save} disabled={busy || changes.size === 0}>{busy ? 'Kaydediliyor…' : 'İmzaları kaydet'}</button>}
-                {changes.size > 0 && <span className="muted small">{changes.size} değişiklik kaydedilmedi</span>}
-                <span className="legend"><span><i className="dot hatched" />Çalışmadığı gün</span><span><i className="dot sign-dot" />İmzalanacak gün</span><span>✓ İmzası işlendi</span><span>İ İzinli</span></span>
-              </div>
-            </>
-          )}
-          {data && data.withoutPlan.length > 0 && <p className="muted small" style={{ marginTop: 10 }}>Bu ay planını göndermediği için çizelgede yer almayanlar: {data.withoutPlan.join(', ')}</p>}
-        </>
+        </Card>
       )}
-    </Card>
+    </div>
   );
 }

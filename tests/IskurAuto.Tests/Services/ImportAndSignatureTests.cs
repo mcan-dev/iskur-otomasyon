@@ -202,11 +202,9 @@ public class SignatureSheetTests
 
         var sheet = await scope.Signatures.GetAsync(seed.LabId, 2026, 10);
 
-        Assert.Equal(22, sheet.Days.Count);                              // Ekim 2026: 22 hafta içi gün
-        var cells = Assert.Single(sheet.Students).Cells.Zip(sheet.Days, (c, d) => (c, d.Date)).ToList();
-        Assert.Equal(new[] { WorkDay, new DateOnly(2026, 10, 30) }, cells.Where(x => x.c == "Work").Select(x => x.Date).ToArray());
-        Assert.Equal(LeaveDay, cells.Single(x => x.c == "Leave").Date);
-        Assert.Equal(19, cells.Count(x => x.c == "Off"));
+        var student = Assert.Single(sheet.Students, x => x.StudentId == seed.MehmetId);
+        Assert.True(student.HasPlan);
+        Assert.Equal((2, 1, 0), (student.WorkDays, student.LeaveDays, student.RecordedDays));
 
         var file = await scope.Signatures.ExportAsync(seed.LabId, 2026, 10);
         Assert.Equal("imza-cizelgesi-bilgisayar-laboratuvari-2026-10.xlsx", file.FileName);
@@ -219,32 +217,35 @@ public class SignatureSheetTests
     }
 
     [Fact]
-    public async Task SavedSignatures_BecomeAttendance_AndCanBeRemoved()
+    public async Task ReturnedSheet_IsRecordedAtOnce_WithoutChoosingDays()
     {
         var (db, seed) = await CreateAsync();
         using var _ = db;
-        SaveSignaturesRequest Change(DateOnly date, bool signed) => new()
-        {
-            Year = 2026, Month = 10, Changes = { new SignatureChangeDto { StudentId = seed.MehmetId, Date = date, Signed = signed } }
-        };
 
         using (var scope = db.NewScope())
         {
-            var sheet = await scope.Signatures.SaveSignaturesAsync(seed.LabId, Change(WorkDay, true));
-            Assert.Contains("Signed", sheet.Students[0].Cells);
+            Assert.Equal(1, (await scope.Signatures.GetAsync(seed.LabId, 2026, 10)).PendingDays);   // izinli ve gelecek gün sayılmaz
+            var sheet = await scope.Signatures.RecordAsync(seed.LabId, 2026, 10);
+            Assert.Equal(1, sheet.Students.Single(x => x.StudentId == seed.MehmetId).RecordedDays);
+            Assert.Equal(0, sheet.PendingDays);
             var report = await scope.Reports.GetAsync(ReportKind.PaymentSummary, new ReportQuery { Year = 2026, Month = 10 });
-            Assert.Equal(1375m, Assert.Single(report.Rows)[5]);          // imzalanan gün ödemeye yansır
+            Assert.Equal(1375m, Assert.Single(report.Rows)[5]);          // işlenen gün ödemeye yansır
+            await Assert.ThrowsAsync<DomainValidationException>(() => scope.Signatures.RecordAsync(seed.LabId, 2026, 10));   // ikinci kez işlenmez
+        }
+
+        // İmzası eksik gün sonradan devamsızlık girilirse yeniden işlemek o günü geri alır.
+        using (var ctx = db.NewContext())
+        {
+            ctx.Absences.Add(new Absence { StudentProfileId = seed.MehmetId, Date = WorkDay, Note = "İmzası yok", RecordedByUserId = seed.AdminId });
+            await ctx.SaveChangesAsync();
         }
         using (var scope = db.NewScope())
         {
-            await Assert.ThrowsAsync<DomainValidationException>(() => scope.Signatures.SaveSignaturesAsync(seed.LabId, Change(LeaveDay, true)));
-            await Assert.ThrowsAsync<DomainValidationException>(() => scope.Signatures.SaveSignaturesAsync(seed.LabId, Change(new DateOnly(2026, 10, 8), true)));
-            await Assert.ThrowsAsync<DomainValidationException>(() => scope.Signatures.SaveSignaturesAsync(seed.LabId, Change(new DateOnly(2026, 10, 30), true)));   // gelecek gün
-            var sheet = await scope.Signatures.SaveSignaturesAsync(seed.LabId, Change(WorkDay, false));
-            Assert.DoesNotContain("Signed", sheet.Students[0].Cells);
-        }
-        using (var scope = db.NewScope())
+            var sheet = await scope.Signatures.RecordAsync(seed.LabId, 2026, 10);
+            Assert.Equal(0, sheet.Students.Single(x => x.StudentId == seed.MehmetId).RecordedDays);
+            Assert.Equal(0, sheet.PendingDays);
             await Assert.ThrowsAsync<DomainValidationException>(() => scope.Signatures.GetAsync(seed.LibraryId, 2026, 10));   // fakülte içi birim
+        }
     }
 
     [Fact]

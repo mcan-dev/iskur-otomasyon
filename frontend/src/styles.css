@@ -327,6 +327,7 @@ textarea { font: inherit; }
 .course-day label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .course-day select { width: auto; min-width: 150px; }
 .course-day.off select { opacity: .45; }
+.course-day select, label > select { border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font: inherit; background: #fff; }
 .bulk-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding: 12px 14px; margin: 12px 0; background: #f4f8ff; border: 1px solid #cfe0fb; }
 .bulk-bar .field { margin: 0; min-width: 200px; }
 button.link { background: none; border: 0; padding: 0; color: var(--blue); cursor: pointer; font: inherit; text-decoration: underline; }
@@ -355,6 +356,15 @@ button.link { background: none; border: 0; padding: 0; color: var(--blue); curso
   .a11y-btn { width: 38px; height: 38px; }
   .btn, input, select, textarea { font-size: 16px; }
   .btn.small { font-size: 13px; }
+}
+@media (max-width: 600px) {
+  .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { padding: 12px 14px; gap: 2px; }
+  .table th, .table td { padding: 9px 8px; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .tab { white-space: nowrap; padding: 10px 11px; }
+  .term-btn-text strong { white-space: nowrap; }
+  .sheet-bar > .btn, .sheet-bar .field { width: 100%; margin-left: 0; }
 }
 
 /* Program dönemi seçimi ve arşiv şeridi */
@@ -437,16 +447,9 @@ input.cell-input { width: 120px; }
 .day-grid th.name { background: #eef2f8; }
 .day-grid .name small { display: block; color: var(--muted); }
 .hatched { background: repeating-linear-gradient(135deg, #c9cfd8 0 2px, #eef0f4 2px 6px); font-weight: 700; }
-.day-grid .sign { padding: 0; }
-.day-grid .sign button { width: 100%; min-width: 30px; height: 34px; border: 0; background: #fff; color: var(--green); font-size: 16px; font-weight: 700; cursor: pointer; }
-.day-grid .sign button:hover:not(:disabled) { background: #e3f6ec; }
-.day-grid .sign button:disabled { cursor: default; }
-.day-grid .sign.signed button { background: #e3f6ec; }
-.day-grid .sign.changed { outline: 2px solid var(--gold); outline-offset: -2px; }
 .sheet-bar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; margin-bottom: 14px; }
 .sheet-bar .field { margin: 0; min-width: 220px; }
 .sheet-bar > .btn { margin-left: auto; }
-.sign-dot { border: 1px solid #c3cddc; background: #fff; }
 .archive-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fff4cc; border-bottom: 1px solid #f0d27a; color: #5c4300; padding: 10px 24px; font-size: 13px; }
 .archive-banner .btn { margin-left: auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
