@@ -400,9 +400,20 @@ export interface SignatureSheet {
   workUnitName: string;
   year: number;
   month: number;
-  days: { date: string; weekday: string }[];
-  students: { studentId: number; fullName: string; studentNumber: string; departmentName: string; cells: ('Work' | 'Signed' | 'Leave' | 'Off')[] }[];
-  withoutPlan: string[];
+  students: SignatureStudent[];
+  /** İmzalar işlenince devam kaydı değişecek gün sayısı. */
+  pendingDays: number;
+}
+
+export interface SignatureStudent {
+  studentId: number;
+  fullName: string;
+  studentNumber: string;
+  departmentName: string;
+  hasPlan: boolean;
+  workDays: number;
+  leaveDays: number;
+  recordedDays: number;
 }
 
 export interface Session {

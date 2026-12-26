@@ -178,8 +178,8 @@ Tam gün dersli gün çalışma günü olarak seçilemez. Takvim renkleri: yarı
 
 | Yöntem | Adres | Kim | Açıklama |
 |---|---|---|---|
-| GET | `/api/signature-sheets/{workUnitId}` | Fakülte | `year`, `month`: fakülte dışı birimin imza çizelgesi. `/export` Excel dosyasını verir. |
-| PUT | `/api/signature-sheets/{workUnitId}/signatures` | Fakülte | `{ year, month, changes: [{ studentId, date, signed }] }`: imzaları devam kaydına işler ya da kaldırır. |
+| GET | `/api/signature-sheets/{workUnitId}` | Fakülte | `year`, `month`: fakülte dışı birimin öğrencileri, çalışma günü ve işlenen imza sayıları. `/export` imza listesi Excel dosyasını verir. |
+| POST | `/api/signature-sheets/{workUnitId}/record` | Fakülte | `year`, `month`: imzalı liste dönünce bugüne kadarki çalışma günlerini topluca devam kaydına işler; izinli ve devamsız günler atlanır. |
 | GET | `/api/work-roster` | Fakülte, Bölüm Başkanı, Sorumlu personel | `year`, `month`, `departmentId`: her gün gönderilmiş plana göre çalışan öğrenciler ve durumları (Planlı, Çalıştı, İzinli, Kayıt yok). |
 | GET | `/api/work-roster/year` | Fakülte, Bölüm Başkanı | `year`: o yıl çalışan öğrenciler (geçmiş yıllar dahil), planlanan/çalışılan/izinli gün. |
 

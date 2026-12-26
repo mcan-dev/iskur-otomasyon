@@ -225,7 +225,7 @@ public sealed class TestScope : IDisposable
         Roster = new WorkRosterService(new WorkPlanRepository(context), new AttendanceRecordRepository(context), leaveRepository,
             db.Clock, db.Current);
         Import = new StudentImportService(students, users, departments, new ProgramTermRepository(context), db.Hasher, context, db.Clock, audit, db.Current);
-        Signatures = new SignatureSheetService(units, new WorkPlanRepository(context), students, leaveRepository, new AttendanceRecordRepository(context),
+        Signatures = new SignatureSheetService(units, new WorkPlanRepository(context), students, leaveRepository, new AbsenceRepository(context), new AttendanceRecordRepository(context),
             new AttendanceSessionRepository(context), context, db.Clock, audit, db.Current);
     }
 

@@ -66,9 +66,9 @@ public class SignatureSheetsController : ControllerBase
         return File(file.Content, file.ContentType, file.FileName);
     }
 
-    /// <summary>İmzalı çizelgedeki günleri devam kaydına işler.</summary>
-    [HttpPut("{workUnitId:int}/signatures")]
+    /// <summary>İmzalı çizelge dönünce geçmiş çalışma günlerini devam kaydına işler; izinli ve devamsız günler atlanır.</summary>
+    [HttpPost("{workUnitId:int}/record")]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<SignatureSheetDto>> Save(int workUnitId, [FromBody] SaveSignaturesRequest request, CancellationToken ct)
-        => Ok(await _sheets.SaveSignaturesAsync(workUnitId, request, ct));
+    public async Task<ActionResult<SignatureSheetDto>> Record(int workUnitId, [FromQuery] int year, [FromQuery] int month, CancellationToken ct)
+        => Ok(await _sheets.RecordAsync(workUnitId, year, month, ct));
 }

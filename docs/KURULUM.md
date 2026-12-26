@@ -23,6 +23,14 @@ Testler:
 dotnet test
 ```
 
+## Telefondan deneme
+
+Tarayıcıda: siteyi açın, F12, ardından Ctrl+Shift+M; üstteki listeden bir telefon seçin.
+
+Gerçek telefonda: API çalışırken `frontend` klasöründe `npm run telefon` çalıştırın, terminaldeki `Network` adresini
+telefonda açın. Telefon ve bilgisayar aynı Wi-Fi ağında olmalıdır; Windows güvenlik duvarı sorarsa özel ağ için izin verin.
+Kamera yalnızca https adresinde açıldığı için bu yöntemde karekod yerine ekrandaki 6 haneli kod yazılır.
+
 ## Yapılandırma
 
 Ayarlar `src/IskurAuto.API/appsettings.json` içindedir. Gizli değerler dosyaya yazılmaz.
