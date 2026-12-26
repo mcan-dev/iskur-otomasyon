@@ -89,7 +89,7 @@ Tamamen engellenemez: fotoğrafı başkasına iletilebilir. Önlemler: jeton hem
 Belge, devamın çalışma planı ve izinle ilişkilendirilmesini ve planlanan ile gerçekleşenin karşılaştırılmasını istiyor. Planı olmayan ya da o gün izinli bir öğrencinin kaydı, karşılaştırmayı anlamsız kılardı.
 
 ### Oturumu kim açıyor?
-Belge "yetkili kullanıcı" diyor. Fakülte yönetimi tüm fakülte için, birim sorumlusu yalnızca kendi bölümü için açabilir. Sorumlu personel ve öğrenci açamaz.
+Belge "yetkili kullanıcı" diyor. Fakülte yönetimi tüm fakülte için, bölüm başkanı yalnızca kendi bölümü için açabilir. Sorumlu personel ve öğrenci açamaz.
 
 ### Neden otomatik devamsızlık yazılmıyor?
 Devamsızlık idari bir karardır ve izin hakkını etkiler. Planlı günde kayıt yoksa sistem bunu karşılaştırmada "kayıt yok" olarak gösterir; devamsızlık kaydını fakülte yönetimi girer.
@@ -104,13 +104,13 @@ Belge önceki değerlendirmelerin ve değişikliklerin korunmasını istiyor. G�
 Değerlendirme geçmişi o görevin belirli bir tanımına bağlı. Tanım sonradan değişirse eski notlar yanlış bağlama kalırdı. Yanlış atanan görev için yeni görev açılır.
 
 ### Kim değerlendirebiliyor?
-Belge sorumlu personel öğretim elemanını söylüyor. Bu yüzden yalnızca öğrencinin şu anki sorumlu personeli not ekler ve durum değiştirir. Birim sorumlusu ve fakülte yönetimi görüntüler. Sorumlu personel değişirse eski notlar kalır.
+Belge sorumlu personel öğretim elemanını söylüyor. Bu yüzden yalnızca öğrencinin şu anki sorumlu personeli not ekler ve durum değiştirir. Bölüm başkanı ve fakülte yönetimi görüntüler. Sorumlu personel değişirse eski notlar kalır.
 
 ### Öğrenci sorumlu personel notlarını görüyor mu?
 Evet. Görevin ne durumda olduğunu ve nedenini bilmesi gerekir. Notları öğrenciden gizli tutmak istenirse tek bir alanla ayrılabilir; belge bunu belirtmiyor.
 
 ### Devamsızlık bildirimi neden devamsızlık kaydından ayrı?
-Sorumlu personelin bildirimi bir ihbar, devamsızlık kaydı ise izin hakkını etkileyen idari karardır. Bildirim birim sorumlusunu bilgilendirir; kaydı fakülte yönetimi kendi incelemesiyle girer.
+Sorumlu personelin bildirimi bir ihbar, devamsızlık kaydı ise izin hakkını etkileyen idari karardır. Bildirim bölüm başkanınu bilgilendirir; kaydı fakülte yönetimi kendi incelemesiyle girer.
 
 ### Raporlar neden hep aynı tablo biçiminde?
 Belge her raporun hem ekranda hem Excel/CSV olarak, aynı filtrelerle alınmasını istiyor. Her rapora ayrı sınıf yazmak yerine hepsi başlık, sütun ve satırdan oluşan tek bir biçimde döner; ekran bunu çizer, dosya yazıcısı aynı tablodan dosya üretir. İki çıktı birbirinden ayrılamaz.

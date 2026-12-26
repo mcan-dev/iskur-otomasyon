@@ -7,7 +7,7 @@ namespace IskurAuto.API.Infrastructure;
 /// <summary>
 /// Geliştirme ortamı için çok sayıda gerçekçi ama UYDURMA kayıt üretir: her bölümde öğrenciler, birim ve sorumlu
 /// personel atamaları, ders günleri, aylık planlar, karekodla devam kayıtları, izinler, devamsızlıklar, görevler,
-/// bildirimler, ilişik kesmeler ve duyurular. Hem etkin dönem (2026-2027) hem arşiv dönem (2025-2026) doldurulur;
+/// bildirimler, ilişik kesmeler ve duyurular. Hem etkin dönem (2026-2027) hem arşiv dönemler (2024-2025, 2025-2026) doldurulur;
 /// böylece her rolün her ekranı ve arşiv görünümü dolu görünür.
 /// T.C. kimlik ve IBAN değerleri algoritmaya uygun üretilir ama hiçbir gerçek kişiye ait değildir.
 /// Üretim sabit tohumla yapılır: her kurulumda aynı veri oluşur.
@@ -81,6 +81,9 @@ internal sealed class DemoDataGenerator
     private int _sequence = 100;
     private readonly Dictionary<Department, int> _advisorCursor = new();
 
+    /// <summary>Her öğretim elemanının her dönemde en az bir izin, bir devamsızlık bildirimi olsun diye izlenir.</summary>
+    private readonly HashSet<(User Advisor, int Year)> _covered = new();
+
     public DemoDataGenerator(IskurAutoDbContext db, Func<string> hash, User admin, IReadOnlyList<Department> departments,
         IReadOnlyList<WorkUnit> units, IReadOnlyDictionary<Department, User> heads, IReadOnlyDictionary<Department, List<User>> advisors,
         DateOnly today)
@@ -150,21 +153,23 @@ internal sealed class DemoDataGenerator
     }
 
     /// <summary>Arşiv dönem (ör. 2025-2026): eylülden hazirana tam yıl; dönem sonunda tüm katılımlar kapanır.</summary>
-    public List<StudentProfile> SeedArchiveTerm(ProgramTerm term, int[]? perDepartmentCounts = null)
+    public List<StudentProfile> SeedArchiveTerm(ProgramTerm term)
     {
         var y = term.Year;
-        var perDepartment = perDepartmentCounts ?? new[] { 9, 8, 7, 7, 6 };
+        // Bölümün öğretim elemanı sayısından bir fazla: arşivde de her öğretim elemanının öğrencisi olur.
+        var perDepartment = _departments.Select(d => Math.Max(8, _advisors.TryGetValue(d, out var l) ? l.Count + 1 : 8)).ToArray();
         var students = new List<Generated>();
         for (var i = 0; i < _departments.Count; i++)
             for (var n = 0; n < perDepartment[Math.Min(i, perDepartment.Length - 1)]; n++)
             {
                 // Bir kısmı şubatta (bahar yarıyılı) katıldı.
-                var start = _rng.NextDouble() < 0.25 ? RandomStart(new DateOnly(y + 1, 2, 16), 10) : RandomStart(new DateOnly(y, 9, 15), 20);
+                var start = _rng.NextDouble() < 0.4 ? RandomStart(new DateOnly(y + 1, 2, 16), 10) : RandomStart(new DateOnly(y, 9, 15), 20);
                 students.Add(NewStudent(term, _departments[i], start, null));
             }
 
         var nearLimit = students.OrderBy(_ => _rng.Next()).Take(4).ToList();
-        var dropped = students.Where(g => !nearLimit.Contains(g) && g.Start < new DateOnly(y, 10, 1)).Take(2).ToList();
+        var dropped = students.Where(g => !nearLimit.Contains(g) && g.Start < new DateOnly(y, 10, 1)
+            && students.Count(x => x.Advisor == g.Advisor) > 1).DistinctBy(g => g.Advisor).Take(2).ToList();
         var dropInfo = new List<(Generated G, DateOnly Date, TerminationBasis Basis, string Note)>();
         if (dropped.Count > 0) dropInfo.Add((dropped[0], new DateOnly(y + 1, 3, 27), TerminationBasis.StudentRequest, "Öğrenci yurt dışı değişim programına katıldığı için ayrıldı."));
         if (dropped.Count > 1) dropInfo.Add((dropped[1], new DateOnly(y + 1, 1, 8), TerminationBasis.Other, "Mezuniyet nedeniyle programdan ayrıldı."));
@@ -181,9 +186,31 @@ internal sealed class DemoDataGenerator
         foreach (var g in students.Where(g => g.End is null))
         {
             g.End = new DateOnly(y + 1, 6, 30);
-            CloseAll(g, g.End.Value, $"{y}-{y + 1} program dönemi sona erdi.");
+            CloseParticipation(g, g.End.Value, $"{y}-{y + 1} program dönemi sona erdi.");
         }
         return students.Select(g => g.Profile).ToList();
+    }
+
+    /// <summary>
+    /// Bu dönemin elle tanımlı öğrencilerinin geçen dönemin bahar yarıyılındaki kaydı: aynı hesap, ayrı dönem kaydı.
+    /// Yalnızca bahar yarıyılı doldurulur; iki dönemin toplamı 140 günlük üst sınırın altında kalır.
+    /// </summary>
+    public void SeedPreviousTermFor(ProgramTerm term, IReadOnlyList<StudentProfile> current)
+    {
+        var y = term.Year;
+        foreach (var profile in current)
+        {
+            var g = NewStudent(term, profile.Department, RandomStart(new DateOnly(y + 1, 2, 16), 10), profile);
+            // Sorumlu öğretim elemanı geçen dönem de aynı kişiydi.
+            if (profile.AdvisorAssignments.OrderByDescending(a => a.StartDate).FirstOrDefault()?.AdvisorUser is { } advisor)
+            {
+                g.Profile.AdvisorAssignments.First().AdvisorUser = advisor;
+                g = new Generated { Profile = g.Profile, Advisor = advisor, Unit = g.Unit, Start = g.Start };
+            }
+            SeedHistory(g, new DateOnly(y, 9, 1), new DateOnly(y + 1, 6, 1), _rng.Next(1, 5), _rng.Next(0, 2), activeTerm: false);
+            g.End = new DateOnly(y + 1, 6, 30);
+            CloseParticipation(g, g.End.Value, $"{y}-{y + 1} program dönemi sona erdi.");
+        }
     }
 
     // ─── Öğrenci ───────────────────────────────────────────────────────────
@@ -250,6 +277,8 @@ internal sealed class DemoDataGenerator
     private void SeedHistory(Generated g, DateOnly termStart, DateOnly lastMonth, int leaveTarget, int absenceTarget, bool activeTerm)
     {
         var fullDayCourses = g.FullDayCourses;
+        var firstOfAdvisor = _covered.Add((g.Advisor, termStart.Year));
+        if (firstOfAdvisor) (leaveTarget, absenceTarget) = (Math.Max(1, leaveTarget), Math.Max(1, absenceTarget));
         var allDays = new List<WorkPlanDay>();
         var plans = new List<MonthlyWorkPlan>();
 
@@ -315,7 +344,7 @@ internal sealed class DemoDataGenerator
         var missing = past.Except(leaveDays).Except(absenceDays).Where(_ => _rng.NextDouble() < 0.015).ToList();
 
         foreach (var d in leaveDays) AddLeave(g, d.Date);
-        foreach (var d in absenceDays) AddAbsence(g, d.Date);
+        foreach (var d in absenceDays) AddAbsence(g, d.Date, noticeRequired: firstOfAdvisor);
 
         // Gelecek bir izin günü (izin hakkı yetiyorsa).
         var future = allDays.Where(d => d.Date > _today).OrderBy(_ => _rng.Next()).FirstOrDefault();
@@ -453,9 +482,9 @@ internal sealed class DemoDataGenerator
             });
     }
 
-    private void AddAbsence(Generated g, DateOnly date)
+    private void AddAbsence(Generated g, DateOnly date, bool noticeRequired = false)
     {
-        var health = _rng.NextDouble() < 0.35;
+        var health = !noticeRequired && _rng.NextDouble() < 0.35;
         _db.Absences.Add(new Absence
         {
             StudentProfile = g.Profile, Date = date, Type = health ? AbsenceType.HealthReport : AbsenceType.Unexcused,
@@ -477,9 +506,12 @@ internal sealed class DemoDataGenerator
         var count = _rng.Next(1, 4);
         var first = g.Start > termStart ? g.Start : termStart;
         var span = Math.Max(14, termEnd.DayNumber - first.DayNumber - 14);
+        var isFirst = true;
         foreach (var (title, description) in TaskTemplates.OrderBy(_ => _rng.Next()).Take(count))
         {
-            var given = first.AddDays(_rng.Next(0, span));
+            // İlk görev dönemin başında verilir: her öğrencinin görev ekranı dolu olur.
+            var given = first.AddDays(_rng.Next(0, isFirst ? 21 : span));
+            isFirst = false;
             var due = given.AddDays(_rng.Next(7, 18));
             var task = new StudentTask
             {
@@ -515,13 +547,22 @@ internal sealed class DemoDataGenerator
 
     }
 
-    private static void CloseAll(Generated g, DateOnly end, string reason)
+    /// <summary>
+    /// Dönem arşive geçerken yalnızca katılım kapanır (uygulamadaki gibi); birim ve sorumlu personel ataması durur ki
+    /// arşivde öğretim elemanı kendi öğrencilerini görebilsin.
+    /// </summary>
+    private static void CloseParticipation(Generated g, DateOnly end, string reason)
     {
         foreach (var p in g.Profile.Participations.Where(p => p.EndDate is null))
         {
             p.EndDate = end;
             p.EndReason = reason;
         }
+    }
+
+    private static void CloseAll(Generated g, DateOnly end, string reason)
+    {
+        CloseParticipation(g, end, reason);
         foreach (var u in g.Profile.UnitAssignments.Where(u => u.EndDate is null)) u.EndDate = end;
         foreach (var a in g.Profile.AdvisorAssignments.Where(a => a.EndDate is null)) a.EndDate = end;
     }

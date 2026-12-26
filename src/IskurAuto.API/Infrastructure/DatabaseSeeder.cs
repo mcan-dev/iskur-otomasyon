@@ -18,7 +18,7 @@ public static class DatabaseSeeder
 
     /// <summary>
     /// Demo verisi: bölümler, birimler, her rolden bir kullanıcı ve iki öğrenci.
-    /// İkinci öğrenci başka bir bölümde olduğundan "birim sorumlusu yalnızca kendi bölümünü görür"
+    /// İkinci öğrenci başka bir bölümde olduğundan "bölüm başkanı yalnızca kendi bölümünü görür"
     /// kuralı arayüzde elle denenebilir. Tüm TC/IBAN değerleri algoritmayla GEÇERLİ ama uydurmadır.
     /// </summary>
     public static async Task SeedDemoDataAsync(IServiceProvider services, ILogger logger)
@@ -88,8 +88,8 @@ public static class DatabaseSeeder
         string Hash() => demoHash;
 
         // Personel: Selçuk Üniversitesi Teknoloji Fakültesi web sitesinde (telefon rehberi ve bölüm personel/yönetim
-        // sayfaları) yayımlanan unvan, ad ve kurumsal e-postalar. Bölüm başkanları birim sorumlusu, diğer akademik
-        // personel sorumlu personel olarak eklenmiştir. Sicil numaraları örnektir; şifreler yalnızca geliştirme içindir.
+        // sayfaları) yayımlanan unvan, ad, kurumsal e-posta ve yönetim görevleri. Bölüm başkanı ve başkan yardımcıları aynı
+        // zamanda öğretim elemanıdır: tek hesapla girip rol değiştirirler. Sicil numaraları örnektir; şifreler yalnızca geliştirme içindir.
         User Staff(string name, string registry, string email, UserRole role, Department? dept = null, bool active = true)
             => new() { FullName = name, RegistryNumber = registry, Email = email, PasswordHash = Hash(), Role = role, Department = dept, IsActive = active };
 
@@ -99,17 +99,17 @@ public static class DatabaseSeeder
         var headMak = Staff("Prof. Dr. Süleyman Neşeli", "200003", "sneseli@selcuk.edu.tr", UserRole.DepartmentHead, mak);
         var headMek = Staff("Doç. Dr. Ali Yaşar", "200004", "aliyasar@selcuk.edu.tr", UserRole.DepartmentHead, mek);
         var headMet = Staff("Prof. Dr. Mustafa Acarer", "200005", "macarer@selcuk.edu.tr", UserRole.DepartmentHead, met);
-        var advisor = Staff("Dr. Öğr. Üyesi Selahattin Alan", "300001", "salan@selcuk.edu.tr", UserRole.Advisor, bm);
-        var oldAdvisor = Staff("Dr. Öğr. Üyesi Züleyha Yılmaz Acar", "300002", "zuleyhayilmaz@selcuk.edu.tr", UserRole.Advisor, bm);
+        var advisor = Staff("Dr. Öğr. Üyesi Selahattin Alan", "300001", "salan@selcuk.edu.tr", UserRole.DeputyHead, bm);
+        var oldAdvisor = Staff("Dr. Öğr. Üyesi Züleyha Yılmaz Acar", "300002", "zuleyhayilmaz@selcuk.edu.tr", UserRole.DeputyHead, bm);
         var advisorMak = Staff("Doç. Dr. Mustafa Kuntoğlu", "300003", "mkuntoglu@selcuk.edu.tr", UserRole.Advisor, mak);
-        var advisorEem = Staff("Dr. Öğr. Üyesi Özcan Çataltaş", "300004", "ozcancataltas@selcuk.edu.tr", UserRole.Advisor, eem);
-        var advisorMek = Staff("Dr. Öğr. Üyesi Hüseyin Doğan", "300005", "huseyindogan@selcuk.edu.tr", UserRole.Advisor, mek);
-        var advisorMet = Staff("Doç. Dr. Emin Salur", "300006", "esalur@selcuk.edu.tr", UserRole.Advisor, met);
+        var advisorEem = Staff("Dr. Öğr. Üyesi Özcan Çataltaş", "300004", "ozcancataltas@selcuk.edu.tr", UserRole.DeputyHead, eem);
+        var advisorMek = Staff("Dr. Öğr. Üyesi Hüseyin Doğan", "300005", "huseyindogan@selcuk.edu.tr", UserRole.DeputyHead, mek);
+        var advisorMet = Staff("Doç. Dr. Emin Salur", "300006", "esalur@selcuk.edu.tr", UserRole.DeputyHead, met);
         // Pasif personel örneği: fakülte sekreteri aktif edene kadar giriş yapamaz ("Hesabınız aktif değil").
         var pending = Staff("Dr. Öğr. Üyesi Uğur Taşkıran", "300007", "utaskiran@selcuk.edu.tr", UserRole.Advisor, eem, active: false);
         var pendingMak = Staff("Doç. Dr. Eyüb Canlı", "300008", "ecanli@selcuk.edu.tr", UserRole.Advisor, mak, active: false);
         // Fakültenin diğer akademik personeli (telefon rehberi ve bölüm personel sayfaları, selcuk.edu.tr, Aralık 2026):
-        // unvan, ad ve kurumsal e-posta gerçektir; sorumlu personel rolü ve sicil numaraları örnektir.
+        // unvan, ad ve kurumsal e-posta gerçektir; sicil numaraları örnektir.
         var extraStaff = new[]
         {
             Staff("Prof. Dr. Abdullah Engin Özçelik", "300009", "eozcelik@selcuk.edu.tr", UserRole.Advisor, mak),
@@ -156,7 +156,7 @@ public static class DatabaseSeeder
             Staff("Dr. Öğr. Üyesi Bahar Sayın Kul", "300050", "bsayin@selcuk.edu.tr", UserRole.Advisor, mak),
             Staff("Dr. Öğr. Üyesi Esra Kaya Erdoğan", "300051", "esrakaya@selcuk.edu.tr", UserRole.Advisor, eem),
             Staff("Dr. Öğr. Üyesi Fehmi Sevilmiş", "300052", "fehmisevilmis@selcuk.edu.tr", UserRole.Advisor, eem),
-            Staff("Dr. Öğr. Üyesi Halit Sübütay", "300053", "halit.subutay@selcuk.edu.tr", UserRole.Advisor, met),
+            Staff("Dr. Öğr. Üyesi Halit Sübütay", "300053", "halit.subutay@selcuk.edu.tr", UserRole.DeputyHead, met),
             Staff("Dr. Öğr. Üyesi Hasan Hüseyin Çevik", "300054", "hasanhcevik@selcuk.edu.tr", UserRole.Advisor, eem),
             Staff("Dr. Öğr. Üyesi İbrahim Demirci", "300055", "ibrahim.demirci@selcuk.edu.tr", UserRole.Advisor, mek),
             Staff("Dr. Öğr. Üyesi İbrahim Uyanık", "300056", "iuyanik@selcuk.edu.tr", UserRole.Advisor, met),
@@ -164,7 +164,7 @@ public static class DatabaseSeeder
             Staff("Dr. Öğr. Üyesi Osman Acar", "300058", "osmanacar@selcuk.edu.tr", UserRole.Advisor, mak),
             Staff("Dr. Öğr. Üyesi Osman Özer", "300059", "osman.ozer@selcuk.edu.tr", UserRole.Advisor, eem),
             Staff("Dr. Öğr. Üyesi Sema Servi", "300060", "semaservi@selcuk.edu.tr", UserRole.Advisor, bm),
-            Staff("Dr. Öğr. Üyesi Ziya Özçelik", "300061", "zozcelik@selcuk.edu.tr", UserRole.Advisor, mek),
+            Staff("Dr. Öğr. Üyesi Ziya Özçelik", "300061", "zozcelik@selcuk.edu.tr", UserRole.DeputyHead, mek),
             Staff("Öğr. Gör. Dr. Enes Yücel", "300062", "enes.yucel@selcuk.edu.tr", UserRole.Advisor, eem),
             Staff("Öğr. Gör. Mustafa Gökmen", "300063", "gokmen@selcuk.edu.tr", UserRole.Advisor, bm),
             Staff("Arş. Gör. Dr. Salih Bilal Çetinkal", "300064", "bilal.cetinkal@selcuk.edu.tr", UserRole.Advisor, met),
@@ -183,17 +183,17 @@ public static class DatabaseSeeder
         var term2024 = new ProgramTerm
         {
             Year = 2024, Name = "2024-2025 Dönemi", StartDate = new DateOnly(2024, 9, 1), EndDate = new DateOnly(2025, 6, 30),
-            IsActive = false, ArchivedAt = new DateTime(2025, 7, 1, 9, 0, 0, DateTimeKind.Utc)
+            DailyWage = 1083m, IsActive = false, ArchivedAt = new DateTime(2025, 7, 1, 9, 0, 0, DateTimeKind.Utc)
         };
         var term2025 = new ProgramTerm
         {
             Year = 2025, Name = "2025-2026 Dönemi", StartDate = new DateOnly(2025, 9, 1), EndDate = new DateOnly(2026, 6, 30),
-            IsActive = false, ArchivedAt = new DateTime(2026, 7, 1, 9, 0, 0, DateTimeKind.Utc)
+            DailyWage = 1375m, IsActive = false, ArchivedAt = new DateTime(2026, 7, 1, 9, 0, 0, DateTimeKind.Utc)
         };
         var term2026 = new ProgramTerm
         {
             Year = 2026, Name = "2026-2027 Dönemi", StartDate = new DateOnly(2026, 9, 1), EndDate = new DateOnly(2027, 6, 30),
-            IsActive = true
+            DailyWage = 1375m, IsActive = true
         };
         db.ProgramTerms.AddRange(term2024, term2025, term2026);
         CurrentTerm = term2026;
@@ -223,16 +223,19 @@ public static class DatabaseSeeder
         var departments = new[] { bm, eem, mak, mek, met };
         var allStaff = db.Users.Local.Where(u => u.Role != UserRole.Student).ToList();
         var heads = new Dictionary<Department, User> { [bm] = head, [eem] = headEem, [mak] = headMak, [mek] = headMek, [met] = headMet };
-        var advisorsByDept = departments.ToDictionary(d => d, d => allStaff.Where(u => u.Role == UserRole.Advisor && u.IsActive && u.Department == d).ToList());
+        var advisorsByDept = departments.ToDictionary(d => d, d => allStaff.Where(u => UserRoles.CanAdvise(u.Role) && u.IsActive && u.Department == d).ToList());
         var units = new[] { dekanlik, sekreter, lab, kutuphane, ogrenciIsleri, bolumSekreterligi, atolye, malzemeLab, bilgiIslem };
         var generator = new DemoDataGenerator(db, Hash, admin, departments, units, heads, advisorsByDept, clock.Today);
-        generator.SeedArchiveTerm(term2024, new[] { 7, 6, 6, 5, 5 });
+        generator.SeedArchiveTerm(term2024);
         generator.FillGaps(db.StudentProfiles.Local.Where(s => s.ProgramTerm == term2025).ToList(), new DateOnly(2025, 9, 1));
+        // Elle tanımlı öğrencilerin çoğu geçen dönemin bahar yarıyılında da programdaydı: kendi hesaplarıyla
+        // girdiklerinde geçen yılki planlarını ve kayıtlarını görürler.
+        var handStudents = db.StudentProfiles.Local.Where(s => s.ProgramTerm == term2026).ToList();
+        generator.SeedPreviousTermFor(term2025, handStudents.Where(s => s != mehmet && s.RegistrationYear <= 2025).ToList());
         var archiveStudents = generator.SeedArchiveTerm(term2025);
         var returning = archiveStudents
             .Where(s => s.Participations.Any(p => p.StartDate >= new DateOnly(2026, 2, 1)) && s.RegistrationYear <= 2024)
-            .Take(6).ToList();
-        var handStudents = db.StudentProfiles.Local.Where(s => s.ProgramTerm == term2026).ToList();
+            .Take(25).ToList();
         var activeStudents = generator.SeedActiveTerm(term2026, returning);
         generator.FillGaps(handStudents, new DateOnly(2026, 9, 1));
 
@@ -259,7 +262,7 @@ public static class DatabaseSeeder
             (new DateOnly(2026, 10, 12), "Bilgisayar laboratuvarı kullanım düzeni", "Laboratuvarda görevli öğrencilerimiz ders saatlerinde laboratuvar girişindeki kayıt defterini tutacaktır.", AnnouncementAudience.Everyone, null, lab),
             (new DateOnly(2026, 10, 26), "Bilgisayar Mühendisliği öğrencilerine", "Bölüm sekreterliğinde görevlendirilecek iki öğrenci için başvurular 30 Ekim'e kadar sorumlu personele yapılabilir.", AnnouncementAudience.Students, bm, null),
             (new DateOnly(2026, 11, 2), "Ara sınav haftası", "2-13 Kasım ara sınav haftasında sınavı olan öğrenciler planlı günleri için \"Sınav\" gerekçesiyle izin alabilir.", AnnouncementAudience.Students, null, null),
-            (new DateOnly(2026, 11, 16), "Aralık planlarının incelenmesi", "Sorumlu personel ve birim sorumlularının dikkatine: aralık planlarında düzenleme gereken öğrencilere not yazarak düzenleme isteyiniz.", AnnouncementAudience.Staff, null, null),
+            (new DateOnly(2026, 11, 16), "Aralık planlarının incelenmesi", "Sorumlu personel ve bölüm başkanlarının dikkatine: aralık planlarında düzenleme gereken öğrencilere not yazarak düzenleme isteyiniz.", AnnouncementAudience.Staff, null, null),
             (new DateOnly(2026, 11, 30), "Aralık ayı çalışma planları", "Aralık ayı planlarını henüz göndermeyen öğrencilerimizin 5 Aralık'a kadar göndermesi gerekmektedir. Yılbaşı (1 Ocak) resmî tatildir.", AnnouncementAudience.Students, null, null),
             (new DateOnly(2026, 12, 1), "Kütüphane yıl sonu sayımı", "Kütüphanede çalışan öğrencilerimiz 21-25 Aralık tarihlerinde yıl sonu sayımında görev alacaktır.", AnnouncementAudience.Everyone, null, kutuphane),
         }, notifyLatest: 2);
@@ -271,7 +274,7 @@ public static class DatabaseSeeder
         logger.LogWarning(
             "DEMO VERİSİ oluşturuldu. Tüm demo hesapların şifresi '{Password}'. Bu yalnızca geliştirme içindir. " +
             "Personel (kurumsal e-posta ile, Personel sekmesi): hasanunal@selcuk.edu.tr (fakülte sekreteri), " +
-            "basciftci@selcuk.edu.tr (birim sorumlusu BM), salan@selcuk.edu.tr (sorumlu personel BM). " +
+            "basciftci@selcuk.edu.tr (bölüm başkanı BM), salan@selcuk.edu.tr (bölüm başkan yardımcısı BM), mkoklu@selcuk.edu.tr (öğretim elemanı BM). " +
             "Öğrenci: 230000001@ogr.selcuk.edu.tr, 240000002@ogr.selcuk.edu.tr", DemoPassword);
     }
 
@@ -441,7 +444,7 @@ public static class DatabaseSeeder
     }
 
     /// <summary>
-    /// Dört rolün (sekreter, birim sorumlusu, sorumlu personel, öğrenci) ve beş bölümün hiçbir ekranı boş kalmasın diye
+    /// Dört rolün (sekreter, bölüm başkanı, sorumlu personel, öğrenci) ve beş bölümün hiçbir ekranı boş kalmasın diye
     /// her öğrenciye ders günü, izin, devamsızlık, bildirim, görev ve (Kasım için) plan ekler.
     /// </summary>
     private static void SeedAllRoles(IskurAutoDbContext db, User admin, User advisor, User advisorMak, User advisorMek, User advisorMet,
@@ -643,7 +646,7 @@ public static class DatabaseSeeder
                 AppliedOn = D(2026, 11, 2)
             });
 
-        // Devamsızlıklar (planlı günde devam kaydı bulunmayan günler) ve her sorumlu personelden birim sorumlusuna bildirim.
+        // Devamsızlıklar (planlı günde devam kaydı bulunmayan günler) ve her sorumlu personelden bölüm başkanına bildirim.
         db.Absences.AddRange(
             new Absence { StudentProfile = ahmet, Date = D(2026, 10, 21), Type = AbsenceType.Unexcused, Note = "Yoklamada görünmedi.", RecordedByUser = admin },
             new Absence { StudentProfile = fatma, Date = D(2026, 10, 7), Type = AbsenceType.HealthReport, Note = "Sağlık raporu sonradan getirildi.", RecordedByUser = admin },
@@ -906,8 +909,8 @@ public static class DatabaseSeeder
             StudentNumber = mehmet2026.StudentNumber, Department = bm, RegistrationYear = mehmet2026.RegistrationYear
         };
         mehmet.Participations.Add(new ProgramParticipation { StartDate = D(2025, 9, 1), EndDate = D(2026, 6, 30), EndReason = closed });
-        mehmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = kutuphane, StartDate = D(2025, 9, 1), EndDate = D(2026, 6, 30), AssignedByUser = admin });
-        mehmet.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisor, StartDate = D(2025, 9, 1), EndDate = D(2026, 6, 30), AssignedByUser = head });
+        mehmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = kutuphane, StartDate = D(2025, 9, 1), AssignedByUser = admin });
+        mehmet.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisor, StartDate = D(2025, 9, 1), AssignedByUser = head });
 
         var gizem = new StudentProfile
         {
@@ -916,8 +919,8 @@ public static class DatabaseSeeder
             NationalId = "22000099068", Iban = "TR070006200000000000000013", StudentNumber = "220000099", Department = mak, RegistrationYear = 2022
         };
         gizem.Participations.Add(new ProgramParticipation { StartDate = D(2025, 9, 15), EndDate = D(2026, 6, 30), EndReason = closed });
-        gizem.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = lab, StartDate = D(2025, 9, 15), EndDate = D(2026, 6, 30), AssignedByUser = admin });
-        gizem.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorMak, StartDate = D(2025, 9, 15), EndDate = D(2026, 6, 30), AssignedByUser = admin });
+        gizem.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = lab, StartDate = D(2025, 9, 15), AssignedByUser = admin });
+        gizem.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorMak, StartDate = D(2025, 9, 15), AssignedByUser = admin });
         db.StudentProfiles.AddRange(mehmet, gizem);
 
         MonthlyWorkPlan Plan(StudentProfile s, int month, params int[] days)

@@ -6,6 +6,7 @@ import { useAuth } from '../../auth/AuthContext';
 import StudentPicker from '../../components/StudentPicker';
 import { Alert, Badge, Card, Empty, Field, Modal } from '../../components/ui';
 import { fmtDate, fmtDateTime, fmtTime, isoDate, todayIso } from '../../format';
+import { useTerm } from '../../auth/TermContext';
 import { useLoad } from '../../useLoad';
 
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -16,9 +17,11 @@ export default function SessionsPage() {
   const [qrFor, setQrFor] = useState<Session | null>(null);
   const [recordsFor, setRecordsFor] = useState<Session | null>(null);
   const [error, setError] = useState('');
+  const { isArchive, selected } = useTerm();
 
-  const from = isoDate(addDays(new Date(), -14));
-  const to = isoDate(addDays(new Date(), 30));
+  // Arşivde dönemin son iki ayının oturumları gösterilir.
+  const from = isoDate(isArchive && selected ? addDays(new Date(selected.endDate), -60) : addDays(new Date(), -14));
+  const to = isArchive && selected ? selected.endDate : isoDate(addDays(new Date(), 30));
   const sessions = useLoad(() => api.get<Session[]>(`/api/attendance/sessions?from=${from}&to=${to}`), [from, to]);
 
   async function close(s: Session) {
@@ -36,7 +39,7 @@ export default function SessionsPage() {
       <Card title="Devam oturumları" subtitle="Çalışma günü oturum açın, karekodu ekranda gösterin; öğrenciler telefonlarıyla okutur.">
         {error && <Alert>{error}</Alert>}
         {sessions.error && <Alert>{sessions.error}</Alert>}
-        {sessions.data?.length === 0 && <Empty>Son iki hafta ve gelecek 30 gün için oturum yok.</Empty>}
+        {sessions.data?.length === 0 && <Empty>{isArchive ? 'Dönemin son iki ayında oturum yok.' : 'Son iki hafta ve gelecek 30 gün için oturum yok.'}</Empty>}
         {sessions.data && sessions.data.length > 0 && (
           <table className="table">
             <thead><tr><th>Tarih</th><th>Saat</th><th>Kapsam</th><th>Durum</th><th></th></tr></thead>

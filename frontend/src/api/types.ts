@@ -1,4 +1,4 @@
-export type Role = 'FacultyAdmin' | 'DepartmentHead' | 'Advisor' | 'Student';
+export type Role = 'FacultyAdmin' | 'DepartmentHead' | 'DeputyHead' | 'Advisor' | 'Student';
 
 export interface User {
   id: number;
@@ -7,7 +7,11 @@ export interface User {
   /** Personel sicil numarası; öğrencide boş. */
   registryNumber?: string | null;
   phoneNumber?: string | null;
+  /** Oturumdaki kullanıcıda yetki rolü (başkan yardımcısı = DepartmentHead); personel listesinde asıl rol. */
   role: Role;
+  /** Oturumda seçili görev ve geçilebilen görevler. */
+  actingRole?: Role | null;
+  availableRoles?: Role[];
   departmentId?: number | null;
   departmentName?: string | null;
   isActive: boolean;
@@ -23,8 +27,19 @@ export interface ProgramTerm {
   name: string;
   startDate: string;
   endDate: string;
+  /** Çalışılan gün başına ödenecek tutar (TL). */
+  dailyWage: number;
   isActive: boolean;
   archivedAt?: string | null;
+}
+
+/** Bölümün başkanı, yardımcıları ve seçilebilecek öğretim elemanları. */
+export interface DepartmentManagement {
+  departmentId: number;
+  departmentName: string;
+  head?: User | null;
+  deputies: User[];
+  members: User[];
 }
 
 export interface LoginResponse {

@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
+import { useTerm } from './auth/TermContext';
 import AppLayout from './layout/AppLayout';
 import { menus } from './layout/menu';
 import AnnouncementsPage from './pages/AnnouncementsPage';
@@ -31,7 +32,8 @@ import ResetPassword from './pages/ResetPassword';
 
 export default function App() {
   const { user, loading } = useAuth();
-  if (loading) return <div className="splash">Yükleniyor…</div>;
+  const { ready } = useTerm();
+  if (loading || !ready) return <div className="splash">Yükleniyor…</div>;
 
   // Menüdeki her adresin ekranı burada tanımlıdır.
   const screens: Record<string, JSX.Element> = {

@@ -46,7 +46,7 @@ public class TasksController : ControllerBase
         => Ok(await _tasks.EvaluateAsync(id, request, ct));
 }
 
-/// <summary>Sorumlu personelin birim sorumlusuna ilettiği devamsızlık bildirimleri.</summary>
+/// <summary>Sorumlu personelin bölüm başkanına ilettiği devamsızlık bildirimleri.</summary>
 [ApiController]
 [Route("api/absence-notices")]
 [Produces("application/json")]

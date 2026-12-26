@@ -7,7 +7,7 @@ import { Alert, Field } from '../components/ui';
 import AuthShell from '../layout/AuthShell';
 
 /**
- * Tek giriş sayfası: Öğrenci ya da Personel. Personel (fakülte sekreteri, birim sorumlusu,
+ * Tek giriş sayfası: Öğrenci ya da Personel. Personel (fakülte sekreteri, bölüm başkanı,
  * sorumlu personel) kurumsal e-postası ve şifresiyle girer; rolü hesabından belirlenir.
  */
 export default function Login() {
@@ -89,7 +89,7 @@ export default function Login() {
             <>OBİS şifrenizi unuttuysanız OBİS üzerinden yenileyin.</>
           ) : (
             <>
-              Fakülte sekreteri, birim sorumlusu ve sorumlu personel bu sekmeden girer. <Link to="/parolami-unuttum">Şifremi unuttum</Link>
+              Fakülte sekreteri, bölüm başkanı ve sorumlu personel bu sekmeden girer. <Link to="/parolami-unuttum">Şifremi unuttum</Link>
             </>
           )}
         </p>

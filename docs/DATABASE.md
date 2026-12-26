@@ -17,7 +17,7 @@ Program dönemi akademik yıldır: `Yil` = 2026 → "2026-2027 dönemi"; dönem 
 
 ```mermaid
 erDiagram
-    Department ||--o{ User : "personel (birim sorumlusu/sorumlu personel)"
+    Department ||--o{ User : "personel (bölüm başkanı/yardımcısı/öğretim elemanı)"
     Department ||--o{ StudentProfile : "öğrenciler"
     User ||--o| StudentProfile : "öğrenci hesabı (1-1)"
     StudentProfile ||--o{ ProgramParticipation : "katılım dönemleri"
@@ -80,7 +80,7 @@ erDiagram
 | E-posta, TC, öğrenci no, bölüm kodu/adı, birim adı benzersiz | Unique index |
 | Öğrencinin aynı anda tek açık katılımı / birimi / sorumlu personeli | Filtreli unique index `WHERE [EndDate] IS NULL` |
 | Geçmişi olan kayıt silinemez | Tüm FK'lar `Restrict` |
-| Rol okunabilir | `UserRole` metin olarak saklanır |
+| Rol okunabilir | `Rol` Türkçe metin olarak saklanır: Fakülte Sekreteri, Bölüm Başkanı, Bölüm Başkan Yardımcısı, Öğretim Elemanı, Öğrenci |
 | Öğrencinin bir ay için tek planı | Unique index (öğrenci, yıl, ay) |
 | Bir planda aynı gün tek kez | Unique index (plan, tarih) |
 | Aynı tarih iki kez tatil olamaz | Unique index (tarih) |

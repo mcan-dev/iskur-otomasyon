@@ -17,7 +17,7 @@ public class User : BaseEntity
     public string Email { get; set; } = string.Empty;
 
     /// <summary>
-    /// Personel sicil numarası (benzersiz). Personel (sekreter, birim sorumlusu, sorumlu personel) bununla giriş yapar.
+    /// Personel sicil numarası (benzersiz). Personel (sekreter, bölüm başkanı, sorumlu personel) bununla giriş yapar.
     /// Öğrencilerde boştur.
     /// </summary>
     public string? RegistryNumber { get; set; }
@@ -32,7 +32,7 @@ public class User : BaseEntity
     public UserRole Role { get; set; }
 
     /// <summary>
-    /// Birim Sorumlusu ve Sorumlu personel için zorunlu (yetki sınırı). Fakülte yönetimi için null.
+    /// Bölüm Başkanı ve Sorumlu personel için zorunlu (yetki sınırı). Fakülte yönetimi için null.
     /// Öğrencinin bölümü <see cref="StudentProfile.DepartmentId"/> alanındadır; aynı bilgiyi iki yerde
     /// tutmayarak tutarsızlık riskini baştan engelliyoruz.
     /// </summary>

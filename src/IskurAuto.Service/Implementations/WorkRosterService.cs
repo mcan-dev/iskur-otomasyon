@@ -11,8 +11,8 @@ using IskurAuto.Service.Interfaces;
 namespace IskurAuto.Service.Implementations;
 
 /// <summary>
-/// Kimin hangi gün çalıştığı (sorumlu personel, birim sorumlusu, sekreter) ve geçmiş yıllarda çalışanlar
-/// (birim sorumlusu, sekreter). Kapsam rolden gelir: sorumlu personel kendi öğrencilerini, birim sorumlusu
+/// Kimin hangi gün çalıştığı (sorumlu personel, bölüm başkanı, sekreter) ve geçmiş yıllarda çalışanlar
+/// (bölüm başkanı, sekreter). Kapsam rolden gelir: sorumlu personel kendi öğrencilerini, bölüm başkanı
 /// kendi bölümünü, sekreter herkesi görür.
 /// </summary>
 public class WorkRosterService : IWorkRosterService
@@ -81,6 +81,10 @@ public class WorkRosterService : IWorkRosterService
                         StudentName = x.Plan.StudentProfile.User.FullName,
                         StudentNumber = x.Plan.StudentProfile.StudentNumber,
                         DepartmentName = x.Plan.StudentProfile.Department.Name,
+                        // O gün çalıştığı birim (dönem içinde birimi değişmiş olabilir).
+                        UnitName = x.Plan.StudentProfile.UnitAssignments
+                            .Where(u => u.StartDate <= x.Date && (u.EndDate is null || u.EndDate >= x.Date))
+                            .OrderByDescending(u => u.StartDate).FirstOrDefault()?.WorkUnit.Name,
                         Status = onLeave.Contains((x.Plan.StudentProfileId, x.Date)) ? "OnLeave"
                             : attended.Contains((x.Plan.StudentProfileId, x.Date)) ? "Attended"
                             : x.Date < today ? "Missing"
@@ -96,7 +100,7 @@ public class WorkRosterService : IWorkRosterService
 
     public async Task<YearWorkersDto> GetYearAsync(YearWorkersQuery query, CancellationToken ct = default)
     {
-        // Geçmiş yıllarda kimlerin çalıştığına birim sorumlusu ve sekreter bakar.
+        // Geçmiş yıllarda kimlerin çalıştığına bölüm başkanı ve sekreter bakar.
         _current.RequireRole(UserRole.FacultyAdmin, UserRole.DepartmentHead);
         if (query.Year is < 2000 or > 2100)
             throw new DomainValidationException(nameof(query.Year), "Geçerli bir yıl giriniz.");

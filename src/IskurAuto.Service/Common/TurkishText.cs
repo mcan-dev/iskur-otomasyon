@@ -14,8 +14,9 @@ public static class TurkishText
     public static string Role(UserRole role) => role switch
     {
         UserRole.Student => "Öğrenci",
-        UserRole.Advisor => "Sorumlu personel",
-        UserRole.DepartmentHead => "Birim sorumlusu",
+        UserRole.Advisor => "Öğretim elemanı",
+        UserRole.DepartmentHead => "Bölüm başkanı",
+        UserRole.DeputyHead => "Bölüm başkan yardımcısı",
         UserRole.FacultyAdmin => "Fakülte sekreteri",
         _ => role.ToString()
     };
@@ -31,6 +32,8 @@ public static class TurkishText
         ReportKind.StudentList => "Öğrenci listesi",
         ReportKind.MonthlyStatement => "Ay sonu dökümü (icmal)",
         ReportKind.DetailedTimesheet => "Detaylı puantaj",
+        ReportKind.PaymentSummary => "Ödeme özeti",
+        ReportKind.WorkDates => "Çalışma tarihleri (kişi bazında)",
         _ => kind.ToString()
     };
 

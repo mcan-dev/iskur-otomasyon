@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, getToken, setSelectedTerm, setToken, setUnauthorizedHandler } from '../api/client';
-import type { LoginResponse, User } from '../api/types';
+import type { LoginResponse, Role, User } from '../api/types';
 
 /** Giriş sayfasındaki iki seçenek; personelin rolü hesabından gelir. */
 export type LoginKind = 'Student' | 'Staff';
@@ -9,6 +9,8 @@ interface AuthState {
   user: User | null;
   loading: boolean;
   login: (username: string, password: string, kind: LoginKind) => Promise<User>;
+  /** Kişinin görevleri arasında geçiş (ör. bölüm başkanı ↔ öğretim elemanı). */
+  switchRole: (role: Role) => Promise<void>;
   logout: () => void;
 }
 
@@ -45,7 +47,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.user;
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout]);
+  const switchRole = useCallback(async (role: Role) => {
+    const res = await api.post<LoginResponse>('/api/auth/switch-role', { role });
+    setToken(res.accessToken);
+    // Her rolün menüsü ve ekranları farklıdır: ana sayfadan temiz başlanır.
+    window.location.assign('/');
+  }, []);
+
+  const value = useMemo(() => ({ user, loading, login, switchRole, logout }), [user, loading, login, switchRole, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

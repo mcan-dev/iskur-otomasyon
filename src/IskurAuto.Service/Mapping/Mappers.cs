@@ -1,4 +1,5 @@
 using IskurAuto.Core.Entities;
+using IskurAuto.Core.Enums;
 using IskurAuto.Service.Common;
 using IskurAuto.Service.DTOs;
 
@@ -22,6 +23,16 @@ public static class Mappers
         DepartmentName = u.Department?.Name,
         IsActive = u.IsActive
     };
+
+    /// <summary>Oturum yanıtı: yetki rolü, seçili görev ve geçiş yapılabilen görevler.</summary>
+    public static UserDto ToSessionDto(this User u, UserRole acting)
+    {
+        var dto = u.ToDto();
+        dto.Role = UserRoles.Permission(acting).ToString();
+        dto.ActingRole = acting.ToString();
+        dto.AvailableRoles = UserRoles.AvailableFor(u.Role).Select(r => r.ToString()).ToList();
+        return dto;
+    }
 
     public static DepartmentDto ToDto(this Department d)
         => new() { Id = d.Id, Name = d.Name, Code = d.Code, IsActive = d.IsActive };

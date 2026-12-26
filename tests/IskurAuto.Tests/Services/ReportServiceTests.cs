@@ -358,4 +358,67 @@ public class ReportServiceTests
         using var verify = f.Db.NewContext();
         Assert.Equal(2, await verify.AuditLogs.CountAsync(a => a.Action == AuditActions.ReportExported));
     }
+
+    // ─── Ay sonu Excel dosyaları ─────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(10)]
+    [InlineData(null)]      // ay seçilmezse dönemin tamamı
+    public async Task PaymentSummary_HasThePaymentUnitsColumns_AndPaysWorkedDaysTimesDailyWage(int? month)
+    {
+        using var f = await CreateAsync();
+        var query = new ReportQuery { Year = month is null ? null : 2026, Month = month };
+
+        var table = await ReportAsync(f, ReportKind.PaymentSummary, query);
+
+        Assert.Equal(new[] { "T.C. kimlik no", "Ad soyad", "Telefon", "IBAN", "Çalışma saati", "Ödenecek tutar (TL)" }, table.Columns);
+        var row = Assert.Single(table.Rows);             // hiç çalışmayan Elif listede yok
+        Assert.Equal("12345678950", row[0]);
+        Assert.Equal("Mehmet Öztürk", row[1]);
+        Assert.Equal("05321234567", row[2]);
+        Assert.Contains("*", (string)row[3]!);           // ekranda IBAN kısıtlı
+        Assert.Equal(7.5m, row[4]);
+        Assert.Equal(1375m, row[5]);
+
+        using var scope = f.Db.NewScope();
+        var file = await scope.Reports.ExportAsync(ReportKind.PaymentSummary, query, ReportFormat.Csv);
+        var text = System.Text.Encoding.UTF8.GetString(file.Content);
+        Assert.Contains("TR400006200000000000000001", text);   // dosyada tam IBAN
+        Assert.StartsWith("odeme-ozeti-", file.FileName);
+    }
+
+    [Fact]
+    public async Task WorkDates_ListsEveryWorkedDateOnItsOwnRow_WithASecondSheetPerPerson()
+    {
+        using var f = await CreateAsync();
+        using (var ctx = f.Db.NewContext())
+        {
+            // 6 Ekim planlı gün, 7 Ekim plansız gün: yalnızca planlı gün sayılır.
+            foreach (var day in new[] { 6, 7 })
+                ctx.AttendanceRecords.Add(new Core.Entities.AttendanceRecord
+                {
+                    StudentProfileId = f.Seed.MehmetId, Date = new DateOnly(2026, 10, day),
+                    AttendanceSession = new Core.Entities.AttendanceSession
+                    {
+                        Date = new DateOnly(2026, 10, day), StartTime = new TimeOnly(8, 0), EndTime = new TimeOnly(17, 0),
+                        SecretKey = "test", CreatedByUserId = f.Seed.AdminId
+                    },
+                    CheckedInAt = new DateTime(2026, 10, day, 5, 30, 0, DateTimeKind.Utc)
+                });
+            await ctx.SaveChangesAsync();
+        }
+
+        var table = await ReportAsync(f, ReportKind.WorkDates, October);
+
+        Assert.Equal(new object?[] { new DateOnly(2026, 10, 6), Today }, table.Rows.Select(r => r[5]).ToArray());
+        Assert.Equal("Salı", table.Rows[0][6]);
+        Assert.Equal("08:30", table.Rows[0][7]);
+        Assert.Equal("Bilgisayar Laboratuvarı", table.Rows[0][4]);
+        var person = Assert.Single(table.SecondSheet!.Rows);
+        Assert.Equal(2, person[4]);
+        Assert.Equal("06.10.2026, 21.10.2026", person[6]);
+
+        using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(ReportFileWriter.ToXlsx(table)));
+        Assert.NotNull(zip.GetEntry("xl/worksheets/sheet2.xml"));
+    }
 }

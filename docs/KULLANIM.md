@@ -1,13 +1,14 @@
 # Kullanım kılavuzu
 
-Sistemde dört rol vardır: Öğrenci, Sorumlu Personel, Birim Sorumlusu ve Fakülte Sekreteri (gereksinim raporundaki adlar). Her kullanıcı yalnızca kendi rolünün işlemlerini yapabilir; kapsam dışı kayıtlar hiç görünmez.
+Roller: Öğrenci, Öğretim Elemanı, Bölüm Başkanı, Bölüm Başkan Yardımcısı ve Fakülte Sekreteri. Öğrenciden sorumlu öğretim elemanı ekranlarda "sorumlu personel" olarak geçer. Her kullanıcı yalnızca kendi rolünün işlemlerini yapabilir; kapsam dışı kayıtlar hiç görünmez.
 Uç noktaların listesi için [API.md](API.md) dosyasına bakın.
 
 ## Ortak işlemler
 
-- Giriş sayfasında iki sekme vardır: **Öğrenci** ve **Personel**. Fakülte sekreteri, birim sorumlusu ve sorumlu personel aynı Personel sekmesinden kendi kurumsal e-postası ve şifresiyle girer; rolü hesabından belirlenir.
+- Giriş sayfasında iki sekme vardır: **Öğrenci** ve **Personel**. Fakülte sekreteri, bölüm başkanı ve sorumlu personel aynı Personel sekmesinden kendi kurumsal e-postası ve şifresiyle girer; rolü hesabından belirlenir.
+- **Rol değiştirme:** Bölüm başkanı ve başkan yardımcısı sağ üstteki kullanıcı menüsünden "Rol değiştir" ile öğretim elemanı görünümüne geçer ve geri döner. Başkan rolünde bölümün tamamını, öğretim elemanı rolünde yalnızca kendi öğrencilerini görür.
 - Üst çubuktaki **bildirim kutusu** (zil) izin kullanımı ve iadesi, plan düzenleme talebi ve düzeltmesi gibi olayları gösterir.
-- **Program dönemleri:** Her yıl yeni dönem başlatılır. Personel üst çubuktaki dönem seçicisinden geçmiş bir yılı seçerek o yılın kayıtlarını aynen görür; geçmiş dönemde değişiklik yapılamaz.
+- **Program dönemleri:** Her yıl yeni dönem başlatılır. Bütün roller üst çubuktan ya da ana sayfadan geçmiş bir dönemi seçerek o yılın kayıtlarını aynen görür; geçmiş dönemde değişiklik yapılamaz. Öğrenci yalnızca kayıtlı olduğu dönemleri ve kendi kayıtlarını görür.
 - **Kayıt olma yoktur.** Bilgiler, fakültede İŞKUR kapsamında çalışan öğrenciler için bilgi işlemden alınır:
   - Öğrenci, **öğrenci e-postası ve OBİS şifresiyle** giriş yapar. Öğrenci hesabını Fakülte Sekreteri "Öğrenciler > Öğrenci ekle" ile açar. OBİS şifresi bu sistemde değiştirilmez; OBİS'te değişirse sekreter öğrencinin sayfasından yeni şifreyi girer.
   - Personel **kurumsal e-postası ve şifresiyle** giriş yapar. Personel hesabını Fakülte Sekreteri "Tanımlar ve Hesaplar > Personel hesapları" ile açar. Personel şifresini kendisi değiştirir; unutursa "Şifremi unuttum" ile sıfırlama bağlantısı alır.
@@ -28,7 +29,7 @@ Uç noktaların listesi için [API.md](API.md) dosyasına bakın.
 4. **İzin:**
    - İzin sayfasında o ayın çalışma takvimi açılır. Yalnızca **gönderilmiş plandaki çalışma günleri** seçilebilir; çalışma günü olmayan ve geçmiş günler seçilemez.
    - **İzin gerekçesi** listeden seçilir (kişisel mazeret, sağlık, ailevi, resmî işlem, sınav, diğer); serbest açıklama yazılmaz.
-   - İzin **onay beklemez**: "İzin Al" denince hemen geçerli olur; sorumlu personel (yoksa birim sorumlusu) bildirim alır.
+   - İzin **onay beklemez**: "İzin Al" denince hemen geçerli olur; sorumlu personel (yoksa bölüm başkanı) bildirim alır.
    - **Son ay kuralı:** Program bitiş tarihinin bulunduğu ayda izin hakkının tamamı kullanılamaz; ayarlanan asgari bakiye (varsayılan 1 gün) kalmalıdır.
    - Ayda en az bir gün çalışmak zorunludur; ayın bütün çalışma günleri için izin alınamaz.
    - Tek bir izin hakkı vardır (varsayılan yılda 10 gün); izinler ve devamsızlıklar aynı haktan düşer. Hak bitince kalan 0'dır, eksiye düşmez. Gelecekteki bir izin öğrenci tarafından iptal edilebilir.
@@ -36,13 +37,13 @@ Uç noktaların listesi için [API.md](API.md) dosyasına bakın.
 6. **Karşılaştırma ve saatler:** Planlanan ve gerçekleşen günler, çalışma saati ve kalan izin hakkı görünür.
 7. **Görevler:** Sorumlu personelin verdiği görevler ve notlar izlenir.
 
-## Sorumlu personel
+## Öğretim elemanı (sorumlu personel)
 
 - Kendi öğrencilerinin planlarını, devamlarını, izinlerini ve çalışma saatlerini görür; izinleri görür ama onaylamaz (izin onay gerektirmez).
 - **Kim ne zaman çalışıyor:** Öğrencilerinin hangi gün çalıştığını günlere göre görür.
-- Görev verir, değerlendirme yazar, birim sorumlusuna devamsızlık bildirimi gönderir.
+- Görev verir, değerlendirme yazar, bölüm başkanına devamsızlık bildirimi gönderir.
 
-## Birim sorumlusu
+## Bölüm başkanı ve başkan yardımcısı
 
 - Bölümündeki tüm öğrencileri, planları, devamları, izinleri ve devamsızlıkları görür.
 - **Sorumlu personel atama:** Öğrenci listesinde birden çok öğrenciyi işaretleyip tek işlemde, sorumlu personelin **sicil numarasıyla** atar. Önceki atama geçmişte kalır.
@@ -55,9 +56,11 @@ Uç noktaların listesi için [API.md](API.md) dosyasına bakın.
 Fakültedeki tüm kayıtları görür ve düzenler (süper yetkili).
 
 - **Öğrenci hesapları:** "Öğrenciler > Öğrenci ekle" ile bilgi işlemden gelen öğrenci e-postası ve OBİS şifresiyle hesap açar. Öğrencinin sayfasında "Öğrenci bilgilerini düzenle" ile ad, e-posta, TC, numara, bölüm, kayıt yılı, IBAN ve OBİS şifresini değiştirir.
-- **Ana sayfa:** Bugün çalışan öğrenciler (geldi / bekleniyor / izinli / gelmedi), hızlı duyuru formu, bekleyen plan işlemleri ve son alınan izinler; sınıra yaklaşan öğrenciler tek satırlık kısa bir şeritte gösterilir.
+- **Ana sayfa:** Bugün çalışan öğrenciler (hafta sonu ve tatilde sıradaki çalışma günü, arşivde dönemin son çalışma günü), hızlı duyuru formu, bekleyen plan işlemleri, son alınan izinler, dönem geçişi ve "Yeni dönem aç" düğmesi.
+- **Ay sonu Excel dosyaları:** "Raporlar" sayfasının üstünden ay (ya da dönemin tamamı) seçilip iki dosya indirilir: **ödeme özeti** (T.C. kimlik no, ad soyad, telefon, IBAN, çalışma saati, ödenecek tutar) ve **çalışma tarihleri** (her kişinin çalıştığı her tarih ayrı satırda). Günlük ücret "Program dönemleri" sekmesinden değiştirilir.
+- **Bölüm yönetimi:** "Tanımlar ve Hesaplar > Bölüm yönetimi" sekmesinden her bölümün başkanını ve yardımcılarını belirler.
 - **Duyurular:** "Duyurular" sayfasından ya da ana sayfadan duyuru yayımlar. Kime (herkes / öğrenciler / personel) ve kapsam (tüm fakülte ya da seçili bölüm ve çalışma birimleri) seçilir. Duyuru alıcıların bildirim kutusuna düşer, ana sayfalarında ve Duyurular sayfasında görünür.
-- **IBAN:** Personel ekranlarında (sorumlu personel, birim sorumlusu ve sekreter) IBAN kısıtlı gösterilir (TR40••••01). Tam IBAN yalnızca sekreterin indirdiği Excel/CSV dökümünde yer alır.
+- **IBAN:** Personel ekranlarında (sorumlu personel, bölüm başkanı ve sekreter) IBAN kısıtlı gösterilir (TR40••••01). Tam IBAN yalnızca sekreterin indirdiği Excel/CSV dökümünde yer alır.
 - **Program dönemleri:** Dönemler akademik yıldır (ör. 2026-2027, eylül–haziran). "Tanımlar ve Hesaplar > Program dönemleri" sekmesinden yeni dönemi başlatır; etkin dönem 2026-2027 ise varsayılan olarak 2027-2028 dönemi (1 Eylül – 30 Haziran) gelir. Personel, bölüm, birim, tatil ve ayarlar aynen kalır; öğrenciler ve tüm işlemler yeni dönemde sıfırdan başlar. Önceki dönem silinmez, arşive geçer.
 - **Personel hesapları:** Personel açar (kurumsal e-posta ile giriş), düzenler, pasif yapar.
 - **Toplu atama:** Öğrenciler ekranında bölüm seçince o bölümün öğrencileri listelenir; birden çok öğrenci işaretlenip tek işlemde çalışma birimine ve/veya sorumlu personele (sicil no ile) atanır.

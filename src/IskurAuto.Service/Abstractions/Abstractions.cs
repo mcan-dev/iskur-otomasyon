@@ -17,7 +17,10 @@ public interface ICurrentUser
     /// <summary>Kimliği doğrulanmamışsa null.</summary>
     UserRole? Role { get; }
 
-    /// <summary>Birim Sorumlusu / Sorumlu personel için bölüm Id'si (token'daki değer).</summary>
+    /// <summary>Oturumda seçili görev. Başkan yardımcısında <see cref="Role"/> bölüm başkanı yetkisidir, bu alan görevin kendisidir.</summary>
+    UserRole? ActingRole => Role;
+
+    /// <summary>Bölüm Başkanı / Sorumlu personel için bölüm Id'si (token'daki değer).</summary>
     int? DepartmentId { get; }
 
     string? Email { get; }
@@ -46,7 +49,8 @@ public interface IPasswordHasher
 /// </summary>
 public interface ITokenService
 {
-    TokenResult CreateToken(User user);
+    /// <param name="actingRole">Oturumun açılacağı görev; verilmezse kullanıcının asıl rolü.</param>
+    TokenResult CreateToken(User user, UserRole? actingRole = null);
 }
 
 public sealed record TokenResult(string AccessToken, DateTime ExpiresAtUtc);

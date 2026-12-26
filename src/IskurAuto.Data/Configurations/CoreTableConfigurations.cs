@@ -1,4 +1,5 @@
 using IskurAuto.Core.Entities;
+using IskurAuto.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -30,6 +31,23 @@ public class WorkUnitConfiguration : IEntityTypeConfiguration<WorkUnit>
     }
 }
 
+/// <summary>Kullanıcı rolünün veritabanındaki Türkçe karşılığı.</summary>
+public static class RoleNames
+{
+    private static readonly Dictionary<UserRole, string> Names = new()
+    {
+        [UserRole.FacultyAdmin] = "Fakülte Sekreteri",
+        [UserRole.DepartmentHead] = "Bölüm Başkanı",
+        [UserRole.DeputyHead] = "Bölüm Başkan Yardımcısı",
+        [UserRole.Advisor] = "Öğretim Elemanı",
+        [UserRole.Student] = "Öğrenci"
+    };
+
+    public static string ToDb(UserRole role) => Names[role];
+
+    public static UserRole FromDb(string value) => Names.First(n => n.Value == value).Key;
+}
+
 public class UserConfiguration : IEntityTypeConfiguration<User>
 {
     public void Configure(EntityTypeBuilder<User> b)
@@ -41,9 +59,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         b.Property(x => x.RegistryNumber).HasMaxLength(20);
         b.Property(x => x.PasswordHash).IsRequired().HasMaxLength(500);
 
-        // Rol metin olarak saklanır ("Student"): veritabanını okuyan biri anlar ve
+        // Rol, Türkçe metin olarak saklanır ("Öğrenci", "Bölüm Başkanı"): veritabanını okuyan biri anlar ve
         // enum sırası değişse bile eski kayıtlar bozulmaz.
-        b.Property(x => x.Role).HasConversion<string>().HasMaxLength(30).IsRequired();
+        b.Property(x => x.Role).HasConversion(r => RoleNames.ToDb(r), v => RoleNames.FromDb(v)).HasMaxLength(40).IsRequired();
 
         // Mükerrer kullanıcıyı uygulama kontrolüne ek olarak veritabanı da engeller.
         b.HasIndex(x => x.Email).IsUnique();
@@ -77,6 +95,7 @@ public class ProgramTermConfiguration : IEntityTypeConfiguration<ProgramTerm>
     {
         b.ToTable("ProgramTerms");
         b.Property(x => x.Name).IsRequired().HasMaxLength(150);
+        b.Property(x => x.DailyWage).HasPrecision(10, 2);
         b.HasIndex(x => x.Year).IsUnique();
 
         // Aynı anda yalnızca bir etkin dönem olabilir.

@@ -46,7 +46,7 @@ public class LeavesController : ControllerBase
     public async Task<ActionResult<LeaveDto>> CancelMine(int id, CancellationToken ct)
         => Ok(await _leaves.CancelMineAsync(id, ct));
 
-    /// <summary>Öğrencinin izinleri; öğrencinin sorumlusu olan herkes (sorumlu personel, birim sorumlusu, sekreter) görür.</summary>
+    /// <summary>Öğrencinin izinleri; öğrencinin sorumlusu olan herkes (sorumlu personel, bölüm başkanı, sekreter) görür.</summary>
     [HttpGet]
     [Authorize(Roles = AppRoles.AllStaff)]
     public async Task<ActionResult<IReadOnlyList<LeaveDto>>> Search([FromQuery] LeaveSearchQuery query, CancellationToken ct)

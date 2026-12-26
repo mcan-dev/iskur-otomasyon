@@ -41,7 +41,23 @@ public class WorkUnitUpsertRequest
     public bool IsActive { get; set; } = true;
 }
 
-/// <summary>Personel (Fakülte sekreteri / Birim sorumlusu / Sorumlu personel) hesabı oluşturma.</summary>
+/// <summary>Personel (Fakülte sekreteri / Bölüm başkanı / Sorumlu personel) hesabı oluşturma.</summary>
+/// <summary>Bir bölümün yönetimi: başkan, yardımcılar ve seçilebilecek öğretim elemanları.</summary>
+public class DepartmentManagementDto
+{
+    public int DepartmentId { get; set; }
+    public string DepartmentName { get; set; } = string.Empty;
+    public UserDto? Head { get; set; }
+    public List<UserDto> Deputies { get; set; } = new();
+    public List<UserDto> Members { get; set; } = new();
+}
+
+public class SetDepartmentManagementRequest
+{
+    public int HeadUserId { get; set; }
+    public List<int> DeputyUserIds { get; set; } = new();
+}
+
 public class CreateStaffUserRequest
 {
     [Required, StringLength(200, MinimumLength = 2)]

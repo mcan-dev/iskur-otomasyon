@@ -34,10 +34,12 @@ public class ReportService : IReportService
     private readonly IClock _clock;
     private readonly IAuditService _audit;
     private readonly ICurrentUser _current;
+    private readonly IProgramTermRepository _terms;
 
     public ReportService(IStudentRepository students, IWorkPlanRepository plans, IAttendanceRecordRepository records,
         ILeaveRepository leaves, IAbsenceRepository absences, IStudentTaskRepository tasks, ILeavePolicyProvider policy,
-        WorkPlanSettings settings, IUnitOfWork uow, IClock clock, IAuditService audit, ICurrentUser current)
+        WorkPlanSettings settings, IUnitOfWork uow, IClock clock, IAuditService audit, ICurrentUser current,
+        IProgramTermRepository terms)
     {
         _students = students;
         _plans = plans;
@@ -51,6 +53,7 @@ public class ReportService : IReportService
         _clock = clock;
         _audit = audit;
         _current = current;
+        _terms = terms;
     }
 
     /// <summary>Ekranda gösterilen rapor: IBAN kısıtlı görünür (tam IBAN yalnızca Excel/CSV dökümünde).</summary>
@@ -88,10 +91,12 @@ public class ReportService : IReportService
             ReportKind.StudentList => StudentList(students),
             ReportKind.MonthlyStatement => await MonthlyStatementAsync(query, scope, students, ct),
             ReportKind.DetailedTimesheet => await DetailedTimesheetAsync(query, scope, students, ct),
+            ReportKind.PaymentSummary => await PaymentSummaryAsync(query, scope, students, ct),
+            ReportKind.WorkDates => await WorkDatesAsync(query, scope, students, ct),
             _ => throw new DomainValidationException(nameof(kind), "Bilinmeyen rapor türü.")
         };
 
-        if (kind is ReportKind.MonthlyStatement or ReportKind.DetailedTimesheet)
+        if (kind is ReportKind.MonthlyStatement or ReportKind.DetailedTimesheet or ReportKind.PaymentSummary or ReportKind.WorkDates)
         {
             await _audit.RecordAsync(AuditActions.ReportViewed, nameof(ReportKind), details: $"{TurkishText.Report(kind)}; {table.Rows.Count} satır", ct: ct);
             await _uow.SaveChangesAsync(ct);
@@ -108,6 +113,16 @@ public class ReportService : IReportService
         await _audit.RecordAsync(AuditActions.ReportExported, nameof(ReportKind),
             details: $"{TurkishText.Report(kind)}; {(format == ReportFormat.Csv ? "CSV" : "Excel")}; {table.Rows.Count} satır", ct: ct);
         await _uow.SaveChangesAsync(ct);
+
+        var extension = format == ReportFormat.Csv ? "csv" : "xlsx";
+        if (kind is ReportKind.PaymentSummary or ReportKind.WorkDates)
+        {
+            var name = kind == ReportKind.PaymentSummary ? "odeme-ozeti" : "calisma-tarihleri";
+            var suffix = query.Month is int pm ? $"{query.Year}-{pm:00}" : "donem";
+            return format == ReportFormat.Csv
+                ? new ReportFile(ReportFileWriter.ToCsv(table), ReportFileWriter.CsvContentType, $"{name}-{suffix}.{extension}")
+                : new ReportFile(ReportFileWriter.ToXlsx(table), ReportFileWriter.XlsxContentType, $"{name}-{suffix}.{extension}");
+        }
 
         var period = query.Year is int year ? $"-{year}{(query.Month is int m ? $"-{m:00}" : "")}" : "";
         return format switch
@@ -127,7 +142,8 @@ public class ReportService : IReportService
     {
         var errors = new ValidationErrors();
 
-        var needsYear = kind is not ReportKind.StudentList;
+        // Ödeme özeti ve çalışma tarihleri: ay seçilmezse dönemin tamamı alınır.
+        var needsYear = kind is not (ReportKind.StudentList or ReportKind.PaymentSummary or ReportKind.WorkDates) || query.Month is not null;
         var needsMonth = kind is ReportKind.MonthlyWork or ReportKind.MonthlyStatement or ReportKind.DetailedTimesheet;
 
         if (needsYear && query.Year is null) errors.Add(nameof(query.Year), "Yıl seçmelisiniz.");
@@ -236,6 +252,98 @@ public class ReportService : IReportService
                 "Planlanan Gün", "Gerçekleşen Gün", "İzinli Gün", "Gelmedi", "Toplam Çalışma Saati"
             },
             Rows = rows
+        };
+    }
+
+    /// <summary>Çalışılan bir gün: gönderilmiş planda olan ve devam kaydı bulunan gün (icmal ile aynı kural).</summary>
+    private sealed record WorkedDay(DateOnly Date, DateTime CheckedInAt);
+
+    /// <summary>Her öğrencinin çalıştığı günler. Ay seçilmediyse görüntülenen dönemin tamamı.</summary>
+    private async Task<ILookup<int, WorkedDay>> LoadWorkedDaysAsync(ReportQuery query, StudentSearchCriteria scope, CancellationToken ct)
+    {
+        var (year, month) = query.Month is null ? ((int?)null, (int?)null) : (query.Year, query.Month);
+        var planned = (await _plans.SearchAsync(new WorkPlanSearchCriteria
+        {
+            Year = year, Month = month, StudentId = scope.StudentId, DepartmentId = scope.DepartmentId,
+            AdvisorUserId = scope.AdvisorUserId, EffectiveOnly = true
+        }, ct)).SelectMany(p => p.Days.Select(d => (p.StudentProfileId, d.Date))).ToHashSet();
+
+        var records = await _records.SearchAsync(new AttendanceSearchCriteria
+        {
+            Year = year, Month = month, StudentId = scope.StudentId, DepartmentId = scope.DepartmentId, AdvisorUserId = scope.AdvisorUserId
+        }, ct);
+
+        return records
+            .Where(r => planned.Contains((r.StudentProfileId, r.Date)))
+            .GroupBy(r => (r.StudentProfileId, r.Date))
+            .Select(g => (g.Key.StudentProfileId, Day: new WorkedDay(g.Key.Date, g.Min(r => r.CheckedInAt))))
+            .OrderBy(x => x.Day.Date)
+            .ToLookup(x => x.StudentProfileId, x => x.Day);
+    }
+
+    private async Task<(Dictionary<int, ProgramTerm> Terms, string Period)> PeriodAsync(ReportQuery query,
+        IReadOnlyList<StudentProfile> students, CancellationToken ct)
+    {
+        var terms = (await _terms.ListAsync(ct)).ToDictionary(t => t.Id);
+        var period = query.Month is int month
+            ? $"{MonthNames[month - 1]} {query.Year}"
+            : students.Count > 0 && terms.TryGetValue(students[0].ProgramTermId, out var term) ? term.Name : "Dönem";
+        return (terms, period);
+    }
+
+    /// <summary>Ödeme özeti: ödeme birimine gönderilen dosyanın sütunlarıyla aynı.</summary>
+    private async Task<ReportTable> PaymentSummaryAsync(ReportQuery query, StudentSearchCriteria scope,
+        IReadOnlyList<StudentProfile> students, CancellationToken ct)
+    {
+        var worked = await LoadWorkedDaysAsync(query, scope, ct);
+        var (terms, period) = await PeriodAsync(query, students, ct);
+
+        return new ReportTable
+        {
+            Title = $"Ödeme özeti - {period}",
+            SheetName = "Ödeme özeti",
+            Columns = new[] { "T.C. kimlik no", "Ad soyad", "Telefon", "IBAN", "Çalışma saati", "Ödenecek tutar (TL)" },
+            Rows = students.Where(s => worked[s.Id].Any()).Select(s =>
+            {
+                var days = worked[s.Id].Count();
+                return Row(s.NationalId, s.User.FullName, s.User.PhoneNumber ?? "", s.Iban,
+                    days * _settings.DailyHours, days * terms[s.ProgramTermId].DailyWage);
+            }).ToList()
+        };
+    }
+
+    /// <summary>Her kişinin çalıştığı her tarih ayrı satırda; Excel'de ikinci sayfada kişi başına tarih listesi.</summary>
+    private async Task<ReportTable> WorkDatesAsync(ReportQuery query, StudentSearchCriteria scope,
+        IReadOnlyList<StudentProfile> students, CancellationToken ct)
+    {
+        var worked = await LoadWorkedDaysAsync(query, scope, ct);
+        var (_, period) = await PeriodAsync(query, students, ct);
+        var culture = new CultureInfo("tr-TR");
+        var present = students.Where(s => worked[s.Id].Any()).ToList();
+
+        string UnitOn(StudentProfile s, DateOnly date) =>
+            s.UnitAssignments.Where(u => u.StartDate <= date && (u.EndDate is null || u.EndDate >= date))
+                .OrderByDescending(u => u.StartDate).FirstOrDefault()?.WorkUnit.Name ?? "";
+
+        return new ReportTable
+        {
+            Title = $"Çalışma tarihleri - {period}",
+            SheetName = "Çalışma tarihleri",
+            Columns = new[] { "T.C. kimlik no", "Ad soyad", "Öğrenci no", "Bölüm", "Çalışma birimi", "Tarih", "Gün", "Giriş saati", "Çalışma saati" },
+            Rows = present.SelectMany(s => worked[s.Id].Select(d => Row(s.NationalId, s.User.FullName, s.StudentNumber, s.Department.Name,
+                UnitOn(s, d.Date), d.Date, culture.DateTimeFormat.GetDayName(d.Date.DayOfWeek),
+                d.CheckedInAt.Add(_clock.LocalNow - _clock.UtcNow).ToString("HH:mm", CultureInfo.InvariantCulture), _settings.DailyHours))).ToList(),
+            SecondSheet = new ReportTable
+            {
+                Title = "Kişi özeti",
+                Columns = new[] { "T.C. kimlik no", "Ad soyad", "Öğrenci no", "Bölüm", "Çalıştığı gün", "Çalışma saati", "Çalıştığı tarihler" },
+                Rows = present.Select(s =>
+                {
+                    var days = worked[s.Id].ToList();
+                    return Row(s.NationalId, s.User.FullName, s.StudentNumber, s.Department.Name, days.Count, days.Count * _settings.DailyHours,
+                        string.Join(", ", days.Select(d => d.Date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture))));
+                }).ToList()
+            }
         };
     }
 

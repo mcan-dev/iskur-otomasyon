@@ -14,6 +14,9 @@ public interface IAuthService
     Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken ct = default);
     Task ChangePasswordAsync(ChangePasswordRequest request, CancellationToken ct = default);
     Task<UserDto> GetCurrentUserAsync(CancellationToken ct = default);
+
+    /// <summary>Kişinin kendi görevleri arasında geçişi (bölüm başkanı / yardımcısı ↔ öğretim elemanı); yeni jeton döner.</summary>
+    Task<LoginResponse> SwitchRoleAsync(SwitchRoleRequest request, CancellationToken ct = default);
 }
 
 public interface IPasswordResetService
@@ -52,6 +55,12 @@ public interface IUserService
     Task<UserDto> CreateStaffAsync(CreateStaffUserRequest request, CancellationToken ct = default);
     Task<UserDto> UpdateStaffAsync(int userId, UpdateStaffUserRequest request, CancellationToken ct = default);
     Task<UserDto> SetActiveAsync(int userId, bool isActive, CancellationToken ct = default);
+
+    /// <summary>Bölümlerin başkanı ve başkan yardımcıları.</summary>
+    Task<IReadOnlyList<DepartmentManagementDto>> ListManagementAsync(CancellationToken ct = default);
+
+    /// <summary>Bölüm başkanını ve yardımcılarını bölümün öğretim elemanları arasından belirler; görevi bitenler öğretim elemanı olarak kalır.</summary>
+    Task<DepartmentManagementDto> SetManagementAsync(int departmentId, SetDepartmentManagementRequest request, CancellationToken ct = default);
 }
 
 public interface INotificationService
@@ -66,7 +75,7 @@ public interface INotifier
 {
     Task NotifyAsync(int recipientUserId, NotificationType type, string title, string message, string? link = null);
 
-    /// <summary>Öğrencinin sorumlu personeline; sorumlu atanmamışsa bölümün birim sorumlularına bildirir.</summary>
+    /// <summary>Öğrencinin sorumlu personeline; sorumlu atanmamışsa bölümün bölüm başkanlarına bildirir.</summary>
     Task NotifyStudentStaffAsync(StudentProfile student, NotificationType type, string title, string message, string? link = null);
 }
 

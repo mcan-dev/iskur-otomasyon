@@ -39,6 +39,14 @@ public class AuthController : ControllerBase
     public async Task<ActionResult<UserDto>> Me(CancellationToken ct)
         => Ok(await _auth.GetCurrentUserAsync(ct));
 
+    /// <summary>Görev değiştirir: bölüm başkanı ya da yardımcısı, öğretim elemanı ekranına geçer ve geri döner.</summary>
+    [HttpPost("switch-role")]
+    [Authorize]
+    [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<LoginResponse>> SwitchRole([FromBody] SwitchRoleRequest request, CancellationToken ct)
+        => Ok(await _auth.SwitchRoleAsync(request, ct));
+
     /// <summary>Kendi parolasını değiştirir.</summary>
     [HttpPost("change-password")]
     [Authorize]

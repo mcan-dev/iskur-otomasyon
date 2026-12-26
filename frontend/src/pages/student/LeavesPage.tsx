@@ -3,6 +3,7 @@ import { api, ApiError } from '../../api/client';
 import type { Leave, LeaveCalendar, LeaveReason } from '../../api/types';
 import { Alert, Badge, Card, Empty, Field, MonthPicker, Stat } from '../../components/ui';
 import { fmtDate, leaveStatusLabels, leaveTone, todayIso, leaveReasonLabels } from '../../format';
+import { useTerm, useTermMonth } from '../../auth/TermContext';
 import { useLoad } from '../../useLoad';
 
 const headers = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
@@ -13,9 +14,10 @@ const headers = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
  * Ayın bütün çalışma günleri için izin alınamaz (ayda en az bir gün çalışılmalıdır).
  */
 export default function LeavesPage() {
-  const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
+  const { isArchive } = useTerm();
+  const termMonth = useTermMonth();
+  const [year, setYear] = useState(termMonth.year);
+  const [month, setMonth] = useState(termMonth.month);
 
   const calendar = useLoad(() => api.get<LeaveCalendar>(`/api/leaves/me/calendar?year=${year}&month=${month}`), [year, month]);
   const leaves = useLoad(() => api.get<Leave[]>('/api/leaves/me'), []);
@@ -105,7 +107,7 @@ export default function LeavesPage() {
       )}
 
       <div className="two-col">
-        <Card title="İzin al" subtitle="Takvimden izin almak istediğiniz çalışma günlerini seçin. Çalışma günü olmayan günler seçilemez.">
+        <Card title={isArchive ? 'İzin takvimi' : 'İzin al'} subtitle={isArchive ? 'Geçmiş dönemde çalıştığınız ve izin aldığınız günler.' : "Takvimden izin almak istediğiniz çalışma günlerini seçin. Çalışma günü olmayan günler seçilemez."}>
           <div className="row between" style={{ marginBottom: 12 }}>
             <MonthPicker year={year} month={month} onChange={(y, m) => { setYear(y); setMonth(m); }} />
           </div>
@@ -156,7 +158,7 @@ export default function LeavesPage() {
             </select>
           </Field>
           <div className="row">
-            <button className="btn primary" disabled={busy || picked.size === 0 || !reason} onClick={submit}>
+            <button className="btn primary" disabled={busy || isArchive || picked.size === 0 || !reason} onClick={submit}>
               {busy ? 'Kaydediliyor…' : 'İzin Al'}
             </button>
             <span className="muted">{picked.size} gün seçildi</span>

@@ -91,6 +91,8 @@ export const terminationBasisLabels: Record<TerminationBasis, string> = {
 };
 
 export const reportKinds: { id: string; label: string; needsMonth?: boolean }[] = [
+  { id: 'PaymentSummary', label: 'Ödeme özeti (TC, telefon, IBAN, saat, tutar)', needsMonth: true },
+  { id: 'WorkDates', label: 'Çalışma tarihleri (kişi kişi, gün gün)', needsMonth: true },
   { id: 'MonthlyWork', label: 'Aylık çalışma (planlanan / gerçekleşen)', needsMonth: true },
   { id: 'YearlyWork', label: 'Yıllık çalışma saati' },
   { id: 'LeaveAndAbsence', label: 'İzin ve devamsızlık' },

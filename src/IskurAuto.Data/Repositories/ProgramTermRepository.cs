@@ -15,6 +15,11 @@ public class ProgramTermRepository : GenericRepository<ProgramTerm>, IProgramTer
     public async Task<IReadOnlyList<ProgramTerm>> ListAsync(CancellationToken ct = default)
         => await Context.ProgramTerms.AsNoTracking().OrderByDescending(t => t.Year).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<ProgramTerm>> ListForStudentAsync(int userId, CancellationToken ct = default)
+        => await Context.ProgramTerms.AsNoTracking()
+            .Where(t => Context.StudentProfiles.IgnoreQueryFilters().Any(s => s.UserId == userId && s.ProgramTermId == t.Id))
+            .OrderByDescending(t => t.Year).ToListAsync(ct);
+
     public async Task CloseOpenParticipationsAsync(int termId, DateOnly endDate, string reason, CancellationToken ct = default)
     {
         // Dönem süzgeci seçili döneme bakar; arşive geçen dönemin kayıtlarına doğrudan ulaşmak için kapatılır.

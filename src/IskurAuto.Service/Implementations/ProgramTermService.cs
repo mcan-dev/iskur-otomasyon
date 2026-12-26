@@ -35,14 +35,17 @@ public class ProgramTermService : IProgramTermService
 
     public async Task<IReadOnlyList<ProgramTermDto>> ListAsync(CancellationToken ct = default)
     {
-        _current.RequireRole(UserRole.FacultyAdmin, UserRole.DepartmentHead, UserRole.Advisor);
+        _current.RequireRole(UserRole.FacultyAdmin, UserRole.DepartmentHead, UserRole.Advisor, UserRole.Student);
+        // Öğrenci yalnızca kayıtlı olduğu dönemleri görür.
+        if (_current.Role == UserRole.Student)
+            return (await _terms.ListForStudentAsync(_current.UserId, ct)).Select(ToDto).ToList();
         return (await _terms.ListAsync(ct)).Select(ToDto).ToList();
     }
 
     public async Task<ProgramTermDto> StartNewAsync(StartTermRequest request, CancellationToken ct = default)
     {
         _current.RequireRole(UserRole.FacultyAdmin);
-        var name = Validate(request.Name, request.Year, request.StartDate, request.EndDate);
+        var name = Validate(request.Name, request.Year, request.StartDate, request.EndDate, request.DailyWage);
 
         if (await _terms.AnyAsync(t => t.Year == request.Year))
             throw new ConflictException($"{Label(request.Year)} dönemi zaten var. Her akademik yıl için tek dönem açılabilir.");
@@ -69,6 +72,7 @@ public class ProgramTermService : IProgramTermService
             Name = name,
             StartDate = request.StartDate,
             EndDate = request.EndDate,
+            DailyWage = request.DailyWage ?? previous?.DailyWage ?? ProgramTerm.DefaultDailyWage,
             IsActive = true
         };
         await _terms.AddAsync(term);
@@ -86,9 +90,10 @@ public class ProgramTermService : IProgramTermService
     {
         _current.RequireRole(UserRole.FacultyAdmin);
         var term = await _terms.GetActiveAsync(ct) ?? throw new NotFoundException("Etkin program dönemi yok.");
-        term.Name = Validate(request.Name, term.Year, request.StartDate, request.EndDate);
+        term.Name = Validate(request.Name, term.Year, request.StartDate, request.EndDate, request.DailyWage);
         term.StartDate = request.StartDate;
         term.EndDate = request.EndDate;
+        term.DailyWage = request.DailyWage ?? term.DailyWage;
 
         await _audit.RecordAsync(AuditActions.TermUpdated, nameof(ProgramTerm), term.Id,
             $"{Label(term.Year)} dönemi: {request.StartDate:dd.MM.yyyy} - {request.EndDate:dd.MM.yyyy}", ct: ct);
@@ -96,7 +101,7 @@ public class ProgramTermService : IProgramTermService
         return ToDto(term);
     }
 
-    private static string Validate(string? name, int year, DateOnly start, DateOnly end)
+    private static string Validate(string? name, int year, DateOnly start, DateOnly end, decimal? dailyWage)
     {
         var errors = new ValidationErrors();
         if (year is < 2000 or > 2100) errors.Add("Year", "Geçerli bir yıl giriniz.");
@@ -108,6 +113,7 @@ public class ProgramTermService : IProgramTermService
             errors.Add("StartDate", $"{Label(year)} dönemi {year} yılı içinde başlamalıdır.");
         if (end != default && end.Year != year && end.Year != year + 1)
             errors.Add("EndDate", $"{Label(year)} dönemi en geç {year + 1} yılı içinde bitmelidir.");
+        if (dailyWage is <= 0 or > 100_000) errors.Add("DailyWage", "Günlük ücret 0'dan büyük olmalıdır.");
         errors.ThrowIfAny();
 
         var trimmed = InputNormalizer.Name(name ?? string.Empty);
@@ -125,6 +131,7 @@ public class ProgramTermService : IProgramTermService
         Name = t.Name,
         StartDate = t.StartDate,
         EndDate = t.EndDate,
+        DailyWage = t.DailyWage,
         IsActive = t.IsActive,
         ArchivedAt = t.ArchivedAt
     };

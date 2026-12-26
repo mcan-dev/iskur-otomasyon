@@ -84,13 +84,14 @@ public class AuthService : IAuthService
                 : "Bu bir öğrenci hesabı. Lütfen \"Öğrenci\" sekmesinden giriş yapın.");
         }
 
-        // Öğrenci yalnızca etkin program dönemine kayıtlıysa girer; geçmiş dönem öğrencisinin kayıtları arşivdedir.
-        if (isStudentLogin && await _students.GetDetailByUserIdAsync(user.Id, ct) is null)
+        // Öğrenci en az bir program döneminde kayıtlıysa girer. Etkin dönemde kaydı yoksa geçmiş dönem
+        // kayıtlarını salt okunur görüntüler; hiç kaydı yoksa giremez.
+        if (isStudentLogin && !await _students.HasAnyProfileAsync(user.Id, ct))
         {
             await _audit.RecordAsync(AuditActions.LoginFailed, nameof(User), user.Id,
-                "Etkin dönemde program kaydı olmayan öğrenci.", actorUserId: user.Id, actorEmail: user.Email, ct: ct);
+                "Program kaydı olmayan öğrenci.", actorUserId: user.Id, actorEmail: user.Email, ct: ct);
             await _uow.SaveChangesAsync(ct);
-            throw new ForbiddenException("Bu program dönemi için kaydınız bulunmuyor. Bilgi için fakülte sekreteriyle iletişime geçin.");
+            throw new ForbiddenException("Program kaydınız bulunmuyor. Bilgi için fakülte sekreteriyle iletişime geçin.");
         }
 
         user.LastLoginAt = _clock.UtcNow;
@@ -98,12 +99,35 @@ public class AuthService : IAuthService
             actorUserId: user.Id, actorEmail: user.Email, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
-        var token = _tokens.CreateToken(user);
+        return Session(user, user.Role);
+    }
+
+    public async Task<LoginResponse> SwitchRoleAsync(SwitchRoleRequest request, CancellationToken ct = default)
+    {
+        if (!_current.IsAuthenticated)
+            throw new AuthenticationFailedException("Bu işlem için oturum açmanız gerekiyor.");
+
+        var user = await _users.GetWithDepartmentAsync(_current.UserId, ct)
+            ?? throw new NotFoundException("Kullanıcı bulunamadı.");
+        if (!user.IsActive)
+            throw new ForbiddenException("Hesabınız aktif değil. Lütfen fakülte sekreteri ile iletişime geçin.");
+        if (!UserRoles.AvailableFor(user.Role).Contains(request.Role))
+            throw new ForbiddenException("Bu göreve geçiş yetkiniz yok.");
+
+        await _audit.RecordAsync(AuditActions.RoleSwitched, nameof(User), user.Id,
+            $"Rol değiştirildi: {TurkishText.Role(request.Role)}", ct: ct);
+        await _uow.SaveChangesAsync(ct);
+        return Session(user, request.Role);
+    }
+
+    private LoginResponse Session(User user, UserRole acting)
+    {
+        var token = _tokens.CreateToken(user, acting);
         return new LoginResponse
         {
             AccessToken = token.AccessToken,
             ExpiresAtUtc = token.ExpiresAtUtc,
-            User = user.ToDto()
+            User = user.ToSessionDto(acting)
         };
     }
 
@@ -141,6 +165,6 @@ public class AuthService : IAuthService
 
         var user = await _users.GetWithDepartmentAsync(_current.UserId, ct)
             ?? throw new NotFoundException("Kullanıcı bulunamadı.");
-        return user.ToDto();
+        return user.ToSessionDto(_current.ActingRole ?? user.Role);
     }
 }

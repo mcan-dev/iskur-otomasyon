@@ -3,6 +3,7 @@ import { api, ApiError } from '../../api/client';
 import type { Attendance, AttendanceComparison } from '../../api/types';
 import { Alert, Badge, Card, Empty, MonthPicker, Stat } from '../../components/ui';
 import { fmtDate, fmtDateTime, fmtTime, outcomeLabels, outcomeTone } from '../../format';
+import { useTerm, useTermMonth } from '../../auth/TermContext';
 import { useLoad } from '../../useLoad';
 
 // Tarayıcının yerleşik karekod okuyucusu (Chrome/Edge, Android). Yoksa elle giriş kullanılır.
@@ -13,9 +14,10 @@ type DetectorCtor = new (options: { formats: string[] }) => Detector;
 const Supported = (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
 
 export default function CheckInPage() {
-  const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
+  const { isArchive } = useTerm();
+  const termMonth = useTermMonth();
+  const [year, setYear] = useState(termMonth.year);
+  const [month, setMonth] = useState(termMonth.month);
   const records = useLoad(() => api.get<Attendance[]>(`/api/attendance/me?year=${year}&month=${month}`), [year, month]);
   const comparison = useLoad(() => api.get<AttendanceComparison>(`/api/attendance/me/comparison?year=${year}&month=${month}`), [year, month]);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
@@ -38,13 +40,13 @@ export default function CheckInPage() {
   const c = comparison.data;
   return (
     <div className="stack">
-      <div className="two-col">
+      {!isArchive && <div className="two-col">
         <Card title="Karekod ile devam" subtitle="Çalışma günü fakültedeki ekranda gösterilen karekodu okutun. Kod her 30 saniyede yenilenir.">
           {result && <Alert kind={result.ok ? 'info' : 'error'}>{result.text}</Alert>}
           <Scanner onToken={checkIn} />
         </Card>
         <ManualToken onSubmit={checkIn} />
-      </div>
+      </div>}
 
       <Card title="Devam durumum">
         <div className="row between" style={{ marginBottom: 12 }}>

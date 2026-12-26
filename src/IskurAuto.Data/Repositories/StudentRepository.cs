@@ -13,6 +13,9 @@ public class StudentRepository : GenericRepository<StudentProfile>, IStudentRepo
     public Task<StudentProfile?> GetDetailAsync(int studentId, CancellationToken ct = default)
         => WithDetails(Context.StudentProfiles).FirstOrDefaultAsync(s => s.Id == studentId, ct);
 
+    public Task<bool> HasAnyProfileAsync(int userId, CancellationToken ct = default)
+        => Context.StudentProfiles.IgnoreQueryFilters().AnyAsync(s => s.UserId == userId, ct);
+
     public Task<StudentProfile?> GetDetailByUserIdAsync(int userId, CancellationToken ct = default)
         => WithDetails(Context.StudentProfiles).FirstOrDefaultAsync(s => s.UserId == userId, ct);
 

@@ -81,7 +81,7 @@ public class ProgramTermServiceTests
     }
 
     [Fact]
-    public async Task ReturningStudent_GetsNewProfileInNewTerm_AndOldStudentsCannotLogIn()
+    public async Task ReturningStudent_GetsNewProfileInNewTerm_AndOldStudentsSeeOnlyTheirArchive()
     {
         using var db = new TestDb();
         var seed = TestData.Seed(db);
@@ -107,10 +107,21 @@ public class ProgramTermServiceTests
         var ok = await login.Auth.LoginAsync(new LoginRequest { Username = "mehmet@test.local", Password = "Obis2027", Kind = LoginKind.Student });
         Assert.Equal("Student", ok.User.Role);
 
-        // Elif yeni döneme kaydedilmedi: girişte bilgilendirilir.
-        var ex = await Assert.ThrowsAsync<ForbiddenException>(() =>
-            login.Auth.LoginAsync(new LoginRequest { Username = "elif@test.local", Password = TestData.Password, Kind = LoginKind.Student }));
-        Assert.Contains("dönemi", ex.Message);
+        // Elif yeni döneme kaydedilmedi: girer, yalnızca kayıtlı olduğu geçmiş dönemi görür ve değiştiremez.
+        await login.Auth.LoginAsync(new LoginRequest { Username = "elif@test.local", Password = TestData.Password, Kind = LoginKind.Student });
+        db.Current.As(UserRole.Student, seed.ElifUserId);
+        using (var scope = db.NewScope())
+        {
+            var term = Assert.Single(await scope.Terms.ListAsync());
+            Assert.Equal(seed.TermId, term.Id);
+            await Assert.ThrowsAsync<NotFoundException>(() => scope.Students.GetMyProfileAsync());
+        }
+        db.Term.SelectedTermId = seed.TermId;
+        using (var scope = db.NewScope())
+        {
+            Assert.Equal("Elif Yıldız", (await scope.Students.GetMyProfileAsync()).FullName);
+            await Assert.ThrowsAnyAsync<Exception>(() => scope.CourseDays.SetMineAsync(new CourseDaysRequest { Days = new() { new() { Day = DayOfWeek.Monday } } }));
+        }
     }
 
     [Fact]
