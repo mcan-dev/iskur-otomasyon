@@ -134,6 +134,7 @@ public class WorkUnitService : IWorkUnitService
         {
             Name = name,
             Description = request.Description?.Trim(),
+            IsExternal = request.IsExternal,
             IsActive = request.IsActive
         };
         await _units.AddAsync(unit);
@@ -160,6 +161,7 @@ public class WorkUnitService : IWorkUnitService
 
         unit.Name = name;
         unit.Description = request.Description?.Trim();
+        unit.IsExternal = request.IsExternal;
         unit.IsActive = request.IsActive;
 
         await _audit.RecordAsync(AuditActions.WorkUnitUpdated, nameof(WorkUnit), unit.Id, ct: ct);

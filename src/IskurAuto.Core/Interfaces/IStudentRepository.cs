@@ -14,6 +14,12 @@ public interface IStudentRepository : IRepository<StudentProfile>
     /// <summary>Kullanıcının herhangi bir dönemde program kaydı var mı?</summary>
     Task<bool> HasAnyProfileAsync(int userId, CancellationToken ct = default);
 
+    /// <summary>Dönemde kayıtlı öğrenci ve T.C. kimlik numaraları (mükerrer denetimi için).</summary>
+    Task<IReadOnlyList<(string Number, string? NationalId)>> ListIdentitiesAsync(int termId, CancellationToken ct = default);
+
+    /// <summary>Kullanıcıların en son dönemdeki kayıtları (hangi dönem seçili olursa olsun).</summary>
+    Task<IReadOnlyDictionary<int, StudentProfile>> LatestProfilesAsync(IReadOnlyCollection<int> userIds, CancellationToken ct = default);
+
     Task<StudentProfile?> GetDetailByUserIdAsync(int userId, CancellationToken ct = default);
 
     Task<bool> NationalIdExistsAsync(string nationalId, int? exceptStudentId = null, CancellationToken ct = default);

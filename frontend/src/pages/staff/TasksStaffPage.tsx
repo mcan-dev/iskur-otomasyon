@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../api/client';
-import type { StudentSummary, StudentTask, TaskStatus } from '../../api/types';
+import type { StudentTask, TaskStatus } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
-import StudentPicker from '../../components/StudentPicker';
+import MultiStudentPicker from '../../components/MultiStudentPicker';
 import { Alert, Badge, Card, Empty, Field, Modal } from '../../components/ui';
 import { fmtDate, taskStatusLabels, taskTone, todayIso } from '../../format';
 import { useLoad } from '../../useLoad';
@@ -59,27 +59,31 @@ export default function TasksStaffPage() {
 }
 
 function AssignTask({ onDone }: { onDone: () => void }) {
-  const [student, setStudent] = useState<StudentSummary | null>(null);
+  const [students, setStudents] = useState<Set<number>>(new Set());
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [due, setDue] = useState(todayIso());
   const [error, setError] = useState('');
-  const [ok, setOk] = useState(false);
+  const [ok, setOk] = useState('');
+  const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!student) return;
+    if (students.size === 0) return;
     setError('');
-    setOk(false);
+    setOk('');
+    setBusy(true);
     try {
-      await api.post('/api/tasks', { studentId: student.id, title: title.trim(), description: description.trim() || null, dueDate: due });
+      const res = await api.post<{ assigned: number }>('/api/tasks/bulk', { studentIds: [...students], title: title.trim(), description: description.trim() || null, dueDate: due });
       setTitle('');
       setDescription('');
-      setStudent(null);
-      setOk(true);
+      setStudents(new Set());
+      setOk(`Görev ${res.assigned} öğrenciye verildi.`);
       onDone();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Görev verilemedi.');
+      setError(err instanceof ApiError ? Object.values(err.fieldErrors).flat().join(' ') || err.message : 'Görev verilemedi.');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -87,12 +91,12 @@ function AssignTask({ onDone }: { onDone: () => void }) {
     <Card title="Görev ver" subtitle="Verilen görevin başlığı ve tarihleri sonradan değiştirilemez.">
       <form onSubmit={submit}>
         {error && <Alert>{error}</Alert>}
-        {ok && <Alert kind="info">Görev verildi.</Alert>}
-        <Field label="Öğrenci"><StudentPicker value={student} onChange={setStudent} /></Field>
+        {ok && <Alert kind="info">{ok}</Alert>}
+        <div className="field"><span>Öğrenciler</span><MultiStudentPicker value={students} onChange={setStudents} /></div>
         <Field label="Başlık"><input value={title} onChange={(e) => setTitle(e.target.value)} required minLength={3} maxLength={150} /></Field>
         <Field label="Açıklama"><textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} /></Field>
         <Field label="Son tarih"><input type="date" value={due} min={todayIso()} onChange={(e) => setDue(e.target.value)} required /></Field>
-        <button className="btn primary wide" disabled={!student}>Görevi ver</button>
+        <button className="btn primary wide" disabled={busy || students.size === 0}>{busy ? 'Veriliyor…' : students.size > 1 ? `Görevi ${students.size} öğrenciye ver` : 'Görevi ver'}</button>
       </form>
     </Card>
   );

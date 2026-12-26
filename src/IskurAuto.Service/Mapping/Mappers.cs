@@ -38,7 +38,7 @@ public static class Mappers
         => new() { Id = d.Id, Name = d.Name, Code = d.Code, IsActive = d.IsActive };
 
     public static WorkUnitDto ToDto(this WorkUnit w)
-        => new() { Id = w.Id, Name = w.Name, Description = w.Description, IsActive = w.IsActive };
+        => new() { Id = w.Id, Name = w.Name, Description = w.Description, IsExternal = w.IsExternal, IsActive = w.IsActive };
 
     public static AuditLogDto ToDto(this AuditLog a) => new()
     {
@@ -82,7 +82,8 @@ public static class Mappers
         Email = s.User.Email,
         PhoneNumber = s.User.PhoneNumber,
         IsPersonalDataMasked = !revealPersonalData,
-        NationalId = revealPersonalData ? s.NationalId : PersonalDataMasker.MaskNationalId(s.NationalId),
+        IsEveningEducation = s.IsEveningEducation,
+        NationalId = revealPersonalData ? s.NationalId ?? string.Empty : PersonalDataMasker.MaskNationalId(s.NationalId),
         Iban = revealIban ? s.Iban : PersonalDataMasker.MaskIban(s.Iban),
         StudentNumber = s.StudentNumber,
         DepartmentId = s.DepartmentId,

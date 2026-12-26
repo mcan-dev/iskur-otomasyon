@@ -1,12 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../../api/client';
-import type { Department, DepartmentManagement, ExamPeriod, Holiday, LeavePolicy, ProgramTerm, Role, User, WorkUnit } from '../../api/types';
-import { useTerm } from '../../auth/TermContext';
+import type { Department, DepartmentManagement, ExamPeriod, Holiday, LeavePolicy, Role, User, WorkUnit } from '../../api/types';
 import { Alert, Badge, Card, Empty, Field, Modal, PhoneInput } from '../../components/ui';
-import { academicYearOf, fmtDate } from '../../format';
+import { fmtDate } from '../../format';
 import { roleLabels } from '../../layout/menu';
 import { useLoad } from '../../useLoad';
+import TermsTab from './TermsTab';
 
 type Tab = 'terms' | 'management' | 'departments' | 'units' | 'staff' | 'holidays' | 'exams' | 'policy';
 
@@ -34,7 +34,7 @@ export default function DefinitionsPage() {
           <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>{t.label}</button>
         ))}
       </div>
-      {tab === 'terms' && <Terms />}
+      {tab === 'terms' && <TermsTab />}
       {tab === 'management' && <Management />}
       {tab === 'departments' && <Departments />}
       {tab === 'units' && <Units />}
@@ -43,131 +43,6 @@ export default function DefinitionsPage() {
       {tab === 'exams' && <Exams />}
       {tab === 'policy' && <Policy />}
     </>
-  );
-}
-
-/* ── Program dönemleri ────────────────────────────────────── */
-
-function Terms() {
-  const term = useTerm();
-  const list = useLoad(() => api.get<ProgramTerm[]>('/api/terms'), []);
-  const active = list.data?.find((t) => t.isActive) ?? null;
-  // Dönemler akademik yıldır: etkin dönem 2026-2027 ise yeni dönem varsayılan olarak 2027-2028 gelir.
-  const nextYear = active ? active.year + 1 : academicYearOf(new Date());
-  const defaults = (y: number) => ({ year: String(y), name: '', startDate: `${y}-09-01`, endDate: `${y + 1}-06-30`, dailyWage: String(active?.dailyWage ?? 1375) });
-  const [v, setV] = useState(() => defaults(nextYear));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { setV(defaults(nextYear)); }, [nextYear, active?.dailyWage]);
-  const label = (y: number | string) => (y ? `${y}-${Number(y) + 1}` : '');
-  const [confirming, setConfirming] = useState(false);
-  const [edit, setEdit] = useState<{ name: string; startDate: string; endDate: string; dailyWage: string } | null>(null);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  async function start() {
-    setError('');
-    setBusy(true);
-    try {
-      await api.post('/api/terms', { year: Number(v.year), name: v.name.trim() || null, startDate: v.startDate, endDate: v.endDate, dailyWage: Number(v.dailyWage) });
-      setConfirming(false);
-      setV(defaults(Number(v.year) + 1));
-      list.reload();
-      await term.reload();
-    } catch (err) {
-      setError(msg(err, 'Dönem başlatılamadı.'));
-      setConfirming(false);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function saveActive(e: FormEvent) {
-    e.preventDefault();
-    if (!edit) return;
-    setError('');
-    try {
-      await api.put('/api/terms/active', { name: edit.name.trim() || null, startDate: edit.startDate, endDate: edit.endDate, dailyWage: Number(edit.dailyWage) });
-      setEdit(null);
-      list.reload();
-      await term.reload();
-    } catch (err) {
-      setError(msg(err, 'Kaydedilemedi.'));
-    }
-  }
-
-  return (
-    <div className="two-col">
-      <Card title="Program dönemleri" subtitle="Her akademik yıl için yeni dönem başlatılır (ör. 2026-2027). Personel, bölüm, birim, tatil ve ayarlar aynen kalır; öğrenciler ve tüm işlemler yeni dönemde sıfırdan başlar. Geçmiş dönemler silinmez, üst çubuktan seçilerek aynen görüntülenir ancak değiştirilemez.">
-        {(error || list.error) && <Alert>{error || list.error}</Alert>}
-        {list.data?.length === 0 && <Empty>Henüz dönem yok.</Empty>}
-        {list.data && list.data.length > 0 && (
-          <div className="scroll-x">
-            <table className="table">
-              <thead><tr><th>Dönem</th><th>Ad</th><th>Tarihler</th><th>Günlük ücret</th><th>Durum</th><th /></tr></thead>
-              <tbody>
-                {list.data.map((t) => (
-                  <tr key={t.id}>
-                    <td><strong>{t.label}</strong></td>
-                    <td>{t.name}</td>
-                    <td>{fmtDate(t.startDate)} – {fmtDate(t.endDate)}</td>
-                    <td>{t.dailyWage.toLocaleString('tr-TR')} TL</td>
-                    <td><Badge tone={t.isActive ? 'green' : 'gray'}>{t.isActive ? 'Etkin' : 'Arşiv (salt okunur)'}</Badge></td>
-                    <td className="right-cell">
-                      {t.isActive ? (
-                        !term.isArchive && <button className="btn small" onClick={() => setEdit({ name: t.name, startDate: t.startDate, endDate: t.endDate, dailyWage: String(t.dailyWage) })}>Düzenle</button>
-                      ) : (
-                        <button className="btn small" onClick={() => term.select(t.id)}>Görüntüle</button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
-      <Card title="Yeni dönem aç" subtitle={active ? `Başlatıldığında ${active.label} dönemi arşive alınır ve açık program katılımları kapatılır.` : 'İlk program dönemini başlatın.'}>
-        {term.isArchive ? (
-          <Alert kind="info">Yeni dönemi başlatmak için üst çubuktan etkin dönemi seçin.</Alert>
-        ) : (
-          <form onSubmit={(e) => { e.preventDefault(); setConfirming(true); }}>
-            <Field label="Dönem" hint="Akademik yılın başladığı yıl; dönem bu yılda başlar, en geç bir sonraki yıl biter.">
-              <select value={v.year} onChange={(e) => setV(defaults(Number(e.target.value)))}>
-                {[0, 1, 2].map((i) => nextYear + i).map((y) => <option key={y} value={y}>{label(y)} dönemi</option>)}
-              </select>
-            </Field>
-            <Field label="Ad (isteğe bağlı)" hint={`Boş bırakılırsa "${label(v.year || nextYear)} Dönemi".`}><input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} maxLength={150} /></Field>
-            <Field label="Başlangıç"><input type="date" value={v.startDate} onChange={(e) => setV({ ...v, startDate: e.target.value })} required /></Field>
-            <Field label="Bitiş" hint="Bitiş tarihinin bulunduğu ay son ay sayılır; son ayda izin hakkının tamamı kullanılamaz."><input type="date" value={v.endDate} onChange={(e) => setV({ ...v, endDate: e.target.value })} required /></Field>
-            <Field label="Günlük ücret (TL)" hint="Ödeme özetinde çalışılan gün sayısıyla çarpılır."><input type="number" min={1} step="0.01" value={v.dailyWage} onChange={(e) => setV({ ...v, dailyWage: e.target.value })} required /></Field>
-            <button className="btn primary wide">Yeni dönemi aç</button>
-          </form>
-        )}
-      </Card>
-      {confirming && (
-        <Modal title={`${label(v.year)} dönemi başlatılsın mı?`} onClose={() => setConfirming(false)}>
-          <p>
-            {active ? <><strong>{active.label}</strong> dönemi arşive alınacak ve bundan sonra yalnızca görüntülenebilecek. </> : null}
-            Yeni dönemde öğrenci listesi boş başlar; personel, bölümler ve birimler aynen kalır.
-          </p>
-          <div className="row">
-            <button className="btn primary" onClick={start} disabled={busy}>{busy ? 'Başlatılıyor…' : 'Evet, başlat'}</button>
-            <button className="btn" onClick={() => setConfirming(false)}>Vazgeç</button>
-          </div>
-        </Modal>
-      )}
-      {edit && (
-        <Modal title="Etkin dönemi düzenle" onClose={() => setEdit(null)}>
-          <form onSubmit={saveActive}>
-            <Field label="Ad"><input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} maxLength={150} /></Field>
-            <Field label="Başlangıç"><input type="date" value={edit.startDate} onChange={(e) => setEdit({ ...edit, startDate: e.target.value })} required /></Field>
-            <Field label="Bitiş"><input type="date" value={edit.endDate} onChange={(e) => setEdit({ ...edit, endDate: e.target.value })} required /></Field>
-            <Field label="Günlük ücret (TL)" hint="Ödeme özetinde çalışılan gün sayısıyla çarpılır."><input type="number" min={1} step="0.01" value={edit.dailyWage} onChange={(e) => setEdit({ ...edit, dailyWage: e.target.value })} required /></Field>
-            <button className="btn primary wide">Kaydet</button>
-          </form>
-        </Modal>
-      )}
-    </div>
   );
 }
 
@@ -298,18 +173,19 @@ function Units() {
   const [editing, setEditing] = useState<Partial<WorkUnit> | null>(null);
 
   return (
-    <Card title="Çalışma birimleri" subtitle="Öğrencilerin görevlendirildiği birimler (kütüphane, laboratuvar, dekanlık vb.).">
+    <Card title="Çalışma birimleri" subtitle="Öğrencilerin görevlendirildiği birimler (kütüphane, laboratuvar, dekanlık vb.). Fakülte dışındaki birimlerde devam, imza çizelgesiyle izlenir.">
       <div className="row" style={{ marginBottom: 12 }}>
         <button className="btn primary" onClick={() => setEditing({ isActive: true })}>Yeni birim</button>
       </div>
       {list.error && <Alert>{list.error}</Alert>}
       {list.data && (
         <table className="table">
-          <thead><tr><th>Ad</th><th>Açıklama</th><th>Durum</th><th /></tr></thead>
+          <thead><tr><th>Ad</th><th>Açıklama</th><th>Devam takibi</th><th>Durum</th><th /></tr></thead>
           <tbody>
             {list.data.map((u) => (
               <tr key={u.id}>
                 <td>{u.name}</td><td>{u.description ?? ''}</td>
+                <td>{u.isExternal ? <Badge tone="amber">Fakülte dışı · imza</Badge> : 'Karekod'}</td>
                 <td><Badge tone={u.isActive ? 'green' : 'gray'}>{u.isActive ? 'Aktif' : 'Pasif'}</Badge></td>
                 <td className="right-cell"><button className="btn small" onClick={() => setEditing(u)}>Düzenle</button></td>
               </tr>
@@ -320,11 +196,11 @@ function Units() {
       {editing && (
         <NameForm
           title={editing.id ? 'Birimi düzenle' : 'Yeni birim'}
-          initial={{ name: editing.name ?? '', description: editing.description ?? '', isActive: editing.isActive ?? true }}
+          initial={{ name: editing.name ?? '', description: editing.description ?? '', isExternal: editing.isExternal ?? false, isActive: editing.isActive ?? true }}
           withDescription
           onClose={() => setEditing(null)}
           onSave={async (v) => {
-            const body = { name: v.name, description: v.description?.trim() || null, isActive: v.isActive };
+            const body = { name: v.name, description: v.description?.trim() || null, isExternal: v.isExternal ?? false, isActive: v.isActive };
             if (editing.id) await api.put(`/api/work-units/${editing.id}`, body);
             else await api.post('/api/work-units', body);
             setEditing(null);
@@ -336,7 +212,7 @@ function Units() {
   );
 }
 
-interface NameValues { name: string; code?: string; description?: string; isActive: boolean }
+interface NameValues { name: string; code?: string; description?: string; isExternal?: boolean; isActive: boolean }
 
 function NameForm({ title, initial, withCode, withDescription, onClose, onSave }: {
   title: string; initial: NameValues; withCode?: boolean; withDescription?: boolean;
@@ -362,6 +238,7 @@ function NameForm({ title, initial, withCode, withDescription, onClose, onSave }
         {withCode && <Field label="Kod"><input value={v.code ?? ''} onChange={(e) => setV({ ...v, code: e.target.value })} maxLength={20} required /></Field>}
         <Field label="Ad"><input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} maxLength={150} required /></Field>
         {withDescription && <Field label="Açıklama (isteğe bağlı)"><textarea rows={3} value={v.description ?? ''} onChange={(e) => setV({ ...v, description: e.target.value })} maxLength={500} /></Field>}
+        {v.isExternal !== undefined && <label className="row" style={{ marginBottom: 8 }}><input type="checkbox" checked={v.isExternal} onChange={(e) => setV({ ...v, isExternal: e.target.checked })} /> Fakülte dışında, devam imza çizelgesiyle izlenir</label>}
         <label className="row"><input type="checkbox" checked={v.isActive} onChange={(e) => setV({ ...v, isActive: e.target.checked })} /> Aktif</label>
         <button className="btn primary wide" style={{ marginTop: 12 }}>Kaydet</button>
       </form>

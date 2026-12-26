@@ -8,7 +8,8 @@ import './styles.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    {/* React Router 7 davranışları şimdiden açık: konsoldaki "Future Flag" uyarıları çıkmaz. */}
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <AuthProvider>
         <TermProvider>
           <App />

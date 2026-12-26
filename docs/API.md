@@ -41,7 +41,10 @@ dönem kullanılır; öğrenci yalnızca kendi kayıtlarını görür. Arşiv d�
 | GET | `/api/students` | Fakülte, Bölüm Başkanı, Sorumlu personel | Öğrenci arama/filtreleme (belge madde 10). Sonuç rolün kapsamıyla otomatik sınırlanır. Listede T.C. kimlik no maskelidir.  |
 | GET | `/api/students/{id}` | Giriş yapmış herkes | Öğrenci detayı, tüm geçmişiyle. Ham TC/IBAN yalnızca fakülte yönetimine ve öğrencinin kendisine gösterilir; yönetimin ham veriye erişimi denetim kaydına yazılır.  |
 | POST | `/api/students` | Fakülte | Bilgi işlemden gelen bilgilerle öğrenci hesabı açar (`email` öğrenci e-postası, `obisPassword`). |
-| PUT | `/api/students/{id}` | Fakülte | Öğrenci bilgilerini düzenler (ad, e-posta, TC, numara, bölüm, kayıt yılı, isteğe bağlı IBAN ve yeni OBİS şifresi). Bölüm değişirse sorumlu personel ataması kapanır. |
+| PUT | `/api/students/{id}` | Fakülte | Kayıt hatası düzeltme: ad, numara, TC, bölüm, öğrenim, kayıt yılı, isteğe bağlı `newPassword`. Telefon ve IBAN'ı yalnızca öğrenci günceller. Bölüm değişirse sorumlu personel ataması kapanır. |
+| POST | `/api/students/import/preview` | Fakülte | `multipart/form-data` `file` (.xlsx/.csv, en çok 5 MB), `?newTerm=true`: yerleştirme listesini okur ve denetler; kaydetmez. |
+| POST | `/api/students/import/check` | Fakülte | Ekranda düzeltilen satırları yeniden denetler; kaydetmez. |
+| POST | `/api/students/import` | Fakülte | Sorunsuz satırları etkin döneme ekler. `accountsFile`: yeni hesapların ilk şifreleri (Excel, base64), yalnızca bu yanıtta. |
 | POST | `/api/students/bulk-assign` | Fakülte, Bölüm Başkanı | `{ studentIds, workUnitId?, advisorUserId? / advisorRegistryNumber? }`: seçilen öğrencileri tek işlemde birime ve/veya sorumlu personele atar. Birim atamasını yalnızca fakülte yapar. Atanamayanlar nedenleriyle döner. |
 | POST | `/api/students/{id}/end-participation` | Fakülte | Öğrencinin program katılımını sonlandırır (kayıt silinmez, pasif olur). |
 | POST | `/api/students/{id}/start-participation` | Fakülte | Pasif öğrenciyi yeni bir katılım dönemiyle programa yeniden dahil eder. |
@@ -175,6 +178,8 @@ Tam gün dersli gün çalışma günü olarak seçilemez. Takvim renkleri: yarı
 
 | Yöntem | Adres | Kim | Açıklama |
 |---|---|---|---|
+| GET | `/api/signature-sheets/{workUnitId}` | Fakülte | `year`, `month`: fakülte dışı birimin imza çizelgesi. `/export` Excel dosyasını verir. |
+| PUT | `/api/signature-sheets/{workUnitId}/signatures` | Fakülte | `{ year, month, changes: [{ studentId, date, signed }] }`: imzaları devam kaydına işler ya da kaldırır. |
 | GET | `/api/work-roster` | Fakülte, Bölüm Başkanı, Sorumlu personel | `year`, `month`, `departmentId`: her gün gönderilmiş plana göre çalışan öğrenciler ve durumları (Planlı, Çalıştı, İzinli, Kayıt yok). |
 | GET | `/api/work-roster/year` | Fakülte, Bölüm Başkanı | `year`: o yıl çalışan öğrenciler (geçmiş yıllar dahil), planlanan/çalışılan/izinli gün. |
 
@@ -182,6 +187,7 @@ Tam gün dersli gün çalışma günü olarak seçilemez. Takvim renkleri: yarı
 
 | Yöntem | Adres | Kim | Açıklama |
 |---|---|---|---|
+| POST | `/api/tasks/bulk` | Fakülte, Bölüm Başkanı, Sorumlu personel | `{ studentIds[], title, description?, dueDate }`: aynı görevi birden çok öğrenciye verir. |
 | POST | `/api/tasks` | Fakülte, Bölüm Başkanı, Sorumlu personel |  |
 | GET | `/api/tasks` | Fakülte, Bölüm Başkanı, Sorumlu personel |  |
 | GET | `/api/tasks/me` | Öğrenci |  |
@@ -207,7 +213,7 @@ Tam gün dersli gün çalışma günü olarak seçilemez. Takvim renkleri: yarı
 MonthlyStatement (ay sonu dökümü / icmal: planlanan, gerçekleşen, izinli, gelmedi, saat; T.C. ve IBAN içerir),
 DetailedTimesheet (detaylı puantaj: her gün 1 = çalıştı, İ = izinli, G = gelmedi; plansız gün boş),
 PaymentSummary (ödeme özeti: T.C. kimlik no, ad soyad, telefon, IBAN, çalışma saati, ödenecek tutar = çalışılan gün × dönemin günlük ücreti),
-WorkDates (her kişinin çalıştığı her tarih ayrı satırda; Excel'de ikinci sayfa kişi özeti). Son ikisinde `year` ve `month` verilmezse dönemin tamamı alınır.
+WorkDates (öğrenci başına tek satır; ayın her günü 1 ya da 0). Ödeme özetinde `year` ve `month` verilmezse dönemin tamamı alınır.
 
 ## İlişik kesme kararları
 

@@ -24,6 +24,13 @@ public class TasksController : ControllerBase
     public async Task<ActionResult<TaskDto>> Assign([FromBody] AssignTaskRequest request, CancellationToken ct)
         => StatusCode(StatusCodes.Status201Created, await _tasks.AssignAsync(request, ct));
 
+    /// <summary>Aynı görevi birden çok öğrenciye verir.</summary>
+    [HttpPost("bulk")]
+    [Authorize(Roles = AppRoles.AllStaff)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<BulkAssignTaskResultDto>> AssignMany([FromBody] BulkAssignTaskRequest request, CancellationToken ct)
+        => StatusCode(StatusCodes.Status201Created, await _tasks.AssignManyAsync(request, ct));
+
     [HttpGet]
     [Authorize(Roles = AppRoles.AllStaff)]
     public async Task<ActionResult<IReadOnlyList<TaskDto>>> Search([FromQuery] TaskQuery query, CancellationToken ct)

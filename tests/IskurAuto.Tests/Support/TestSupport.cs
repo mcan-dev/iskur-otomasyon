@@ -170,6 +170,8 @@ public sealed class TestScope : IDisposable
     public IAttendanceDisplayService AttendanceDisplay { get; }
     public IWorkRosterService Roster { get; }
     public IAnnouncementService Announcements { get; }
+    public IStudentImportService Import { get; }
+    public ISignatureSheetService Signatures { get; }
 
     public TestScope(TestDb db, IskurAutoDbContext context)
     {
@@ -222,6 +224,9 @@ public sealed class TestScope : IDisposable
             context, db.Clock, audit, db.Current, notifier);
         Roster = new WorkRosterService(new WorkPlanRepository(context), new AttendanceRecordRepository(context), leaveRepository,
             db.Clock, db.Current);
+        Import = new StudentImportService(students, users, departments, new ProgramTermRepository(context), db.Hasher, context, db.Clock, audit, db.Current);
+        Signatures = new SignatureSheetService(units, new WorkPlanRepository(context), students, leaveRepository, new AttendanceRecordRepository(context),
+            new AttendanceSessionRepository(context), context, db.Clock, audit, db.Current);
     }
 
     public void Dispose() => Context.Dispose();

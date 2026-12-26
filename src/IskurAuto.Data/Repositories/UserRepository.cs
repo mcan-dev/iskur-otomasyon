@@ -32,6 +32,10 @@ public class UserRepository : GenericRepository<User>, IUserRepository
     public Task<bool> EmailExistsAsync(string normalizedEmail, CancellationToken ct = default)
         => Context.Users.AnyAsync(u => u.Email == normalizedEmail, ct);
 
+    public async Task<IReadOnlyList<User>> ListByEmailsAsync(IReadOnlyCollection<string> normalizedEmails, CancellationToken ct = default)
+        => normalizedEmails.Count == 0 ? Array.Empty<User>()
+            : await Context.Users.Where(u => normalizedEmails.Contains(u.Email)).ToListAsync(ct);
+
     public async Task<IReadOnlyList<User>> SearchAsync(UserSearchCriteria criteria, CancellationToken ct = default)
     {
         var query = Context.Users.AsNoTracking().Include(u => u.Department).AsQueryable();

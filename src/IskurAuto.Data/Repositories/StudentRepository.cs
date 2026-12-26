@@ -16,6 +16,17 @@ public class StudentRepository : GenericRepository<StudentProfile>, IStudentRepo
     public Task<bool> HasAnyProfileAsync(int userId, CancellationToken ct = default)
         => Context.StudentProfiles.IgnoreQueryFilters().AnyAsync(s => s.UserId == userId, ct);
 
+    public async Task<IReadOnlyList<(string Number, string? NationalId)>> ListIdentitiesAsync(int termId, CancellationToken ct = default)
+        => (await Context.StudentProfiles.IgnoreQueryFilters().Where(s => s.ProgramTermId == termId)
+            .Select(s => new { s.StudentNumber, s.NationalId }).ToListAsync(ct))
+            .Select(x => (x.StudentNumber, x.NationalId)).ToList();
+
+    public async Task<IReadOnlyDictionary<int, StudentProfile>> LatestProfilesAsync(IReadOnlyCollection<int> userIds, CancellationToken ct = default)
+        => userIds.Count == 0 ? new Dictionary<int, StudentProfile>()
+            : (await Context.StudentProfiles.IgnoreQueryFilters().AsNoTracking()
+                .Where(s => userIds.Contains(s.UserId)).OrderByDescending(s => s.ProgramTerm.Year).ToListAsync(ct))
+                .GroupBy(s => s.UserId).ToDictionary(g => g.Key, g => g.First());
+
     public Task<StudentProfile?> GetDetailByUserIdAsync(int userId, CancellationToken ct = default)
         => WithDetails(Context.StudentProfiles).FirstOrDefaultAsync(s => s.UserId == userId, ct);
 

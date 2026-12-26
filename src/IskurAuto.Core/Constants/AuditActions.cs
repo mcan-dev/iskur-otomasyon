@@ -24,6 +24,8 @@ public static class AuditActions
     public const string StaffUserCreated     = "User.StaffCreated";
     public const string StaffUserUpdated     = "User.StaffUpdated";
     public const string StudentCreated       = "Student.Created";
+    public const string StudentsImported     = "Student.Imported";
+    public const string SignaturesSaved      = "Attendance.SignaturesSaved";
     public const string StudentUpdated       = "Student.Updated";
     public const string AttendanceScheduleChanged = "Settings.AttendanceScheduleChanged";
     public const string StaffRegistered      = "User.StaffRegistered";

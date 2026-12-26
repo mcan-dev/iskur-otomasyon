@@ -193,8 +193,8 @@ public class ReportServiceTests
 
         var table = await ReportAsync(f, ReportKind.YearlyWork, new ReportQuery { Year = 2026 });
 
-        Assert.Equal(7.5m, Cell(table, "Mehmet Öztürk", "Eki (saat)"));
-        Assert.Equal(0m, Cell(table, "Mehmet Öztürk", "Kas (saat)"));
+        Assert.Equal(7.5m, Cell(table, "Mehmet Öztürk", "Eki"));
+        Assert.Equal(0m, Cell(table, "Mehmet Öztürk", "Kas"));
         Assert.Equal(7.5m, Cell(table, "Mehmet Öztürk", "Toplam Saat"));
         Assert.Equal(1m, Cell(table, "Mehmet Öztürk", "Gerçekleşen Gün"));
     }
@@ -388,7 +388,7 @@ public class ReportServiceTests
     }
 
     [Fact]
-    public async Task WorkDates_ListsEveryWorkedDateOnItsOwnRow_WithASecondSheetPerPerson()
+    public async Task WorkDates_PutsEachStudentOnOneRow_With1ForWorkedAnd0ForOtherDays()
     {
         using var f = await CreateAsync();
         using (var ctx = f.Db.NewContext())
@@ -410,15 +410,22 @@ public class ReportServiceTests
 
         var table = await ReportAsync(f, ReportKind.WorkDates, October);
 
-        Assert.Equal(new object?[] { new DateOnly(2026, 10, 6), Today }, table.Rows.Select(r => r[5]).ToArray());
-        Assert.Equal("Salı", table.Rows[0][6]);
-        Assert.Equal("08:30", table.Rows[0][7]);
-        Assert.Equal("Bilgisayar Laboratuvarı", table.Rows[0][4]);
-        var person = Assert.Single(table.SecondSheet!.Rows);
-        Assert.Equal(2, person[4]);
-        Assert.Equal("06.10.2026, 21.10.2026", person[6]);
+        Assert.Equal(7 + 31 + 1, table.Columns.Count);
+        var row = table.Rows.Single(r => (string)r[2]! == "Mehmet Öztürk");
+        var worked = Enumerable.Range(1, 31).Where(d => (int)row[6 + d]! == 1).ToArray();
+        Assert.Equal(new[] { 6, Today.Day }, worked);          // plansız 7 Ekim sayılmaz, diğer günler 0
+        Assert.All(Enumerable.Range(1, 31), d => Assert.True(row[6 + d] is 0 or 1));
+        Assert.Equal(2, row[^1]);
+        Assert.Equal("Örgün", row[5]);
+        Assert.Equal("Bilgisayar Laboratuvarı", row[6]);
+        Assert.Equal("Pe", table.DayColumns!.Weekdays[0]);     // 1 Ekim 2026 perşembe
+        Assert.Equal(new[] { 3, 4, 10, 11, 17, 18, 24, 25, 31 },
+            table.DayColumns.Weekend.Select((w, i) => (w, Day: i + 1)).Where(x => x.w).Select(x => x.Day).ToArray());
 
         using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(ReportFileWriter.ToXlsx(table)));
-        Assert.NotNull(zip.GetEntry("xl/worksheets/sheet2.xml"));
+        using var reader = new StreamReader(zip.GetEntry("xl/worksheets/sheet1.xml")!.Open());
+        var sheet = reader.ReadToEnd();
+        Assert.Contains("<mergeCell ref=\"C1:C2\"", sheet);     // ad başlığı iki satır, günlerin altında gün adı
+        Assert.Contains("numberStoredAsText", sheet);
     }
 }

@@ -17,6 +17,26 @@ public class AssignTaskRequest
     public DateOnly DueDate { get; set; }
 }
 
+/// <summary>Aynı görevi birden çok öğrenciye verme.</summary>
+public class BulkAssignTaskRequest
+{
+    [Required, MinLength(1), MaxLength(500)]
+    public List<int> StudentIds { get; set; } = new();
+
+    [Required, StringLength(150, MinimumLength = 3)]
+    public string Title { get; set; } = string.Empty;
+
+    [StringLength(2000)]
+    public string? Description { get; set; }
+
+    public DateOnly DueDate { get; set; }
+}
+
+public class BulkAssignTaskResultDto
+{
+    public int Assigned { get; set; }
+}
+
 public class EvaluateTaskRequest
 {
     [StringLength(2000)]

@@ -199,9 +199,37 @@ public interface IAttendanceService
     Task<AttendanceDto> VoidAsync(int attendanceId, VoidAttendanceRequest request, CancellationToken ct = default);
 }
 
+/// <summary>İŞKUR yerleştirme listesinden (Excel/CSV) toplu öğrenci ekleme.</summary>
+public interface IStudentImportService
+{
+    /// <summary>Dosyayı okur ve satırları denetler; hiçbir şey kaydetmez.</summary>
+    Task<StudentImportPreviewDto> PreviewAsync(byte[] content, string fileName, bool forNewTerm, CancellationToken ct = default);
+
+    /// <summary>Önizlemede düzeltilen satırları yeniden denetler.</summary>
+    Task<StudentImportPreviewDto> CheckAsync(StudentImportRequest request, CancellationToken ct = default);
+
+    /// <summary>Sorunsuz satırları etkin döneme ekler; sorunlular atlanır ve geri döner.</summary>
+    Task<StudentImportResultDto> ImportAsync(StudentImportRequest request, CancellationToken ct = default);
+}
+
+/// <summary>Fakülte dışı birimlerin aylık imza çizelgesi.</summary>
+public interface ISignatureSheetService
+{
+    Task<SignatureSheetDto> GetAsync(int workUnitId, int year, int month, CancellationToken ct = default);
+
+    /// <summary>İmzalatılacak Excel: çalışma günleri boş, diğer günler taralı.</summary>
+    Task<ReportFile> ExportAsync(int workUnitId, int year, int month, CancellationToken ct = default);
+
+    /// <summary>İmzalı çizelgedeki günleri devam kaydına işler ya da kaldırır.</summary>
+    Task<SignatureSheetDto> SaveSignaturesAsync(int workUnitId, SaveSignaturesRequest request, CancellationToken ct = default);
+}
+
 public interface ITaskService
 {
     Task<TaskDto> AssignAsync(AssignTaskRequest request, CancellationToken ct = default);
+
+    /// <summary>Aynı görevi seçilen bütün öğrencilere verir; biri uygun değilse hiçbiri kaydedilmez.</summary>
+    Task<BulkAssignTaskResultDto> AssignManyAsync(BulkAssignTaskRequest request, CancellationToken ct = default);
     Task<TaskDto> EvaluateAsync(int taskId, EvaluateTaskRequest request, CancellationToken ct = default);
     Task<TaskDto> GetByIdAsync(int taskId, CancellationToken ct = default);
     Task<IReadOnlyList<TaskDto>> SearchAsync(TaskQuery query, CancellationToken ct = default);

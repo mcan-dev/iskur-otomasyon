@@ -67,6 +67,43 @@ public class TaskService : ITaskService
         return (await _tasks.GetDetailAsync(task.Id, ct))!.ToDto(_clock.Today, withEvaluations: true);
     }
 
+    public async Task<BulkAssignTaskResultDto> AssignManyAsync(BulkAssignTaskRequest request, CancellationToken ct = default)
+    {
+        _current.RequireRole(UserRole.FacultyAdmin, UserRole.DepartmentHead, UserRole.Advisor);
+
+        var ids = (request.StudentIds ?? new()).Distinct().ToList();
+        // Yetki kapsamı sorguda uygulanır: kapsam dışındaki öğrenci listede çıkmaz.
+        var allowed = (await _students.ListAsync(new StudentSearchCriteria
+        {
+            IsActive = true,
+            DepartmentId = _current.Role == UserRole.DepartmentHead
+                ? _current.DepartmentId ?? throw new ForbiddenException("Hesabınıza bir bölüm atanmamış.") : null,
+            AdvisorUserId = _current.Role == UserRole.Advisor ? _current.UserId : null
+        }, ct)).Select(s => s.Id).ToHashSet();
+
+        var errors = new ValidationErrors();
+        if (ids.Count == 0) errors.Add(nameof(request.StudentIds), "En az bir öğrenci seçin.");
+        if (ids.Any(id => !allowed.Contains(id)))
+            errors.Add(nameof(request.StudentIds), "Seçilen öğrencilerden bazıları programda aktif değil ya da yetki alanınızda değil. Listeyi yenileyip tekrar seçin.");
+        if (request.DueDate < _clock.Today)
+            errors.Add(nameof(request.DueDate), "Hedef tarih geçmişte olamaz.");
+        errors.ThrowIfAny();
+
+        foreach (var id in ids)
+            await _tasks.AddAsync(new StudentTask
+            {
+                StudentProfileId = id,
+                Title = request.Title.Trim(),
+                Description = request.Description?.Trim(),
+                AssignedDate = _clock.Today,
+                DueDate = request.DueDate,
+                AssignedByUserId = _current.UserId
+            });
+        await _audit.RecordAsync(AuditActions.TaskAssigned, nameof(StudentTask), details: $"{ids.Count} öğrenciye görev verildi.", ct: ct);
+        await _uow.SaveChangesAsync(ct);
+        return new BulkAssignTaskResultDto { Assigned = ids.Count };
+    }
+
     public async Task<TaskDto> EvaluateAsync(int taskId, EvaluateTaskRequest request, CancellationToken ct = default)
     {
         _current.RequireRole(UserRole.Advisor);

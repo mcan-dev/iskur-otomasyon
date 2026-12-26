@@ -223,7 +223,7 @@ internal sealed class DemoDataGenerator
             profile = new StudentProfile
             {
                 ProgramTerm = term, User = previous.User, NationalId = previous.NationalId, Iban = previous.Iban,
-                StudentNumber = previous.StudentNumber, Department = department, RegistrationYear = previous.RegistrationYear
+                StudentNumber = previous.StudentNumber, IsEveningEducation = previous.IsEveningEducation, Department = department, RegistrationYear = previous.RegistrationYear
             };
         }
         else
@@ -243,7 +243,7 @@ internal sealed class DemoDataGenerator
                     FullName = $"{first} {Pick(Surnames)}", Email = $"{number}@ogr.selcuk.edu.tr", PhoneNumber = Phone(),
                     PasswordHash = _hash(), Role = UserRole.Student
                 },
-                NationalId = NationalId(), Iban = Iban(), StudentNumber = number, Department = department, RegistrationYear = registration
+                NationalId = NationalId(), Iban = Iban(), StudentNumber = number, IsEveningEducation = _sequence % 5 == 0, Department = department, RegistrationYear = registration
             };
         }
         profile.Participations.Add(new ProgramParticipation { StartDate = start });

@@ -31,7 +31,7 @@ const departmentMenu: MenuItem[] = [
 export const menus: Record<Role, MenuItem[]> = {
   FacultyAdmin: [
     home,
-    { path: '/ogrenciler', label: 'Öğrenciler', icon: 'users', desc: 'Öğrenci ekle, düzenle, toplu ata ve incele' },
+    { path: '/ogrenciler', label: 'Öğrenciler', icon: 'users', desc: 'Listeden ekle, toplu ata ve incele' },
     { path: '/duyurular', label: 'Duyurular', icon: 'bell', desc: 'Herkese ya da seçili bölüm ve birimlere duyuru yayımla' },
     { path: '/plan-onaylari', label: 'Çalışma Planları', icon: 'check', desc: 'Gönderilen planlar; notla düzenleme iste veya düzelt' },
     { path: '/calisanlar', label: 'Kim Ne Zaman Çalışıyor', icon: 'calendar', desc: 'Günlere göre çalışan öğrenciler ve geçmiş yıllar' },
@@ -39,6 +39,7 @@ export const menus: Record<Role, MenuItem[]> = {
     { path: '/devamsizlik', label: 'Devamsızlık', icon: 'alert', desc: 'Devamsızlık kayıtları ve sınır uyarıları' },
     { path: '/mesai-ekrani', label: 'Mesai Karekod Ekranı', icon: 'qr', desc: 'Monitörde sabah ve akşam karekodu, saat ayarları' },
     { path: '/devam-oturumlari', label: 'Karekod Oturumları', icon: 'qr', desc: 'Ek devam oturumu aç, kayıtları düzelt' },
+    { path: '/imza-cizelgesi', label: 'İmza Çizelgesi', icon: 'file', desc: 'Fakülte dışı birimlerin aylık imza çizelgesi' },
     { path: '/gorevler', label: 'Görevler', icon: 'tasks', desc: 'Öğrencilere görev ver ve takip et' },
     { path: '/raporlar', label: 'Raporlar', icon: 'report', desc: 'Aylık çalışma, devam ve izin raporları' },
     { path: '/iliski-kesme', label: 'İlişik Kesme', icon: 'ban', desc: 'Program ilişiğini kesme kararları' },

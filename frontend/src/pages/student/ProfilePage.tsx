@@ -20,7 +20,7 @@ export default function ProfilePage() {
             <dl className="kv">
               <dt>Ad soyad</dt><dd>{p.fullName}</dd>
               <dt>E-posta</dt><dd>{p.email}</dd>
-              <dt>T.C. kimlik no</dt><dd>{p.nationalId}</dd>
+              <dt>T.C. kimlik no</dt><dd>{p.nationalId || <span className="muted">Aşağıdan yazın</span>}</dd>
               <dt>Öğrenci numarası</dt><dd>{p.studentNumber}</dd>
               <dt>Bölüm</dt><dd>{p.departmentName}</dd>
               <dt>Kayıt yılı</dt><dd>{p.registrationYear}</dd>
@@ -77,6 +77,7 @@ export default function ProfilePage() {
 }
 
 function EditContact({ profile, onSaved }: { profile: StudentProfileFull; onSaved: () => void }) {
+  const [nationalId, setNationalId] = useState('');
   const [phone, setPhone] = useState(profile.phoneNumber ?? '');
   const [iban, setIban] = useState(profile.iban);
   const [holder, setHolder] = useState(profile.fullName);
@@ -94,7 +95,7 @@ function EditContact({ profile, onSaved }: { profile: StudentProfileFull; onSave
     setError(null);
     setDone(false);
     try {
-      await api.put('/api/students/me', { phoneNumber: phone, iban, ibanHolderName: holder, confirmOwnIban: confirm });
+      await api.put('/api/students/me', { phoneNumber: phone, iban, ibanHolderName: holder, confirmOwnIban: confirm, nationalId: nationalId || null });
       setDone(true);
       onSaved();
     } catch (err) {
@@ -112,6 +113,11 @@ function EditContact({ profile, onSaved }: { profile: StudentProfileFull; onSave
         {general && <Alert>{general}</Alert>}
         {done && <Alert kind="info">Bilgileriniz güncellendi.</Alert>}
         <div className="grid-2">
+          {!profile.nationalId && (
+            <Field label="T.C. kimlik no" hint="Bir kez yazılır, sonra değiştirilemez." error={firstError(error, 'nationalId')}>
+              <input value={nationalId} onChange={(e) => setNationalId(e.target.value.replace(/\D/g, '').slice(0, 11))} inputMode="numeric" required />
+            </Field>
+          )}
           <Field label="Cep telefonu" error={firstError(error, 'phoneNumber')}>
             <PhoneInput value={phone} onChange={setPhone} required />
           </Field>

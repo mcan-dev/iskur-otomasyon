@@ -44,6 +44,8 @@ public static class DependencyInjection
         services.AddScoped<ITerminationService, TerminationService>();
         services.AddScoped<IPasswordResetService, PasswordResetService>();
         services.AddScoped<IAttendanceDisplayService, AttendanceDisplayService>();
+        services.AddScoped<IStudentImportService, StudentImportService>();
+        services.AddScoped<ISignatureSheetService, SignatureSheetService>();
         services.AddScoped<IWorkRosterService, WorkRosterService>();
 
         return services;

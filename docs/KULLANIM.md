@@ -55,9 +55,11 @@ Uç noktaların listesi için [API.md](API.md) dosyasına bakın.
 
 Fakültedeki tüm kayıtları görür ve düzenler (süper yetkili).
 
-- **Öğrenci hesapları:** "Öğrenciler > Öğrenci ekle" ile bilgi işlemden gelen öğrenci e-postası ve OBİS şifresiyle hesap açar. Öğrencinin sayfasında "Öğrenci bilgilerini düzenle" ile ad, e-posta, TC, numara, bölüm, kayıt yılı, IBAN ve OBİS şifresini değiştirir.
+- **Öğrenci listesi:** Yeni dönem açılırken ya da "Öğrenciler > Listeden ekle" ile İŞKUR'da çalışacak öğrencilerin Excel/CSV listesi yüklenir. Ad soyad, öğrenci no ve bölüm sütunları gerekir; T.C. kimlik no ve telefon varsa okunur. Bölümler eşleştirilir, eksikler ekranda tamamlanır, öğrenciler bölümlerine eklenir. Yeni hesapların ilk şifreleri bir kez indirilen dosyadadır; önceki dönemde çalışan öğrencinin hesabı korunur. Çalışma birimi sonra toplu atanır. Tek öğrenci için "Tek öğrenci ekle" kullanılır.
+- **Kayıt hatası düzeltme:** Öğrenci telefon ve IBAN'ını kendisi günceller, sekreter bunları değiştiremez. Sekreter öğrenci sayfasındaki "Kayıt hatasını düzelt" ile yalnızca öğrencinin değiştiremediği bilgileri (ad, numara, T.C. kimlik no, bölüm, öğrenim, kayıt yılı) düzeltir.
+- **İmza çizelgesi:** Fakülte dışı birimler (Tanımlar > Çalışma birimleri'nde işaretlenir) için birim ve ay seçilir, Excel indirilir. Çalışma günleri boş, diğer günler taralıdır. İmzalı çizelge dönünce imzalanan günler aynı sayfada işaretlenip kaydedilir; günler saat ve ödeme raporlarına yansır.
 - **Ana sayfa:** Bugün çalışan öğrenciler (hafta sonu ve tatilde sıradaki çalışma günü, arşivde dönemin son çalışma günü), hızlı duyuru formu, bekleyen plan işlemleri, son alınan izinler, dönem geçişi ve "Yeni dönem aç" düğmesi.
-- **Ay sonu Excel dosyaları:** "Raporlar" sayfasının üstünden ay (ya da dönemin tamamı) seçilip iki dosya indirilir: **ödeme özeti** (T.C. kimlik no, ad soyad, telefon, IBAN, çalışma saati, ödenecek tutar) ve **çalışma tarihleri** (her kişinin çalıştığı her tarih ayrı satırda). Günlük ücret "Program dönemleri" sekmesinden değiştirilir.
+- **Görev verme:** Öğrenci kutusuna tıklayınca liste açılır; birden çok öğrenci ya da "Tümünü seç" ile hepsi seçilip aynı görev tek seferde verilir.
 - **Bölüm yönetimi:** "Tanımlar ve Hesaplar > Bölüm yönetimi" sekmesinden her bölümün başkanını ve yardımcılarını belirler.
 - **Duyurular:** "Duyurular" sayfasından ya da ana sayfadan duyuru yayımlar. Kime (herkes / öğrenciler / personel) ve kapsam (tüm fakülte ya da seçili bölüm ve çalışma birimleri) seçilir. Duyuru alıcıların bildirim kutusuna düşer, ana sayfalarında ve Duyurular sayfasında görünür.
 - **IBAN:** Personel ekranlarında (sorumlu personel, bölüm başkanı ve sekreter) IBAN kısıtlı gösterilir (TR40••••01). Tam IBAN yalnızca sekreterin indirdiği Excel/CSV dökümünde yer alır.
@@ -69,7 +71,7 @@ Fakültedeki tüm kayıtları görür ve düzenler (süper yetkili).
 - **Mesai karekod ekranı:** Sabah ve akşam karekod saatlerini belirler. Monitörde bu ekran açık bırakılır; saat aralığı içinde karekod kendiliğinden görünür ve 30 saniyede bir değişir. Karekodun altında bilgisayardan giriş için 6 haneli bir kod da gösterilir (karekodla birlikte yenilenir); öğrenci bilgisayardan "Karekod ile Devam > Bilgisayardan giriş" alanına bu kodu yazar.
 - **Kim ne zaman çalışıyor:** Sayfanın üstünde bugün çalışan öğrenciler (geldi / bekleniyor / izinli sayılarıyla) öne çıkar; altında önümüzdeki günler, istenirse geçmiş günler listelenir. "Dönemlere göre" sekmesi seçilen akademik yılda çalışanları gösterir.
 - **Kim ne zaman çalışıyor:** Günlere ve yıllara göre çalışan öğrenciler.
-- **Raporlar:** Aylık/yıllık çalışma, izin ve devamsızlık, **detaylı puantaj** (her gün 1 = çalıştı, İ = izinli, G = gelmedi) ve **ay sonu dökümü / icmal** (T.C. kimlik no ve IBAN içerir); Excel ve CSV olarak indirilir.
+- **Raporlar:** **Ödeme özeti** (T.C. kimlik no, ad soyad, telefon, IBAN, çalışma saati, ödenecek tutar), **çalışma tarihleri** (öğrenci başına tek satır, ayın günleri yan yana: 1 çalıştı, 0 çalışmadı), **detaylı puantaj** (1 çalıştı, İ izinli, G gelmedi), ay sonu icmali, aylık/yıllık çalışma, izin ve devamsızlık; Excel ve CSV olarak indirilir. Günlük ücret "Program dönemleri" sekmesinden değiştirilir.
 - **Devamsızlık, ilişik kesme, denetim kayıtları:** Önceki gibi.
 
 ## Sık karşılaşılan durumlar

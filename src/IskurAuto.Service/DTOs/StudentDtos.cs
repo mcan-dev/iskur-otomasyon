@@ -34,6 +34,7 @@ public class StudentDetailDto
     public int DepartmentId { get; set; }
     public string DepartmentName { get; set; } = string.Empty;
     public int RegistrationYear { get; set; }
+    public bool IsEveningEducation { get; set; }
     public bool IsActive { get; set; }
 
     /// <summary>Öğrenciye özel izin hakkı (gün); boşsa genel hak geçerlidir.</summary>
@@ -99,6 +100,10 @@ public class UpdateMyProfileRequest
 
     [Required, StringLength(40)]
     public string Iban { get; set; } = string.Empty;
+
+    /// <summary>T.C. kimlik no: yalnızca kayıtta boşsa (listeyle eklenen öğrenci) bir kez yazılabilir.</summary>
+    [StringLength(11)]
+    public string? NationalId { get; set; }
 
     /// <summary>Hesap sahibinin adı soyadı; öğrencinin adıyla aynı olmalıdır (IBAN öğrencinin kendisine ait olmalı).</summary>
     [Required, StringLength(150)]
@@ -220,23 +225,21 @@ public class CreateStudentRequest
     public int RegistrationYear { get; set; }
 }
 
-/// <summary>Sekreterin öğrenci bilgilerini düzeltmesi (süper yetki). Boş bırakılan şifre ve IBAN değişmez.</summary>
+/// <summary>
+/// Kayıt bilgisi düzeltme (yalnızca fakülte sekreteri): öğrencinin kendisinin değiştiremediği, listeden ya da kayıttan
+/// hatalı gelebilecek alanlar. Telefon ve IBAN burada yoktur; onları öğrenci kendi profilinden günceller.
+/// </summary>
 public class UpdateStudentRequest
 {
     [Required, StringLength(200, MinimumLength = 2)]
     public string FullName { get; set; } = string.Empty;
 
-    [Required, EmailAddress, StringLength(254)]
-    public string Email { get; set; } = string.Empty;
-
-    [Required, StringLength(25)]
-    public string PhoneNumber { get; set; } = string.Empty;
-
-    [Required, StringLength(11, MinimumLength = 11)]
-    public string NationalId { get; set; } = string.Empty;
-
     [Required, StringLength(9, MinimumLength = 3)]
     public string StudentNumber { get; set; } = string.Empty;
+
+    /// <summary>Boşsa öğrenci profilinden kendisi yazar.</summary>
+    [StringLength(11)]
+    public string? NationalId { get; set; }
 
     [Range(1, int.MaxValue)]
     public int DepartmentId { get; set; }
@@ -244,9 +247,9 @@ public class UpdateStudentRequest
     [Range(2000, 2100)]
     public int RegistrationYear { get; set; }
 
-    [StringLength(40)]
-    public string? Iban { get; set; }
+    public bool IsEveningEducation { get; set; }
 
+    /// <summary>Öğrenci giremiyorsa yeni giriş şifresi; boşsa değişmez.</summary>
     [StringLength(128)]
-    public string? NewObisPassword { get; set; }
+    public string? NewPassword { get; set; }
 }

@@ -117,15 +117,15 @@ function General({ student: s, role, onChanged }: { student: StudentDetailStaff;
           <dt>Sorumlu personel</dt><dd>{s.currentAdvisor?.advisorName ?? 'Atanmadı'}</dd>
         </dl>
         <div className="stack" style={{ marginTop: 14 }}>
-          {isFaculty && <button className="btn" onClick={() => setDialog('edit')}>Öğrenci bilgilerini düzenle</button>}
           {isFaculty && s.isActive && <button className="btn" onClick={() => setDialog('unit')}>Birim ata / değiştir</button>}
           {canAdvisor && s.isActive && <button className="btn" onClick={() => setDialog('advisor')}>Sorumlu personel ata / değiştir</button>}
           {isFaculty && s.isActive && <button className="btn danger" onClick={() => setDialog('end')}>Programdan çıkar</button>}
           {isFaculty && !s.isActive && <button className="btn primary" onClick={() => setDialog('start')}>Programa yeniden dahil et</button>}
+          {isFaculty && <button className="link-btn" onClick={() => setDialog('edit')}>Kayıt hatasını düzelt</button>}
         </div>
       </Card>
       </div>
-      {dialog === 'edit' && <EditStudent student={s} onClose={close} onDone={onChanged} />}
+      {dialog === 'edit' && <CorrectRecord student={s} onClose={close} onDone={onChanged} />}
       {dialog === 'unit' && <AssignUnit student={s} onClose={close} onDone={onChanged} />}
       {dialog === 'advisor' && <AssignAdvisor student={s} onClose={close} onDone={onChanged} />}
       {dialog === 'end' && <EndParticipation student={s} onClose={close} onDone={onChanged} />}
@@ -148,7 +148,7 @@ function useSubmit(action: () => Promise<unknown>, { onClose, onDone }: Pick<Dia
       onDone();
       onClose();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'İşlem yapılamadı.');
+      setError(err instanceof ApiError ? Object.values(err.fieldErrors).flat().join(' ') || err.message : 'İşlem yapılamadı.');
       setBusy(false);
     }
   }
@@ -207,49 +207,49 @@ function AssignAdvisor({ student, onClose, onDone }: DialogProps) {
   );
 }
 
-/** Sekreter öğrencinin bütün bilgilerini düzeltebilir (ad, e-posta, TC, numara, bölüm, IBAN, OBİS şifresi). */
-function EditStudent({ student, onClose, onDone }: DialogProps) {
+/** Yalnızca öğrencinin değiştiremediği kayıt bilgileri. Telefon ve IBAN'ı öğrenci kendi profilinden günceller. */
+function CorrectRecord({ student, onClose, onDone }: DialogProps) {
   const departments = useLoad(() => api.get<Department[]>('/api/departments'), []);
   const [form, setForm] = useState({
     fullName: student.fullName,
-    email: student.email,
-    phoneNumber: student.phoneNumber ?? '',
-    nationalId: student.nationalId,
     studentNumber: student.studentNumber,
+    nationalId: student.nationalId,
     departmentId: String(student.departmentId),
+    isEveningEducation: String(student.isEveningEducation ?? false),
     registrationYear: String(student.registrationYear),
-    iban: '',
-    newObisPassword: '',
+    newPassword: '',
   });
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const { error, busy, submit } = useSubmit(
     () => api.put(`/api/students/${student.id}`, {
-      ...form,
+      fullName: form.fullName,
+      studentNumber: form.studentNumber,
+      nationalId: form.nationalId.trim() || null,
       departmentId: Number(form.departmentId),
+      isEveningEducation: form.isEveningEducation === 'true',
       registrationYear: Number(form.registrationYear),
-      iban: form.iban.trim() || null,
-      newObisPassword: form.newObisPassword || null,
+      newPassword: form.newPassword || null,
     }),
     { onClose, onDone },
   );
   return (
-    <Modal title="Öğrenci bilgilerini düzenle" onClose={onClose}>
+    <Modal title="Kayıt hatasını düzelt" onClose={onClose}>
       <form onSubmit={submit}>
         {error && <Alert>{error}</Alert>}
+        <p className="muted small" style={{ marginBottom: 12 }}>Listeden hatalı gelen bilgiler içindir. Telefon ve IBAN'ı öğrenci kendi profilinden günceller.</p>
         <Field label="Ad soyad"><input value={form.fullName} onChange={set('fullName')} required /></Field>
-        <Field label="Öğrenci e-postası"><input type="email" value={form.email} onChange={set('email')} required /></Field>
-        <Field label="Telefon"><input value={form.phoneNumber} onChange={set('phoneNumber')} required /></Field>
-        <Field label="T.C. kimlik no"><input value={form.nationalId} onChange={set('nationalId')} maxLength={11} required /></Field>
         <Field label="Öğrenci numarası"><input value={form.studentNumber} onChange={set('studentNumber')} maxLength={9} required /></Field>
-        <Field label="Bölüm">
+        <Field label="T.C. kimlik no" hint={student.nationalId ? undefined : 'Boş bırakılırsa öğrenci ilk girişte kendisi yazar.'}><input value={form.nationalId} onChange={set('nationalId')} maxLength={11} inputMode="numeric" required={!!student.nationalId} /></Field>
+        <Field label="Bölüm" hint="Bölüm değişirse mevcut sorumlu personel ataması kapanır.">
           <select value={form.departmentId} onChange={set('departmentId')}>
             {departments.data?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
         </Field>
-        <Field label="Kayıt yılı"><input type="number" value={form.registrationYear} onChange={set('registrationYear')} required /></Field>
-        <Field label="Yeni IBAN (boş bırakılırsa değişmez)"><input value={form.iban} onChange={set('iban')} placeholder="TR.." /></Field>
-        <Field label="Yeni OBİS şifresi (boş bırakılırsa değişmez)"><input type="password" value={form.newObisPassword} onChange={set('newObisPassword')} autoComplete="new-password" /></Field>
-        <p className="muted small">Bölüm değişirse mevcut sorumlu personel ataması kapanır.</p>
+        <div className="grid-2">
+          <Field label="Öğrenim"><select value={form.isEveningEducation} onChange={set('isEveningEducation')}><option value="false">Örgün</option><option value="true">II. Öğretim</option></select></Field>
+          <Field label="Kayıt yılı"><input type="number" value={form.registrationYear} onChange={set('registrationYear')} required /></Field>
+        </div>
+        <Field label="Yeni giriş şifresi" hint="Yalnızca öğrenci giriş yapamıyorsa doldurun."><input type="password" value={form.newPassword} onChange={set('newPassword')} autoComplete="new-password" /></Field>
         <button className="btn primary wide" disabled={busy}>Kaydet</button>
       </form>
     </Modal>
