@@ -151,6 +151,8 @@ export interface PlanCalendar {
   reviewNote?: string | null;
   canEdit: boolean;
   editDeadline: string;
+  /** Öğrenci bu dönemki ders programını kaydetti mi? Kaydetmeden çalışma günü seçemez. */
+  courseDaysSaved: boolean;
   dailyHours: number;
   minDaysPerWeek: number;
   maxDaysPerWeek: number;

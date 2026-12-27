@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useTerm } from '../auth/TermContext';
 import type { Role } from '../api/types';
+import { useCardTables } from '../cardTables';
 import { Icon } from '../components/Icon';
 import TermMenu from '../components/TermMenu';
 import { menus, roleLabels } from './menu';
@@ -19,6 +20,7 @@ export default function AppLayout() {
   const [userMenu, setUserMenu] = useState(false);
   const location = useLocation();
   const menuRef = useRef<HTMLDivElement>(null);
+  const content = useCardTables<HTMLElement>();
 
   // Sayfa değişince açık panelleri kapat.
   useEffect(() => {
@@ -156,7 +158,7 @@ export default function AppLayout() {
           <div className="page-head">
             <h1>{title}</h1>
           </div>
-          <main className="content">
+          <main className="content" ref={content}>
             <Outlet />
           </main>
         </div>

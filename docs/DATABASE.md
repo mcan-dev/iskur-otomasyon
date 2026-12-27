@@ -51,7 +51,7 @@ erDiagram
     Department { int Id string Name string Code bool IsActive }
     WorkUnit { int Id bool IsExternal string Name string Description bool IsActive }
     User { int Id string FullName string Email string PasswordHash enum Role int DepartmentId bool IsActive }
-    StudentProfile { int Id int UserId bool IsEveningEducation string NationalId string Iban string StudentNumber int DepartmentId int RegistrationYear int LeaveDayAllowance }
+    StudentProfile { int Id int UserId bool IsEveningEducation string NationalId string Iban string StudentNumber int DepartmentId int RegistrationYear int LeaveDayAllowance datetime CourseDaysSavedAt }
     ProgramParticipation { int Id date StartDate date EndDate string EndReason }
     StudentUnitAssignment { int Id date StartDate date EndDate }
     AdvisorAssignment { int Id date StartDate date EndDate }

@@ -453,6 +453,53 @@ public class CourseDayAndCalendarServiceTests
     }
 
     [Fact]
+    public async Task Plan_NeedsTheCourseProgramOnce_ThenNeverAgainInTheTerm()
+    {
+        using var db = new TestDb();
+        var seed = TestData.Seed(db);
+        db.Current.As(UserRole.Student, seed.MehmetUserId);
+        using (var ctx = db.NewContext())
+        {
+            (await ctx.StudentProfiles.FindAsync(seed.MehmetId))!.CourseDaysSavedAt = null;
+            await ctx.SaveChangesAsync();
+        }
+        SaveWorkPlanRequest Plan(int month, bool submit, params int[] days) => new()
+        {
+            Year = 2026, Month = month, Submit = submit,
+            Days = days.Select(d => new WorkPlanDayInput { Date = new DateOnly(2026, month, d) }).ToList()
+        };
+
+        using (var scope = db.NewScope())
+        {
+            Assert.False((await scope.WorkPlans.GetMyCalendarAsync(2026, 11)).CourseDaysSaved);
+            // Ders programı kaydedilmeden taslak bile kaydedilemez.
+            foreach (var submit in new[] { false, true })
+            {
+                var error = await Assert.ThrowsAsync<DomainValidationException>(() => scope.WorkPlans.SaveMyPlanAsync(Plan(11, submit, 3, 10, 17, 24)));
+                Assert.True(error.Errors.ContainsKey("CourseDays"));
+            }
+        }
+
+        // Gün işaretlemeden kaydetmek yetmez; dersi olmayan öğrenci bunu açıkça belirtir.
+        using (var scope = db.NewScope())
+        {
+            await Assert.ThrowsAsync<DomainValidationException>(() => scope.CourseDays.SetMineAsync(new CourseDaysRequest()));
+            Assert.Empty(await scope.CourseDays.SetMineAsync(new CourseDaysRequest { NoCourses = true }));
+        }
+
+        using (var scope = db.NewScope())
+            await scope.WorkPlans.SaveMyPlanAsync(Plan(11, true, 3, 10, 17, 24));
+
+        // Sonraki ay yeniden kaydetmek gerekmez.
+        db.Clock.AdvanceDays(20);
+        using (var scope = db.NewScope())
+        {
+            Assert.True((await scope.WorkPlans.GetMyCalendarAsync(2026, 12)).CourseDaysSaved);
+            Assert.Equal(5, (await scope.WorkPlans.SaveMyPlanAsync(Plan(12, true, 1, 8, 15, 22, 29))).PlannedDays);
+        }
+    }
+
+    [Fact]
     public async Task CourseDaysAndPlan_CannotBeSaved_WithoutIban()
     {
         using var db = new TestDb();

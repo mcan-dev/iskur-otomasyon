@@ -38,6 +38,12 @@ public class StudentProfile : BaseEntity
     /// </summary>
     public int? LeaveDayAllowance { get; set; }
 
+    /// <summary>
+    /// Öğrencinin bu dönemki ders programını en son kaydettiği an. Boşsa henüz kaydetmemiştir ve çalışma günü seçemez.
+    /// Ayrı tutulur, çünkü hafta içi dersi olmayan öğrencinin ders günü satırı bulunmaz.
+    /// </summary>
+    public DateTime? CourseDaysSavedAt { get; set; }
+
     // Navigation
     public User User { get; set; } = null!;
     public ProgramTerm ProgramTerm { get; set; } = null!;

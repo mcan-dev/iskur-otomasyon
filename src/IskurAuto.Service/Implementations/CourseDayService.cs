@@ -17,10 +17,12 @@ public class CourseDayService : ICourseDayService
     private readonly IUnitOfWork _uow;
     private readonly IAuditService _audit;
     private readonly ICurrentUser _current;
+    private readonly IClock _clock;
 
     public CourseDayService(IStudentRepository students, IStudentCourseDayRepository courseDays,
-        IUnitOfWork uow, IAuditService audit, ICurrentUser current)
+        IUnitOfWork uow, IAuditService audit, ICurrentUser current, IClock clock)
     {
+        _clock = clock;
         _students = students;
         _courseDays = courseDays;
         _uow = uow;
@@ -46,6 +48,8 @@ public class CourseDayService : ICourseDayService
             throw new DomainValidationException(nameof(request.Days), "Ders günleri hafta içi günlerden seçilmelidir.");
         if (requested.Any(d => !Enum.IsDefined(d.Session)))
             throw new DomainValidationException(nameof(request.Days), "Ders zamanı geçersiz.");
+        if (requested.Count == 0 && !request.NoCourses)
+            throw new DomainValidationException(nameof(request.Days), "Dersinizin olduğu günleri işaretleyin; hafta içi dersiniz yoksa bunu belirtin.");
 
         var student = await LoadMineAsync(ct);
         EnsureIbanSaved(student);
@@ -63,6 +67,7 @@ public class CourseDayService : ICourseDayService
                 existing.Session = item.Session;
         }
 
+        student.CourseDaysSavedAt = _clock.UtcNow;
         await _audit.RecordAsync(AuditActions.CourseDaysUpdated, nameof(StudentProfile), student.Id, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
@@ -75,6 +80,13 @@ public class CourseDayService : ICourseDayService
         if (string.IsNullOrWhiteSpace(student.Iban))
             throw new DomainValidationException("Iban", "IBAN'ı giriniz. Gün seçimini kaydedebilmek için profilinizden IBAN bilgisini kaydetmelisiniz.");
     }
+
+    /// <summary>
+    /// Ders programı bu dönem için kaydedildi mi? Dönem başına bir kez kaydetmek yeterlidir.
+    /// Kayıtlı ders günü bulunması da yeterli sayılır.
+    /// </summary>
+    internal static bool IsSaved(StudentProfile student, IReadOnlyCollection<StudentCourseDay> stored)
+        => student.CourseDaysSavedAt is not null || stored.Count > 0;
 
     private static CourseDayDto ToDto(StudentCourseDay c) => new() { Day = c.DayOfWeek, Session = c.Session };
 

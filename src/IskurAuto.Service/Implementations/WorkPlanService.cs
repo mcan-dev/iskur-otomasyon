@@ -93,6 +93,8 @@ public class WorkPlanService : IWorkPlanService
 
         var existing = await _plans.GetWithDaysAsync(student.Id, request.Year, request.Month, ct);
         EnsureStudentMayEdit(existing, request.Year, request.Month, request.Submit);
+        if (!CourseDayService.IsSaved(student, await _courseDays.GetByStudentAsync(student.Id, ct)))
+            throw new DomainValidationException("CourseDays", "Önce ders programınızı kaydedin. Çalışma günleri ders programınıza göre seçilir.");
 
         return await SaveAsync(student, existing, request, ct);
     }
@@ -445,6 +447,7 @@ public class WorkPlanService : IWorkPlanService
             ReviewNote = plan?.ReviewNote,
             CanEdit = student.IsActive && CanStudentEdit(plan, year, month),
             EditDeadline = DeadlineOf(year, month),
+            CourseDaysSaved = CourseDayService.IsSaved(student, await _courseDays.GetByStudentAsync(student.Id, ct)),
             DailyHours = _settings.DailyHours,
             MinDaysPerWeek = _settings.MinDaysPerWeek,
             MaxDaysPerWeek = _settings.MaxDaysPerWeek,

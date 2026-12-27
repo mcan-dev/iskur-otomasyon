@@ -200,7 +200,7 @@ public sealed class TestScope : IDisposable
         var courseDays = new StudentCourseDayRepository(context);
         WorkPlans = new WorkPlanService(new WorkPlanRepository(context), students, holidays, examPeriods, courseDays,
             new AttendanceRecordRepository(context), context, db.Clock, audit, db.Current, db.WorkPlanSettings, new LeaveRepository(context), notifier);
-        CourseDays = new CourseDayService(students, courseDays, context, audit, db.Current);
+        CourseDays = new CourseDayService(students, courseDays, context, audit, db.Current, db.Clock);
         Calendar = new CalendarService(holidays, examPeriods, context, audit, db.Current);
 
         var leaveRepository = new LeaveRepository(context);
@@ -331,6 +331,7 @@ public static class TestData
             NationalId = nationalId,
             Iban = iban,
             StudentNumber = number,
+            CourseDaysSavedAt = new DateTime(2026, 9, 1, 9, 0, 0, DateTimeKind.Utc),   // ders programı kaydedilmiş öğrenci
             Department = department,
             RegistrationYear = 2023
         };

@@ -136,6 +136,9 @@ function StudentSummary() {
     <>
       {(profile.error || balance.error) && <Alert kind="warn">Bilgiler yüklenemedi: {profile.error ?? balance.error}</Alert>}
       {p && !p.iban && <Alert kind="info">IBAN bilginiz kayıtlı değil. Profilim sayfasından ekleyebilirsiniz.</Alert>}
+      {calendar.data && !calendar.data.courseDaysSaved && !isArchive && (
+        <Alert kind="warn">Ders programınızı henüz kaydetmediniz; kaydetmeden çalışma günü seçemezsiniz. <Link to="/plan">Ders programını gir</Link></Alert>
+      )}
       {b?.warnings.map((w) => (
         <Alert key={w.code} kind="warn">
           {w.message}

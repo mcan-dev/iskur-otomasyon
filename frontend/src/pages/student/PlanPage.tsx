@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError } from '../../api/client';
 import type { CourseDay, CourseSession, PlanCalendar, WorkPlan } from '../../api/types';
@@ -38,6 +38,14 @@ export default function PlanPage() {
 
   const cal = calendar.data;
   const canEdit = cal?.canEdit ?? false;
+  // Ders programı dönemde bir kez kaydedilir; o zamana kadar gün seçilemez.
+  const needsCourses = canEdit && !isArchive && !cal!.courseDaysSaved;
+  const courseCard = useRef<HTMLDivElement>(null);
+
+  function askForCourses() {
+    setMessage({ kind: 'warn', text: 'Önce ders programınızı kaydedin, sonra çalışma günlerinizi seçebilirsiniz.' });
+    courseCard.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 
   function weekKey(date: string): string {
     const d = new Date(date + 'T00:00:00');
@@ -75,6 +83,10 @@ export default function PlanPage() {
 
   function toggle(date: string) {
     if (!cal) return;
+    if (needsCourses) {
+      askForCourses();
+      return;
+    }
     if (!picked.has(date)) {
       const maxWeek = cal.maxDaysPerWeek;
       const maxMonth = cal.maxDaysPerMonth;
@@ -106,6 +118,7 @@ export default function PlanPage() {
     else if (!canEdit) problems.push(status === 'Submitted' || status === 'Resubmitted'
       ? 'Bu ayın planı zaten gönderildi. Değişiklik için fakülte sekreterinin düzenleme istemesi gerekir.'
       : `Bu ay için plan gönderilemez: plan en geç ${fmtDate(cal.editDeadline)} tarihine kadar, en erken bir önceki ayın başında gönderilebilir.`);
+    else if (needsCourses) problems.push('Önce ders programınızı kaydedin.');
     else {
       if (picked.size === 0) problems.push('Takvimden en az bir çalışma günü seçin.');
       if (submit && picked.size > 0) missing.forEach((w) => problems.push(`${shortDate(w.start)}–${shortDate(w.end)} haftasında en az ${cal.minDaysPerWeek} gün seçmelisiniz (seçilen: ${w.chosen}).`));
@@ -140,7 +153,7 @@ export default function PlanPage() {
     }
   }
 
-  const missing = canEdit ? missingWeeks() : [];
+  const missing = canEdit && !needsCourses ? missingWeeks() : [];
   const weeksText = (list: { start: string; end: string }[]) => list.map((w) => `${shortDate(w.start)}–${shortDate(w.end)}`).join(', ');
   const shortDate = (iso: string) => `${iso.slice(8)}.${iso.slice(5, 7)}`;
   const hasExamWeek = !!cal?.days.some((d) => d.isExamPeriod);
@@ -149,7 +162,7 @@ export default function PlanPage() {
   const status = cal?.planStatus ?? plan.data?.status ?? null;
 
   return (
-    <div className="two-col">
+    <div className={`two-col ${needsCourses ? 'courses-first' : ''}`}>
       <div className="stack">
         <Card title="Aylık çalışma planı" subtitle={cal ? `Çalışmak istediğiniz günleri seçin. Haftada en az ${cal.minDaysPerWeek}, en fazla ${cal.maxDaysPerWeek} gün; ayda en fazla ${cal.maxDaysPerMonth} gün seçilebilir.` : 'Çalışmak istediğiniz günleri seçin.'}>
           <div className="row between" style={{ marginBottom: 12 }}>
@@ -158,7 +171,12 @@ export default function PlanPage() {
           </div>
 
           {calendar.error && <Alert>{calendar.error}</Alert>}
-          {message && <MessageBox m={message} />}
+          {needsCourses && (
+            <Alert kind="warn">
+              <strong>Önce ders programınızı kaydedin.</strong> Çalışma günleri ders programınıza göre seçilir. Bu dönem için bir kez kaydetmeniz yeterlidir.
+            </Alert>
+          )}
+          {message && !needsCourses && <MessageBox m={message} />}
           {cal && (status === 'Submitted' || status === 'Resubmitted') && (
             <Alert kind="info">Planınız gönderildi ve geçerli. Değişiklik gerekirse fakülte sekreteri düzenleme isteyebilir ya da planı düzeltebilir.</Alert>
           )}
@@ -185,7 +203,7 @@ export default function PlanPage() {
             <Alert kind="info">"Sınav dönemi" etiketli günleri içeren haftalarda en az gün şartı aranmaz; isterseniz yine de gün seçebilirsiniz.</Alert>
           )}
 
-          <div className="cal" style={{ marginTop: 12 }}>
+          <div className={`cal ${needsCourses ? 'locked' : ''}`} style={{ marginTop: 12 }}>
             {headers.map((h) => (
               <div key={h} className="cal-head">{h}</div>
             ))}
@@ -195,7 +213,7 @@ export default function PlanPage() {
             {cal?.days.map((d) => {
               const chosen = picked.has(d.date);
               const selectable = canEdit && d.isSelectable;
-              const tone = dayTone(d, picked, cal.days);
+              const tone = needsCourses ? { cls: '', label: '' } : dayTone(d, picked, cal.days);
               return (
                 <div
                   key={d.date}
@@ -240,7 +258,7 @@ export default function PlanPage() {
         </Card>
       </div>
 
-      <div className="stack">
+      <div className="stack plan-side">
         <Card title="Plan durumu">
           {plan.data ? (
             <dl className="kv">
@@ -256,7 +274,10 @@ export default function PlanPage() {
             <p className="muted">Bu ay için henüz plan oluşturmadınız.</p>
           )}
         </Card>
-        <CourseDays onSaved={() => calendar.reload()} />
+        <div ref={courseCard} className="course-card">
+          <CourseDays saved={!!cal?.courseDaysSaved} required={needsCourses} warning={needsCourses ? message : null}
+            onSaved={() => { setMessage(null); setResult(null); calendar.reload(); }} />
+        </div>
       </div>
     </div>
   );
@@ -287,23 +308,29 @@ function errorText(err: ApiError): string {
   return details.length ? details.join(' ') : err.message;
 }
 
-function CourseDays({ onSaved }: { onSaved: () => void }) {
+function CourseDays({ saved, required, warning, onSaved }: { saved: boolean; required: boolean; warning: Message | null; onSaved: () => void }) {
   const { isArchive } = useTerm();
   const days = useLoad(() => api.get<CourseDay[]>('/api/students/me/course-days'), []);
   const [selected, setSelected] = useState<Record<string, CourseSession>>({});
+  const [none, setNone] = useState(false);     // hafta içi dersi yok
   const [message, setMessage] = useState<Message | null>(null);
 
   useEffect(() => {
     const next: Record<string, CourseSession> = {};
     days.data?.forEach((d) => { next[d.day] = d.session; });
     setSelected(next);
-  }, [days.data]);
+    if (days.data) setNone(saved && days.data.length === 0);
+  }, [days.data, saved]);
 
   async function save() {
     setMessage(null);
+    if (Object.keys(selected).length === 0 && !none) {
+      setMessage({ kind: 'warn', text: 'Dersinizin olduğu günleri işaretleyin. Hafta içi dersiniz yoksa alttaki kutuyu işaretleyin.' });
+      return;
+    }
     try {
-      await api.put('/api/students/me/course-days', { days: Object.entries(selected).map(([day, session]) => ({ day, session })) });
-      setMessage({ kind: 'info', text: 'Ders günleriniz kaydedildi.' });
+      await api.put('/api/students/me/course-days', { days: Object.entries(selected).map(([day, session]) => ({ day, session })), noCourses: none });
+      setMessage({ kind: 'info', text: 'Ders programınız kaydedildi.' });
       days.reload();
       onSaved();
     } catch (err) {
@@ -312,6 +339,7 @@ function CourseDays({ onSaved }: { onSaved: () => void }) {
   }
 
   function toggle(day: string) {
+    setNone(false);
     setSelected((s) => {
       const copy = { ...s };
       if (day in copy) delete copy[day];
@@ -321,7 +349,8 @@ function CourseDays({ onSaved }: { onSaved: () => void }) {
   }
 
   return (
-    <Card title="Ders günlerim" subtitle="Derslerinizin olduğu günleri ve zamanını girin; takvimde işaretlenir.">
+    <Card title="Ders programım" subtitle={saved ? 'Kaydedildi. Ders programınız değişirse buradan güncelleyebilirsiniz.' : 'Dersinizin olduğu günleri ve zamanını işaretleyip kaydedin. Bu dönem için bir kez kaydetmeniz yeterlidir.'}>
+      {!message && warning && <MessageBox m={warning} />}
       {message && <MessageBox m={message} />}
       <div className="course-days">
         {weekdays.slice(0, 5).map((w) => {
@@ -340,10 +369,14 @@ function CourseDays({ onSaved }: { onSaved: () => void }) {
             </div>
           );
         })}
+        <label className="course-none">
+          <input type="checkbox" checked={none} disabled={isArchive} onChange={(e) => { setNone(e.target.checked); if (e.target.checked) setSelected({}); }} />
+          Hafta içi dersim yok
+        </label>
       </div>
       {!isArchive && (
         <div className="row" style={{ marginTop: 12 }}>
-          <button className="btn primary" onClick={save}>Kaydet</button>
+          <button className="btn primary" onClick={save}>{required ? 'Ders programımı kaydet' : 'Kaydet'}</button>
         </div>
       )}
     </Card>

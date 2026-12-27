@@ -468,6 +468,7 @@ internal sealed class DemoDataGenerator
         var reason = new[] { LeaveReason.Health, LeaveReason.Health, LeaveReason.Family, LeaveReason.Exam, LeaveReason.Official, LeaveReason.Personal, LeaveReason.Other }[_rng.Next(7)];
         var applied = date.AddDays(-_rng.Next(1, 8));
         if (applied < g.Start) applied = g.Start;
+        if (applied > _today) applied = _today;      // ileri tarihli izin de en geç bugün alınmıştır
         _db.LeaveRequests.Add(new LeaveRequest
         {
             StudentProfile = g.Profile, Status = LeaveStatus.Approved, StartDate = date, EndDate = date, DaysCounted = 1,

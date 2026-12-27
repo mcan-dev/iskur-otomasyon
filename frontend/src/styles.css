@@ -219,12 +219,12 @@ nav { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; flex: 1
   .user-text { display: none; }
 }
 @media (max-width: 800px) {
-  .body, .collapsed .body { grid-template-columns: 1fr; }
+  .body, .collapsed .body { grid-template-columns: minmax(0, 1fr); }
   .sidebar { position: fixed; top: 0; left: 0; bottom: 0; height: auto; width: 270px; z-index: 60; transform: translateX(-100%); transition: transform .2s; padding-top: 24px; }
   .drawer-open .sidebar { transform: none; }
   .drawer-open .drawer-back { display: block; position: fixed; inset: 0; background: rgba(9, 31, 67, .5); z-index: 55; }
   .collapsed .nav-label { display: inline; }
-  .grid-2 { grid-template-columns: 1fr; }
+  .grid-2 { grid-template-columns: minmax(0, 1fr); }
   .page-head, .content { padding-left: 16px; padding-right: 16px; }
   .public-body { flex-direction: column; }
   .cover { flex: none; padding: 24px 16px 22px; }
@@ -257,8 +257,8 @@ nav { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; flex: 1
 .btn.small { padding: 5px 10px; font-size: 12px; }
 .btn.danger { color: var(--red); }
 textarea { font: inherit; }
-.two-col { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; align-items: start; }
-@media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+.two-col { display: grid; grid-template-columns: minmax(0, 2fr) minmax(auto, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 1000px) { .two-col { grid-template-columns: minmax(0, 1fr); } .courses-first .plan-side { order: -1; } }
 .kv { display: grid; grid-template-columns: 170px 1fr; gap: 8px 14px; }
 .kv dt { color: var(--muted); } .kv dd { margin: 0; }
 
@@ -323,6 +323,10 @@ textarea { font: inherit; }
 
 /* Ders günleri */
 .course-days { display: flex; flex-direction: column; gap: 8px; }
+.course-none { display: flex; align-items: center; gap: 8px; padding-top: 4px; font-size: 14px; }
+.courses-first .course-card { order: -1; }
+.courses-first .course-card .card { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255, 199, 0, .35); }
+.cal.locked { opacity: .55; }
 .course-day { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; }
 .course-day label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .course-day select { width: auto; min-width: 150px; }
@@ -349,8 +353,10 @@ button.link { background: none; border: 0; padding: 0; color: var(--blue); curso
   .kv { grid-template-columns: 1fr; gap: 2px 0; }
   .kv dd { margin-bottom: 8px; }
 }
-@media (max-width: 800px) {
+@media (max-width: 1100px) {
   .table { display: block; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; }
+}
+@media (max-width: 800px) {
   .content { padding-bottom: 80px; }
   .a11y { left: 10px; bottom: 10px; }
   .a11y-btn { width: 38px; height: 38px; }
@@ -480,7 +486,7 @@ input.cell-input { width: 120px; }
 
 /* ── Ana sayfa (sekreter) ve duyurular ───────────────────── */
 .home-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-@media (max-width: 1000px) { .home-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .home-grid { grid-template-columns: minmax(0, 1fr); } }
 .table.compact td, .table.compact th { padding: 7px 10px; }
 .near-limit { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 8px 12px; font-size: 13px; }
 .near-limit-head { display: inline-flex; align-items: center; gap: 6px; color: #9a3412; white-space: nowrap; }
@@ -489,7 +495,7 @@ input.cell-input { width: 120px; }
 .announce-form { display: flex; flex-direction: column; gap: 4px; }
 .announce-form textarea { resize: vertical; }
 .stack-tight { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-@media (max-width: 600px) { .stack-tight { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .stack-tight { grid-template-columns: minmax(0, 1fr); } }
 .target-pick { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
 .field-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -524,3 +530,37 @@ input.cell-input { width: 120px; }
 .today-counts .wait { border-color: #bfdbfe; background: #eff6ff; color: #1e40af; }
 .today-counts .leave { border-color: #fde68a; background: #fffbeb; color: #92400e; }
 .roster-day.past { opacity: .8; }
+
+.row > select { border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; font: inherit; background: #fff; }
+
+/* Dar telefonlarda üst çubuk (320 px'e kadar sığar) */
+@media (max-width: 480px) {
+  .header-in { padding: 10px 12px; gap: 8px; }
+  .user-btn { padding: 4px; }
+  .user-btn > .icon, .term-btn > .icon:first-child { display: none; }
+}
+
+/* Telefonda tablolar: her satır bir kart olur, hiçbir sütun ekranın dışında kalmaz (etiketler: cardTables.ts) */
+@media (max-width: 600px) {
+  .table { overflow: visible; white-space: normal; }
+  .table tbody { display: block; }
+  .table thead { display: none; }
+  .table thead:has(input) { display: block; padding: 0 12px 8px; }
+  .table thead:has(input) tr { display: block; }
+  .table thead:has(input) th { display: none; }
+  .table thead:has(input) th:has(input) { display: flex; align-items: center; gap: 10px; background: none; color: var(--text); padding: 0; }
+  .table thead th:has(input)::after { content: 'Tümünü seç'; }
+  .table tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .table td, .table.compact td { display: block; padding: 0; border: 0; font-size: 13px; overflow-wrap: anywhere; }
+  .table tbody tr:nth-child(even) td { background: none; }
+  .table td:empty { display: none; }
+  .table td[data-label]:not([data-label=""])::before { content: attr(data-label) ': '; color: var(--muted); font-size: 12px; }
+  .table td.cell-title { order: -1; flex: 1 1 100%; font-weight: 600; font-size: 14px; }
+  .table td:has(> input[type="checkbox"]) { order: -2; }
+  .table td:has(> input[type="checkbox"]) ~ td.cell-title { flex: 1 1 70%; }
+  .table td.right-cell { flex: 1 1 100%; text-align: left; margin-top: 4px; }
+  .table td.cell-title .small { font-weight: 400; }
+  .near-limit { flex-wrap: wrap; }
+  .near-limit-names { flex: 1 1 100%; flex-wrap: wrap; order: 3; }
+  .near-limit .outline-btn { margin-left: auto; }
+}
