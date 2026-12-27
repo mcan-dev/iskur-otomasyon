@@ -36,6 +36,7 @@ export const planStatusLabels: Record<PlanStatus, string> = {
   Submitted: 'Gönderildi',
   RevisionRequested: 'Düzenleme istendi',
   Resubmitted: 'Yeniden gönderildi',
+  Rejected: 'Reddedildi',
 };
 export const planActionLabels: Record<PlanAction, string> = {
   DraftSaved: 'Taslak kaydedildi',
@@ -43,6 +44,7 @@ export const planActionLabels: Record<PlanAction, string> = {
   RevisionRequested: 'Düzenleme istendi',
   Resubmitted: 'Yeniden gönderildi',
   Corrected: 'Sekreter düzeltti',
+  Rejected: 'Reddedildi',
 };
 /** Gönderilmiş (geçerli) plan mı? İzin ve devam yalnızca geçerli planlarda. */
 export const isEffectivePlan = (s?: PlanStatus | null) => s === 'Submitted' || s === 'RevisionRequested' || s === 'Resubmitted';
@@ -77,7 +79,19 @@ export const weekdays = [
 ] as const;
 
 type Tone = 'green' | 'amber' | 'red' | 'gray' | 'blue';
-export const planTone: Record<PlanStatus, Tone> = { Draft: 'gray', Submitted: 'green', RevisionRequested: 'amber', Resubmitted: 'blue' };
+export const planTone: Record<PlanStatus, Tone> = { Draft: 'gray', Submitted: 'green', RevisionRequested: 'amber', Resubmitted: 'blue', Rejected: 'red' };
+
+/** Plan ayı başladı mı? Başlayınca gönderilmiş ve reddedilmemiş plan kendiliğinden geçerlidir. */
+export const monthStarted = (year: number, month: number) => {
+  const now = new Date();
+  return year * 12 + month <= now.getFullYear() * 12 + now.getMonth() + 1;
+};
+/** Ekranda gösterilen plan durumu: ayı başlamış gönderilmiş plan "Geçerli", başlamamışsa "Gönderildi". */
+export function planState(p: { status: PlanStatus; year: number; month: number }, forStudent = false): { label: string; tone: Tone } {
+  const sent = p.status === 'Submitted' || (forStudent && p.status === 'Resubmitted');
+  if (sent && monthStarted(p.year, p.month)) return { label: 'Geçerli', tone: 'green' };
+  return { label: planStatusLabels[p.status], tone: planTone[p.status] };
+}
 export const leaveTone: Record<LeaveStatus, Tone> = { Approved: 'green', Cancelled: 'gray' };
 export const taskTone: Record<TaskStatus, Tone> = { Open: 'blue', Completed: 'green', NotCompleted: 'red' };
 export const outcomeTone: Record<PlannedDayOutcome, Tone> = {

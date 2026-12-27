@@ -2,7 +2,8 @@ namespace IskurAuto.Core.Enums;
 
 /// <summary>
 /// Aylık plan akışı: Taslak → Gönderildi → Düzenleme İstendi → Yeniden Gönderildi. Planlar onaylanmaz;
-/// gönderilen plan geçerlidir. Fakülte sekreteri notla düzenleme isteyebilir ya da planı notla düzeltebilir.
+/// sekreter reddetmedikçe gönderilen plan, ayı başlayınca kendiliğinden geçerlidir. Sekreter başlamamış ayın
+/// planını notla reddedebilir, süren ayın planı için notla düzenleme isteyebilir ya da planı notla düzeltebilir.
 /// </summary>
 public enum WorkPlanStatus
 {
@@ -14,7 +15,10 @@ public enum WorkPlanStatus
     /// <summary>Sekreter notla düzenleme istedi. Öğrenci yeniden gönderene kadar son gönderilen sürüm geçerlidir.</summary>
     RevisionRequested = 2,
 
-    Resubmitted = 3
+    Resubmitted = 3,
+
+    /// <summary>Sekreter, ayı başlamamış planı notla reddetti. Öğrenci yeniden gönderene kadar plan geçerli değildir.</summary>
+    Rejected = 4
 }
 
 public static class WorkPlanStatusRules
@@ -31,5 +35,6 @@ public enum WorkPlanAction
     Submitted = 2,
     RevisionRequested = 3,
     Resubmitted = 4,
-    Corrected = 5
+    Corrected = 5,
+    Rejected = 6
 }

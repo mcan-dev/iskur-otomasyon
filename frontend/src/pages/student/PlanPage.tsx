@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, ApiError } from '../../api/client';
 import type { CourseDay, CourseSession, PlanCalendar, WorkPlan } from '../../api/types';
 import { Alert, Badge, Card, MonthPicker } from '../../components/ui';
-import { courseSessionLabels, fmtDate, fmtDateTime, hoursLabel, planStatusLabels, planTone, weekdays } from '../../format';
+import { courseSessionLabels, fmtDate, fmtDateTime, hoursLabel, monthStarted, monthYear, planState, weekdays } from '../../format';
 import { useLoad } from '../../useLoad';
 import { useTerm, useTermMonth } from '../../auth/TermContext';
 import { dayTone } from '../../planColors';
@@ -38,8 +38,9 @@ export default function PlanPage() {
 
   const cal = calendar.data;
   const canEdit = cal?.canEdit ?? false;
-  // Ders programı dönemde bir kez kaydedilir; o zamana kadar gün seçilemez.
-  const needsCourses = canEdit && !isArchive && !cal!.courseDaysSaved;
+  // Her öğrencinin dersi vardır: ders programı dönemde bir kez kaydedilir, o zamana kadar gün seçilemez.
+  const missingCourses = !!cal && !isArchive && !cal.courseDaysSaved;
+  const needsCourses = canEdit && missingCourses;
   const courseCard = useRef<HTMLDivElement>(null);
 
   function askForCourses() {
@@ -110,6 +111,10 @@ export default function PlanPage() {
     });
   }
 
+  const sentText = monthStarted(year, month)
+    ? 'Planınız geçerli. Değişiklik gerekirse fakülte sekreteri düzenleme isteyebilir ya da planı düzeltebilir.'
+    : `Planınız gönderildi. Fakülte sekreteri reddetmezse ${monthYear(year, month)} başında kendiliğinden geçerli olur.`;
+
   async function save(submit = true) {
     const verb = submit ? 'Plan gönderilemedi' : 'Taslak kaydedilemedi';
     const problems: string[] = [];
@@ -143,7 +148,7 @@ export default function PlanPage() {
       setResult({
         kind: 'info',
         text: submit
-          ? 'Planınız gönderildi ve geçerli. Değişiklik gerekirse fakülte sekreteri düzenleme isteyebilir.'
+          ? sentText
           : 'Taslak kaydedildi. Taslak gönderilmediği için izin ve devam için geçerli değildir; son tarihe kadar gönderin.',
       });
     } catch (err) {
@@ -160,30 +165,38 @@ export default function PlanPage() {
 
   const offset = cal && cal.days.length ? (new Date(cal.days[0].date + 'T00:00:00').getDay() + 6) % 7 : 0;
   const status = cal?.planStatus ?? plan.data?.status ?? null;
+  const state = status ? planState({ status, year, month }, true) : null;
+  const returned = status === 'RevisionRequested' || status === 'Rejected';   // sekreter geri çevirdi
 
   return (
-    <div className={`two-col ${needsCourses ? 'courses-first' : ''}`}>
+    <div className={`two-col ${missingCourses ? 'courses-first' : ''}`}>
       <div className="stack">
         <Card title="Aylık çalışma planı" subtitle={cal ? `Çalışmak istediğiniz günleri seçin. Haftada en az ${cal.minDaysPerWeek}, en fazla ${cal.maxDaysPerWeek} gün; ayda en fazla ${cal.maxDaysPerMonth} gün seçilebilir.` : 'Çalışmak istediğiniz günleri seçin.'}>
           <div className="row between" style={{ marginBottom: 12 }}>
             <MonthPicker year={year} month={month} onChange={(y, m) => { setYear(y); setMonth(m); }} />
-            {status && <Badge tone={planTone[status]}>{planStatusLabels[status]}</Badge>}
+            {state && <Badge tone={state.tone}>{state.label}</Badge>}
           </div>
 
           {calendar.error && <Alert>{calendar.error}</Alert>}
-          {needsCourses && (
+          {missingCourses && (
             <Alert kind="warn">
               <strong>Önce ders programınızı kaydedin.</strong> Çalışma günleri ders programınıza göre seçilir. Bu dönem için bir kez kaydetmeniz yeterlidir.
             </Alert>
           )}
           {message && !needsCourses && <MessageBox m={message} />}
           {cal && (status === 'Submitted' || status === 'Resubmitted') && (
-            <Alert kind="info">Planınız gönderildi ve geçerli. Değişiklik gerekirse fakülte sekreteri düzenleme isteyebilir ya da planı düzeltebilir.</Alert>
+            <Alert kind="info">{sentText}</Alert>
           )}
           {cal && status === 'Draft' && canEdit && (
             <Alert kind="warn">Bu plan taslak; gönderilmediği için izin ve devam için geçerli değil. {fmtDate(cal.editDeadline)} tarihine kadar gönderin.</Alert>
           )}
           {cal && !canEdit && !status && !isArchive && <Alert kind="info">Bu ay için plan gönderilemez (plan, ayın {fmtDate(cal.editDeadline)} tarihine kadar gönderilebilir; bir önceki ayın başından itibaren açılır).</Alert>}
+          {status === 'Rejected' && (
+            <Alert kind="error">
+              <strong>Fakülte sekreteri planınızı reddetti:</strong> {cal?.reviewNote ?? plan.data?.reviewNote}
+              <br />{canEdit && cal ? `Planınızı düzenleyip ${fmtDate(cal.editDeadline)} tarihine kadar yeniden gönderin; göndermezseniz plan geçerli olmaz.` : 'Yeniden gönderme süresi doldu; plan geçerli değil.'}
+            </Alert>
+          )}
           {status === 'RevisionRequested' && (
             <Alert kind="warn">
               <strong>Fakülte sekreteri düzenleme istedi:</strong> {cal?.reviewNote ?? plan.data?.reviewNote}
@@ -246,9 +259,9 @@ export default function PlanPage() {
           {result && <div role="alert" style={{ marginBottom: 12 }} ref={(el) => el?.scrollIntoView({ block: 'nearest' })}><MessageBox m={result} /></div>}
           <div className="row">
             <button className="btn primary" disabled={busy || isArchive} onClick={() => save(true)}>
-              {busy ? 'Kaydediliyor…' : status === 'RevisionRequested' ? 'Yeniden Gönder' : 'Planı Gönder'}
+              {busy ? 'Kaydediliyor…' : returned ? 'Yeniden Gönder' : 'Planı Gönder'}
             </button>
-            {status !== 'RevisionRequested' && (
+            {!returned && (
               <button className="btn" disabled={busy || isArchive} onClick={() => save(false)}>
                 Taslak olarak kaydet
               </button>
@@ -262,7 +275,7 @@ export default function PlanPage() {
         <Card title="Plan durumu">
           {plan.data ? (
             <dl className="kv">
-              <dt>Durum</dt><dd><Badge tone={planTone[plan.data.status]}>{planStatusLabels[plan.data.status]}</Badge></dd>
+              <dt>Durum</dt><dd><Badge tone={planState(plan.data, true).tone}>{planState(plan.data, true).label}</Badge></dd>
               <dt>Planlanan gün</dt><dd>{plan.data.plannedDays}</dd>
               <dt>Planlanan saat</dt><dd>{plan.data.plannedHours}</dd>
               <dt>Son kayıt</dt><dd>{fmtDateTime(plan.data.lastSavedAt)}</dd>
@@ -275,7 +288,7 @@ export default function PlanPage() {
           )}
         </Card>
         <div ref={courseCard} className="course-card">
-          <CourseDays saved={!!cal?.courseDaysSaved} required={needsCourses} warning={needsCourses ? message : null}
+          <CourseDays saved={!!cal?.courseDaysSaved} required={missingCourses} warning={needsCourses ? message : null}
             onSaved={() => { setMessage(null); setResult(null); calendar.reload(); }} />
         </div>
       </div>
@@ -312,24 +325,22 @@ function CourseDays({ saved, required, warning, onSaved }: { saved: boolean; req
   const { isArchive } = useTerm();
   const days = useLoad(() => api.get<CourseDay[]>('/api/students/me/course-days'), []);
   const [selected, setSelected] = useState<Record<string, CourseSession>>({});
-  const [none, setNone] = useState(false);     // hafta içi dersi yok
   const [message, setMessage] = useState<Message | null>(null);
 
   useEffect(() => {
     const next: Record<string, CourseSession> = {};
     days.data?.forEach((d) => { next[d.day] = d.session; });
     setSelected(next);
-    if (days.data) setNone(saved && days.data.length === 0);
-  }, [days.data, saved]);
+  }, [days.data]);
 
   async function save() {
     setMessage(null);
-    if (Object.keys(selected).length === 0 && !none) {
-      setMessage({ kind: 'warn', text: 'Dersinizin olduğu günleri işaretleyin. Hafta içi dersiniz yoksa alttaki kutuyu işaretleyin.' });
+    if (Object.keys(selected).length === 0) {
+      setMessage({ kind: 'warn', text: 'Dersinizin olduğu en az bir gün işaretleyin.' });
       return;
     }
     try {
-      await api.put('/api/students/me/course-days', { days: Object.entries(selected).map(([day, session]) => ({ day, session })), noCourses: none });
+      await api.put('/api/students/me/course-days', { days: Object.entries(selected).map(([day, session]) => ({ day, session })) });
       setMessage({ kind: 'info', text: 'Ders programınız kaydedildi.' });
       days.reload();
       onSaved();
@@ -339,7 +350,6 @@ function CourseDays({ saved, required, warning, onSaved }: { saved: boolean; req
   }
 
   function toggle(day: string) {
-    setNone(false);
     setSelected((s) => {
       const copy = { ...s };
       if (day in copy) delete copy[day];
@@ -351,7 +361,6 @@ function CourseDays({ saved, required, warning, onSaved }: { saved: boolean; req
   return (
     <Card title="Ders programım" subtitle={saved ? 'Kaydedildi. Ders programınız değişirse buradan güncelleyebilirsiniz.' : 'Dersinizin olduğu günleri ve zamanını işaretleyip kaydedin. Bu dönem için bir kez kaydetmeniz yeterlidir.'}>
       {!message && warning && <MessageBox m={warning} />}
-      {message && <MessageBox m={message} />}
       <div className="course-days">
         {weekdays.slice(0, 5).map((w) => {
           const on = w.value in selected;
@@ -369,11 +378,8 @@ function CourseDays({ saved, required, warning, onSaved }: { saved: boolean; req
             </div>
           );
         })}
-        <label className="course-none">
-          <input type="checkbox" checked={none} disabled={isArchive} onChange={(e) => { setNone(e.target.checked); if (e.target.checked) setSelected({}); }} />
-          Hafta içi dersim yok
-        </label>
       </div>
+      {message && <div style={{ marginTop: 12 }}><MessageBox m={message} /></div>}
       {!isArchive && (
         <div className="row" style={{ marginTop: 12 }}>
           <button className="btn primary" onClick={save}>{required ? 'Ders programımı kaydet' : 'Kaydet'}</button>

@@ -5,7 +5,7 @@ import { AnnouncementForm, AnnouncementList } from '../components/Announcements'
 import { useAuth } from '../auth/AuthContext';
 import { Alert, Badge } from '../components/ui';
 import { Icon } from '../components/Icon';
-import { fmtDate, hoursLabel, leaveReasonLabels, monthYear, planStatusLabels, planTone, isoDate, todayIso } from '../format';
+import { fmtDate, hoursLabel, leaveReasonLabels, monthYear, planState, isoDate, todayIso } from '../format';
 import { useTerm, useTermMonth } from '../auth/TermContext';
 import { focusDay, type FocusDay } from '../roster';
 import { menus, roleLabels } from '../layout/menu';
@@ -72,8 +72,6 @@ export default function Dashboard() {
         )}
       </div>
 
-      <TermStrip canStart={user.role === 'FacultyAdmin'} />
-
       {user.role === 'Student' ? <StudentSummary /> : <StaffSummary role={user.role} />}
 
       <Section title="Hızlı Erişim">
@@ -92,31 +90,6 @@ export default function Dashboard() {
   );
 }
 
-/** Etkin / görüntülenen dönem, geçmiş dönemlere geçiş ve (sekreter için) yeni dönem açma. */
-function TermStrip({ canStart }: { canStart: boolean }) {
-  const term = useTerm();
-  if (!term.selected) return null;
-  const others = term.terms.filter((t) => t.id !== term.selected!.id);
-  return (
-    <div className="term-strip">
-      <div className="term-strip-main">
-        <Icon name="calendar" size={20} />
-        <span>
-          <strong>{term.selected.label} dönemi</strong> {term.isArchive ? <Badge tone="amber">Arşiv</Badge> : <Badge tone="green">Etkin</Badge>}
-          <small>{fmtDate(term.selected.startDate)} – {fmtDate(term.selected.endDate)}</small>
-        </span>
-      </div>
-      <div className="term-strip-list">
-        {others.length > 0 && <span className="muted small">Diğer dönemler:</span>}
-        {others.map((t) => (
-          <button key={t.id} className="btn small" onClick={() => term.select(t.id)}>{t.label}{t.isActive ? ' (etkin)' : ''}</button>
-        ))}
-        {canStart && !term.isArchive && <Link to="/tanimlar?sekme=terms&yeni=1" className="btn small primary">Yeni dönem aç</Link>}
-      </div>
-    </div>
-  );
-}
-
 function StudentSummary() {
   const { isArchive } = useTerm();
   const { year, month } = useTermMonth();
@@ -131,6 +104,7 @@ function StudentSummary() {
   const b = balance.data;
   const upcomingLeaves = leaves.data?.filter((l) => l.status === 'Approved' && (isArchive || l.startDate >= todayIso())).length;
   const planStatus = calendar.data?.planStatus;
+  const planBadge = planStatus ? planState({ status: planStatus, year, month }, true) : null;
 
   return (
     <>
@@ -158,7 +132,7 @@ function StudentSummary() {
               <strong>{isArchive ? `${monthYear(year, month)} çalışma planı` : 'Bu ayın çalışma planı'}</strong>
               {calendar.data && calendar.data.canEdit && <small>Son düzenleme tarihi {fmtDate(calendar.data.editDeadline)}</small>}
             </span>
-            {planStatus ? <Badge tone={planTone[planStatus]}>{planStatusLabels[planStatus]}</Badge> : <Badge>Gönderilmedi</Badge>}
+            {planBadge ? <Badge tone={planBadge.tone}>{planBadge.label}</Badge> : <Badge>Gönderilmedi</Badge>}
             <Link to="/plan" className="outline-btn small">
               AÇ
             </Link>
@@ -286,7 +260,7 @@ function SecretaryHome() {
   const sent = useLoad(() => api.get<Announcement[]>('/api/announcements'), []);
 
   const today = todayIso();
-  const waitingPlans = plans.data?.filter((p) => p.status === 'Resubmitted' || p.status === 'RevisionRequested') ?? [];
+  const waitingPlans = plans.data?.filter((p) => p.status === 'Resubmitted' || p.status === 'RevisionRequested' || p.status === 'Rejected') ?? [];
   const resubmitted = waitingPlans.filter((p) => p.status === 'Resubmitted').length;
   const notSent = plans.data?.filter((p) => p.status === 'Draft').length ?? 0;
   const weekAgo = new Date();
@@ -337,7 +311,7 @@ function SecretaryHome() {
                 <li key={p.id}>
                   <Icon name="calendar" size={20} />
                   <span><strong>{p.studentName}</strong><small>{p.departmentName} · {p.plannedDays} gün</small></span>
-                  <Badge tone={planTone[p.status]}>{planStatusLabels[p.status]}</Badge>
+                  <Badge tone={planState(p).tone}>{planState(p).label}</Badge>
                 </li>
               ))}
             </ul>

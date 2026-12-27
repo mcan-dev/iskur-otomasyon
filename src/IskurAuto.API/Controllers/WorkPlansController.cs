@@ -76,7 +76,10 @@ public class WorkPlansController : ControllerBase
     public async Task<ActionResult<WorkPlanDto>> SaveForStudent(int studentId, [FromBody] SaveWorkPlanRequest request, CancellationToken ct)
         => Ok(await _plans.SaveForStudentAsync(studentId, request, ct));
 
-    /// <summary>Öğrenciden notla düzenleme ister (plan onayı yoktur). Öğrenci yeniden gönderene kadar plan geçerlidir.</summary>
+    /// <summary>
+    /// Planı notla geri çevirir (plan onayı yoktur). Ayı başlamamış plan reddedilir ve yeniden gönderilene kadar geçersizdir;
+    /// süren ayın planı için düzenleme istenir ve mevcut plan geçerli kalır.
+    /// </summary>
     [HttpPost("{id:int}/revision-request")]
     [Authorize(Roles = AppRoles.FacultyAdmin)]
     public async Task<ActionResult<WorkPlanDto>> RequestRevision(int id, [FromBody] RequestRevisionRequest request, CancellationToken ct)

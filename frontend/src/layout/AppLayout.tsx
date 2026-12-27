@@ -81,7 +81,7 @@ export default function AppLayout() {
           </button>
           <Brand />
           <div className="header-actions">
-            {term.terms.length > (user.role === 'Student' ? 1 : 0) && <TermMenu canManage={user.role === 'FacultyAdmin'} />}
+            {term.terms.length > 0 && <TermMenu canManage={user.role === 'FacultyAdmin'} />}
             <NotificationBell />
             <div className="user-menu" ref={menuRef}>
               <button className="user-btn" onClick={() => setUserMenu((u) => !u)} aria-expanded={userMenu}>

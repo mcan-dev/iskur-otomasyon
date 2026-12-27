@@ -212,6 +212,7 @@ public class WorkPlanServiceTests
         using (var scope = db.NewScope())
             plan = await scope.WorkPlans.SaveMyPlanAsync(ValidPlan());
 
+        db.Clock.AdvanceDays(12);   // 2 Kasım: ay başladı, plan geçerli; reddedilmez, düzenleme istenir
         db.Current.As(UserRole.FacultyAdmin, seed.AdminId);
         using (var scope = db.NewScope())
         {
@@ -227,7 +228,7 @@ public class WorkPlanServiceTests
                 scope.WorkPlans.RequestRevisionAsync(plan.Id, new RequestRevisionRequest { Note = "Tekrar" }));
         }
 
-        db.Clock.AdvanceDays(17);   // düzenleme süresi geçti, ama düzenleme istenen plan yeniden gönderilebilir
+        db.Clock.AdvanceDays(5);   // düzenleme süresi geçti, ama düzenleme istenen plan yeniden gönderilebilir
         db.Current.As(UserRole.Student, seed.MehmetUserId);
         using (var scope = db.NewScope())
         {
@@ -241,6 +242,45 @@ public class WorkPlanServiceTests
 
             var resubmitted = await scope.WorkPlans.SaveMyPlanAsync(NovemberPlan(4, 10, 17, 24));
             Assert.Equal(WorkPlanStatus.Resubmitted, resubmitted.Status);
+        }
+    }
+
+    [Fact]
+    public async Task FutureMonthPlan_IsValidUnlessRejected_AndRejectedPlanCountsOnlyAfterResubmission()
+    {
+        var (db, seed) = StudentSession();
+        using var _ = db;
+
+        WorkPlanDto plan;
+        using (var scope = db.NewScope())
+            plan = await scope.WorkPlans.SaveMyPlanAsync(ValidPlan());
+        Assert.True(plan.Status.IsEffective());   // onay beklemez; reddedilmezse ayı gelince geçerlidir
+        using (var scope = db.NewScope())
+            await scope.Leaves.RequestAsync(new CreateLeaveRequest { Days = [new DateOnly(2026, 11, 3)], Reason = LeaveReason.Health });
+
+        db.Current.As(UserRole.FacultyAdmin, seed.AdminId);
+        using (var scope = db.NewScope())
+        {
+            var rejected = await scope.WorkPlans.RequestRevisionAsync(plan.Id, new RequestRevisionRequest { Note = "Günleri değiştirin" });
+            Assert.Equal(WorkPlanStatus.Rejected, rejected.Status);
+            Assert.False(rejected.Status.IsEffective());
+            Assert.Equal(WorkPlanAction.Rejected, rejected.Revisions[0].Action);
+            await Assert.ThrowsAsync<ConflictException>(() =>
+                scope.WorkPlans.RequestRevisionAsync(plan.Id, new RequestRevisionRequest { Note = "Tekrar" }));
+        }
+        using (var ctx = db.NewContext())
+            Assert.Equal(LeaveStatus.Cancelled, (await ctx.LeaveRequests.SingleAsync()).Status);
+
+        db.Current.As(UserRole.Student, seed.MehmetUserId);
+        using (var scope = db.NewScope())
+        {
+            Assert.Equal(0, (await scope.WorkPlans.GetMyLifetimeAsync()).UpcomingPlannedDays);
+            Assert.True((await scope.WorkPlans.GetMyCalendarAsync(2026, 11)).CanEdit);
+            var draft = NovemberPlan(4, 10, 17, 24);
+            draft.Submit = false;
+            await Assert.ThrowsAsync<ConflictException>(() => scope.WorkPlans.SaveMyPlanAsync(draft));
+            Assert.Equal(WorkPlanStatus.Resubmitted, (await scope.WorkPlans.SaveMyPlanAsync(NovemberPlan(4, 10, 17, 24))).Status);
+            Assert.Equal(4, (await scope.WorkPlans.GetMyLifetimeAsync()).UpcomingPlannedDays);
         }
     }
 
@@ -460,7 +500,7 @@ public class CourseDayAndCalendarServiceTests
         db.Current.As(UserRole.Student, seed.MehmetUserId);
         using (var ctx = db.NewContext())
         {
-            (await ctx.StudentProfiles.FindAsync(seed.MehmetId))!.CourseDaysSavedAt = null;
+            ctx.StudentCourseDays.RemoveRange(ctx.StudentCourseDays.Where(c => c.StudentProfileId == seed.MehmetId));
             await ctx.SaveChangesAsync();
         }
         SaveWorkPlanRequest Plan(int month, bool submit, params int[] days) => new()
@@ -480,11 +520,12 @@ public class CourseDayAndCalendarServiceTests
             }
         }
 
-        // Gün işaretlemeden kaydetmek yetmez; dersi olmayan öğrenci bunu açıkça belirtir.
+        // Her öğrencinin dersi vardır: gün işaretlemeden kaydedilemez.
         using (var scope = db.NewScope())
         {
             await Assert.ThrowsAsync<DomainValidationException>(() => scope.CourseDays.SetMineAsync(new CourseDaysRequest()));
-            Assert.Empty(await scope.CourseDays.SetMineAsync(new CourseDaysRequest { NoCourses = true }));
+            Assert.Single(await scope.CourseDays.SetMineAsync(new CourseDaysRequest { Days = [new CourseDayDto { Day = DayOfWeek.Friday, Session = CourseSession.Morning }] }));
+            await Assert.ThrowsAsync<DomainValidationException>(() => scope.CourseDays.SetMineAsync(new CourseDaysRequest()));   // sonradan boşaltılamaz
         }
 
         using (var scope = db.NewScope())

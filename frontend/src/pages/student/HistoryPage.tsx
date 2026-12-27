@@ -3,7 +3,7 @@ import { api } from '../../api/client';
 import type { Absence, Attendance, AttendanceComparison, Leave, WorkPlan } from '../../api/types';
 import { Alert, Badge, Card, Empty, MonthPicker } from '../../components/ui';
 import {
-  fmtDate, fmtDateTime, hoursLabel, leaveStatusLabels, leaveTone, monthYear, outcomeLabels, outcomeTone, planStatusLabels, planTone, leaveReasonLabels,
+  fmtDate, fmtDateTime, hoursLabel, leaveStatusLabels, leaveTone, monthYear, outcomeLabels, outcomeTone, planState, leaveReasonLabels,
 } from '../../format';
 import { useLoad } from '../../useLoad';
 import { useTerm, useTermMonth } from '../../auth/TermContext';
@@ -122,7 +122,7 @@ function Plans() {
             <td>{p.days.map((d) => d.date).sort().map((d) => <span key={d} className="pill">{Number(d.slice(8))} {weekdayName(d).slice(0, 3)}</span>)}</td>
             <td>{p.plannedDays}</td>
             <td>{p.plannedHours}</td>
-            <td><Badge tone={planTone[p.status]}>{planStatusLabels[p.status]}</Badge></td>
+            <td><Badge tone={planState(p, true).tone}>{planState(p, true).label}</Badge></td>
             <td>{p.reviewNote ?? ''}</td>
           </tr>
         ))}

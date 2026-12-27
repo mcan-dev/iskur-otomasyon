@@ -162,9 +162,6 @@ public class CourseDaysRequest
 {
     [Required]
     public List<CourseDayDto> Days { get; set; } = new();
-
-    /// <summary>Hafta içi hiç dersi yok. Gün seçilmeden yanlışlıkla kaydedilmesin diye açıkça belirtilir.</summary>
-    public bool NoCourses { get; set; }
 }
 
 public class HolidayDto

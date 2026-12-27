@@ -3,7 +3,7 @@ import { api } from '../../api/client';
 import type { Department, WorkPlan } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
 import { Alert, Card, Empty, Field, MonthPicker } from '../../components/ui';
-import { monthYear } from '../../format';
+import { monthStarted, monthYear } from '../../format';
 import { useTermMonth } from '../../auth/TermContext';
 import { useLoad } from '../../useLoad';
 import { Filters, PlanItem } from './parts';
@@ -23,7 +23,7 @@ export default function PlansReviewPage() {
   const plans = useLoad(() => api.get<WorkPlan[]>(`/api/work-plans?${query}`), [query.toString()]);
 
   return (
-    <Card title="Çalışma planları" subtitle="Planlar onaylanmaz; öğrencinin gönderdiği plan geçerlidir. Gerekirse öğrenciden notla düzenleme isteyin ya da planı notla düzeltin.">
+    <Card title="Çalışma planları" subtitle="Planlar onaylanmaz; reddetmediğiniz plan, ayı başlayınca kendiliğinden geçerli olur. Süren ay için öğrenciden notla düzenleme isteyebilir ya da planı düzeltebilirsiniz.">
       <div className="row between" style={{ marginBottom: 12 }}>
         <MonthPicker year={year} month={month} onChange={(y, m) => { setYear(y); setMonth(m); }} />
       </div>
@@ -31,8 +31,9 @@ export default function PlansReviewPage() {
         <Field label="Durum">
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">Tümü</option>
-            <option value="Submitted">Gönderildi</option>
+            <option value="Submitted">{monthStarted(year, month) ? 'Geçerli' : 'Gönderildi'}</option>
             <option value="RevisionRequested">Düzenleme istendi</option>
+            <option value="Rejected">Reddedildi</option>
             <option value="Resubmitted">Yeniden gönderildi</option>
             <option value="Draft">Taslak (gönderilmedi)</option>
           </select>

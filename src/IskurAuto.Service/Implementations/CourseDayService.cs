@@ -48,8 +48,8 @@ public class CourseDayService : ICourseDayService
             throw new DomainValidationException(nameof(request.Days), "Ders günleri hafta içi günlerden seçilmelidir.");
         if (requested.Any(d => !Enum.IsDefined(d.Session)))
             throw new DomainValidationException(nameof(request.Days), "Ders zamanı geçersiz.");
-        if (requested.Count == 0 && !request.NoCourses)
-            throw new DomainValidationException(nameof(request.Days), "Dersinizin olduğu günleri işaretleyin; hafta içi dersiniz yoksa bunu belirtin.");
+        if (requested.Count == 0)
+            throw new DomainValidationException(nameof(request.Days), "Dersinizin olduğu en az bir gün işaretleyin.");
 
         var student = await LoadMineAsync(ct);
         EnsureIbanSaved(student);
@@ -82,11 +82,10 @@ public class CourseDayService : ICourseDayService
     }
 
     /// <summary>
-    /// Ders programı bu dönem için kaydedildi mi? Dönem başına bir kez kaydetmek yeterlidir.
-    /// Kayıtlı ders günü bulunması da yeterli sayılır.
+    /// Ders programı bu dönem için kaydedildi mi? Her öğrencinin dersi olduğundan en az bir ders günü aranır;
+    /// dönem başına bir kez kaydetmek yeterlidir.
     /// </summary>
-    internal static bool IsSaved(StudentProfile student, IReadOnlyCollection<StudentCourseDay> stored)
-        => student.CourseDaysSavedAt is not null || stored.Count > 0;
+    internal static bool IsSaved(IReadOnlyCollection<StudentCourseDay> stored) => stored.Count > 0;
 
     private static CourseDayDto ToDto(StudentCourseDay c) => new() { Day = c.DayOfWeek, Session = c.Session };
 
