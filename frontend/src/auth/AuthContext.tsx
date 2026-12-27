@@ -11,6 +11,8 @@ interface AuthState {
   login: (username: string, password: string, kind: LoginKind) => Promise<User>;
   /** Kişinin görevleri arasında geçiş (ör. bölüm başkanı ↔ öğretim elemanı). */
   switchRole: (role: Role) => Promise<void>;
+  /** Kişinin bilgileri değişince üst çubuktaki ad vb. yenilenir. */
+  refresh: () => Promise<void>;
   logout: () => void;
 }
 
@@ -54,7 +56,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.assign('/');
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, switchRole, logout }), [user, loading, login, switchRole, logout]);
+  const refresh = useCallback(() => api.get<User>('/api/auth/me').then(setUser), []);
+
+  const value = useMemo(() => ({ user, loading, login, switchRole, refresh, logout }), [user, loading, login, switchRole, refresh, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

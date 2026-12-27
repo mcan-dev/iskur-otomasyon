@@ -3,15 +3,12 @@ import { api, ApiError } from '../../api/client';
 import type { Attendance, AttendanceComparison } from '../../api/types';
 import { Alert, Badge, Card, Empty, MonthPicker, Stat } from '../../components/ui';
 import { fmtDate, fmtDateTime, fmtTime, outcomeLabels, outcomeTone } from '../../format';
+import { decode, decodePhoto, loadDecoder } from '../../qrDecode';
 import { useTerm, useTermMonth } from '../../auth/TermContext';
 import { useLoad } from '../../useLoad';
 
-// Tarayıcının yerleşik karekod okuyucusu (Chrome/Edge, Android). Yoksa elle giriş kullanılır.
-interface Detector {
-  detect(source: HTMLVideoElement): Promise<{ rawValue: string }[]>;
-}
-type DetectorCtor = new (options: { formats: string[] }) => Detector;
-const Supported = (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
+// Canlı kamera yalnızca güvenli bağlantıda (https ya da localhost) açılır; diğerlerinde fotoğraf çekilerek okutulur.
+const hasCamera = !!navigator.mediaDevices?.getUserMedia;
 
 export default function CheckInPage() {
   const { isArchive } = useTerm();
@@ -25,7 +22,7 @@ export default function CheckInPage() {
   async function checkIn(value: string) {
     setResult(null);
     const digits = value.replace(/\s/g, '');
-    // 6 haneli sayı: bilgisayardan giriş kodu; diğerleri karekod içeriği.
+    // 6 haneli sayı: elle yazılan kod; diğerleri karekod içeriği.
     const body = /^\d{6}$/.test(digits) ? { code: digits } : { token: value.trim() };
     try {
       await api.post('/api/attendance/check-in', body);
@@ -42,7 +39,7 @@ export default function CheckInPage() {
     <div className="stack">
       {!isArchive && <div className="two-col">
         <Card title="Karekod ile devam" subtitle="Çalışma günü fakültedeki ekranda gösterilen karekodu okutun. Kod her 30 saniyede yenilenir.">
-          {result && <Alert kind={result.ok ? 'info' : 'error'}>{result.text}</Alert>}
+          {result && <div style={{ marginBottom: 12 }}><Alert kind={result.ok ? 'info' : 'error'}>{result.text}</Alert></div>}
           <Scanner onToken={checkIn} />
         </Card>
         <ManualToken onSubmit={checkIn} />
@@ -60,8 +57,7 @@ export default function CheckInPage() {
               <Stat label="Planlanan gün" value={c.plannedDays} />
               <Stat label="Gelinen gün" value={c.attendedDays} tone="green" />
               <Stat label="İzinli" value={c.leaveDays} tone="blue" />
-              <Stat label="Devamsızlık" value={c.recordedAbsenceDays} tone="red" />
-              <Stat label="Kayıt yok" value={c.missingDays} tone="amber" />
+              <Stat label="Gelmedi" value={c.recordedAbsenceDays + c.missingDays} tone="red" />
             </div>
             <table className="table" style={{ marginTop: 14 }}>
               <thead><tr><th>Tarih</th><th>Durum</th></tr></thead>
@@ -110,7 +106,7 @@ function ManualToken({ onSubmit }: { onSubmit: (value: string) => void }) {
     setCode('');
   }
   return (
-    <Card title="Bilgisayardan giriş" subtitle="Bilgisayardan giriyorsanız ekranda karekodun altında yazan 6 haneli kodu yazın. Kod 30 saniyede bir değişir.">
+    <Card title="Kod yazarak devam" subtitle="Karekodu okutamıyorsanız ekranda karekodun altında yazan 6 haneli kodu yazın. Kod 30 saniyede bir değişir.">
       <form onSubmit={submit}>
         <input
           className="wide-input code-input"
@@ -128,34 +124,41 @@ function ManualToken({ onSubmit }: { onSubmit: (value: string) => void }) {
 
 function Scanner({ onToken }: { onToken: (token: string) => void }) {
   const video = useRef<HTMLVideoElement>(null);
+  const photo = useRef<HTMLInputElement>(null);
   const [active, setActive] = useState(false);
+  const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
   const handler = useRef(onToken);
   handler.current = onToken;
 
   useEffect(() => {
-    if (!active || !Supported) return;
+    if (!active) return;
     let stream: MediaStream | null = null;
     let timer = 0;
     let stopped = false;
+    const stop = () => stream?.getTracks().forEach((t) => t.stop());
 
     (async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        if (stopped || !video.current) return;
+        const [jsQR, opened] = await Promise.all([
+          loadDecoder(),
+          navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } }),
+        ]);
+        stream = opened;
+        if (stopped || !video.current) return stop();
         video.current.srcObject = stream;
         await video.current.play();
-        const detector = new Supported({ formats: ['qr_code'] });
-        timer = window.setInterval(async () => {
-          if (!video.current) return;
-          const found = await detector.detect(video.current).catch(() => []);
-          if (found.length > 0) {
-            setActive(false);
-            handler.current(found[0].rawValue);
-          }
-        }, 300);
+        timer = window.setInterval(() => {
+          const v = video.current;
+          const found = v && decode(jsQR, v, v.videoWidth, v.videoHeight, 640);
+          if (!found) return;
+          window.clearInterval(timer);
+          setActive(false);
+          handler.current(found);
+        }, 250);
       } catch {
-        setError('Kameraya erişilemedi. Tarayıcı iznini kontrol edin; kamera yalnızca güvenli bağlantıda (https) çalışır.');
+        if (stopped) return;
+        setError('Kameraya erişilemedi. Tarayıcının kamera iznini açın ya da "Fotoğraf çekerek okut" düğmesini kullanın.');
         setActive(false);
       }
     })();
@@ -163,13 +166,20 @@ function Scanner({ onToken }: { onToken: (token: string) => void }) {
     return () => {
       stopped = true;
       window.clearInterval(timer);
-      stream?.getTracks().forEach((t) => t.stop());
+      stop();
     };
   }, [active]);
 
-  if (!Supported) {
-    return <Alert kind="info">Bu tarayıcı karekod okumayı desteklemiyor. Ekrandaki 6 haneli kodu "Bilgisayardan giriş" alanına yazın.</Alert>;
+  async function readPhoto(file?: File) {
+    if (!file) return;
+    setError('');
+    setReading(true);
+    const found = await decodePhoto(file).catch(() => null);
+    setReading(false);
+    if (found) handler.current(found);
+    else setError('Fotoğrafta karekod okunamadı. Karekodu ortalayıp biraz daha yakından, net çekin.');
   }
+
   return (
     <div className="stack">
       {error && <Alert>{error}</Alert>}
@@ -179,8 +189,15 @@ function Scanner({ onToken }: { onToken: (token: string) => void }) {
           <button className="btn" onClick={() => setActive(false)}>Kamerayı kapat</button>
         </>
       ) : (
-        <button className="btn primary" onClick={() => { setError(''); setActive(true); }}>Kamerayı aç ve okut</button>
+        <div className="row">
+          {hasCamera && <button className="btn primary" onClick={() => { setError(''); setActive(true); }}>Kamerayı aç ve okut</button>}
+          <button className={`btn ${hasCamera ? '' : 'primary'}`} disabled={reading} onClick={() => photo.current?.click()}>
+            {reading ? 'Okunuyor…' : 'Fotoğraf çekerek okut'}
+          </button>
+        </div>
       )}
+      <input ref={photo} type="file" accept="image/*" capture="environment" hidden
+        onChange={(e) => { readPhoto(e.target.files?.[0]); e.target.value = ''; }} />
     </div>
   );
 }

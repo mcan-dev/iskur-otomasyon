@@ -97,7 +97,7 @@ public class StudentImportTests
             Assert.True(cem.IsActive);
         }
 
-        // Dosyadaki ilk şifreyle girilir; T.C. kimlik no profilden bir kez yazılır.
+        // Dosyadaki ilk şifreyle girilir; T.C. kimlik no profilden yazılır.
         var accounts = SpreadsheetReader.Read(result.AccountsFile!, "x.xlsx");
         var row = accounts.Single(r => r.Cells[1] == "260000101").Cells;
         db.Current.Anonymous();
@@ -105,17 +105,11 @@ public class StudentImportTests
         using (var scope = db.NewScope())
             userId = (await scope.Auth.LoginAsync(new LoginRequest { Username = row[3], Password = row[4], Kind = LoginKind.Student })).User.Id;
         db.Current.As(UserRole.Student, userId);
-        UpdateMyProfileRequest Profile(string? id) => new()
-        {
-            PhoneNumber = "05321112233", Iban = "TR400006200000000000000001", IbanHolderName = "Cem Yurt", ConfirmOwnIban = true, NationalId = id
-        };
         using (var scope = db.NewScope())
-        {
-            await Assert.ThrowsAsync<DomainValidationException>(() => scope.Students.UpdateMyProfileAsync(Profile(null)));
-            Assert.Equal("10000000146", (await scope.Students.UpdateMyProfileAsync(Profile("10000000146"))).NationalId);
-        }
-        using (var scope = db.NewScope())
-            Assert.Equal("10000000146", (await scope.Students.UpdateMyProfileAsync(Profile("12345678950"))).NationalId);   // sonradan değişmez
+            Assert.Equal("10000000146", (await scope.Students.UpdateMyIdentityAsync(new UpdateMyIdentityRequest
+            {
+                FullName = "Cem Yurt", StudentNumber = "260000101", NationalId = "10000000146", DepartmentId = seed.BmId, RegistrationYear = 2026
+            })).NationalId);
     }
 
     [Fact]
@@ -229,7 +223,7 @@ public class SignatureSheetTests
             Assert.Equal(1, sheet.Students.Single(x => x.StudentId == seed.MehmetId).RecordedDays);
             Assert.Equal(0, sheet.PendingDays);
             var report = await scope.Reports.GetAsync(ReportKind.PaymentSummary, new ReportQuery { Year = 2026, Month = 10 });
-            Assert.Equal(1375m, Assert.Single(report.Rows)[5]);          // işlenen gün ödemeye yansır
+            Assert.Equal(1375m, Assert.Single(report.Rows)[6]);          // işlenen gün ödemeye yansır
             await Assert.ThrowsAsync<DomainValidationException>(() => scope.Signatures.RecordAsync(seed.LabId, 2026, 10));   // ikinci kez işlenmez
         }
 

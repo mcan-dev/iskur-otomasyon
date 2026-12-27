@@ -92,7 +92,7 @@ Belge, devamın çalışma planı ve izinle ilişkilendirilmesini ve planlanan i
 Belge "yetkili kullanıcı" diyor. Fakülte yönetimi tüm fakülte için, bölüm başkanı yalnızca kendi bölümü için açabilir. Sorumlu personel ve öğrenci açamaz.
 
 ### Neden otomatik devamsızlık yazılmıyor?
-Devamsızlık idari bir karardır ve izin hakkını etkiler. Planlı günde kayıt yoksa sistem bunu karşılaştırmada "kayıt yok" olarak gösterir; devamsızlık kaydını fakülte yönetimi girer.
+Devamsızlık idari bir karardır ve izin hakkını etkiler. Planlı günde kayıt yoksa sistem bunu karşılaştırmada "gelmedi" olarak gösterir; devamsızlık kaydını fakülte yönetimi girer.
 
 ### Hatalı kayıt neden silinmiyor?
 Belge düzeltme nedeni ve işlemi yapanın saklanmasını istiyor. Kayıt iptal edilir (`VoidedAt`, kim, neden), satır kalır. İptalden sonra aynı oturum için yeni kayıt oluşabilir.

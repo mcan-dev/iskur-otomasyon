@@ -81,7 +81,7 @@ function Summary() {
             </div>
             <div className="tile-card tone-bg-amber">
               <div>
-                <span className="tile-label">İzinli / devamsız gün</span>
+                <span className="tile-label">İzinli / gelmediği gün</span>
                 <strong className="tile-value">{c.leaveDays} / {c.recordedAbsenceDays + c.missingDays}</strong>
                 <span className="tile-hint">{monthYear(year, month)}</span>
               </div>

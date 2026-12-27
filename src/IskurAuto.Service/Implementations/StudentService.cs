@@ -79,24 +79,92 @@ public class StudentService : IStudentService
         if (!request.ConfirmOwnIban)
             errors.Add(nameof(request.ConfirmOwnIban), "IBAN'ın size ait olduğunu onaylamalısınız.");
 
-        // Listeyle eklenen öğrencide T.C. kimlik no boş gelebilir: öğrenci bir kez yazar, sonra değiştiremez.
-        var nationalId = student.NationalId is null ? NullIfEmpty(request.NationalId) : null;
-        if (student.NationalId is null)
-        {
-            if (nationalId is null || !NationalIdValidator.IsValid(nationalId))
-                errors.Add(nameof(request.NationalId), "Geçerli bir T.C. kimlik numarası giriniz.");
-            else if (await _students.NationalIdExistsAsync(nationalId, student.Id, ct))
-                errors.Add(nameof(request.NationalId), "Bu T.C. kimlik numarası başka bir öğrencide kayıtlı.");
-        }
         errors.ThrowIfAny();
 
         student.User.PhoneNumber = phone;
         student.Iban = iban;
-        if (nationalId is not null) student.NationalId = nationalId;
 
         // Denetim kaydına yeni değerler YAZILMAZ (kişisel veri); yalnızca "güncellendi" bilgisi tutulur.
         await _audit.RecordAsync(AuditActions.StudentProfileUpdated, nameof(StudentProfile), student.Id,
             "Telefon ve IBAN güncellendi.", ct: ct);
+        await _uow.SaveChangesAsync(ct);
+
+        return student.ToDetail(revealPersonalData: true, revealIban: true);
+    }
+
+    /// <summary>
+    /// Öğrenci kendi kayıt bilgilerini (ad, numara, T.C. kimlik no, bölüm, öğrenim, kayıt yılı) düzeltir.
+    /// Hangi alanların değiştiği sekretere bildirilir; yeni değerler denetim kaydına yazılmaz (kişisel veri).
+    /// </summary>
+    public async Task<StudentDetailDto> UpdateMyIdentityAsync(UpdateMyIdentityRequest request, CancellationToken ct = default)
+    {
+        _current.RequireRole(UserRole.Student);
+        var student = await LoadMineAsync(ct);
+
+        var fullName = InputNormalizer.Name(request.FullName);
+        var nationalId = (request.NationalId ?? string.Empty).Trim();
+        var studentNumber = (request.StudentNumber ?? string.Empty).Trim();
+
+        var errors = new ValidationErrors();
+        if (fullName.Length < 2) errors.Add(nameof(request.FullName), "Ad soyad en az 2 karakter olmalıdır.");
+        if (!NationalIdValidator.IsValid(nationalId))
+            errors.Add(nameof(request.NationalId), "Geçerli bir T.C. kimlik numarası giriniz.");
+        else if (await _students.NationalIdExistsAsync(nationalId, student.Id, ct))
+            errors.Add(nameof(request.NationalId), "Bu T.C. kimlik numarası başka bir öğrencide kayıtlı.");
+        if (studentNumber.Length is < 3 or > 9 || !studentNumber.All(char.IsAsciiDigit))
+            errors.Add(nameof(request.StudentNumber), "Öğrenci numarası 3 ile 9 hane arasında, yalnızca rakam olmalıdır.");
+        else if (await _students.StudentNumberExistsAsync(studentNumber, student.Id, ct))
+            errors.Add(nameof(request.StudentNumber), "Bu öğrenci numarası başka bir öğrencide kayıtlı.");
+        if (request.RegistrationYear > _clock.Today.Year)
+            errors.Add(nameof(request.RegistrationYear), "Kayıt yılı içinde bulunulan yıldan sonra olamaz.");
+
+        var department = await _departments.GetByIdAsync(request.DepartmentId);
+        if (department is null || (!department.IsActive && department.Id != student.DepartmentId))
+            errors.Add(nameof(request.DepartmentId), "Seçilen bölüm bulunamadı.");
+        errors.ThrowIfAny();
+
+        // Öğrenci e-postası numaradan oluşur: numara düzeltilince giriş adresi de düzelir.
+        var email = student.User.Email;
+        if (studentNumber != student.StudentNumber && email == StudentEmail(student.StudentNumber))
+        {
+            email = StudentEmail(studentNumber);
+            if (await _users.EmailExistsExceptAsync(email, student.UserId, ct))
+                throw new ConflictException("Bu öğrenci numarasına ait başka bir hesap var.");
+        }
+
+        var changed = new List<string>();
+        if (fullName != student.User.FullName) changed.Add("ad soyad");
+        if (studentNumber != student.StudentNumber) changed.Add("öğrenci numarası");
+        if (nationalId != student.NationalId) changed.Add("T.C. kimlik no");
+        if (department!.Id != student.DepartmentId) changed.Add("bölüm");
+        if (request.IsEveningEducation != student.IsEveningEducation) changed.Add("öğrenim");
+        if (request.RegistrationYear != student.RegistrationYear) changed.Add("kayıt yılı");
+        if (changed.Count == 0) return student.ToDetail(revealPersonalData: true, revealIban: true);
+
+        // Bölüm değişirse eski bölümün sorumlu personeli artık bu öğrencinin sorumlusu olamaz: atama kapanır.
+        var advisorClosed = false;
+        if (student.DepartmentId != department.Id && student.CurrentAdvisorAssignment is { } advisor)
+        {
+            advisor.EndDate = Latest(_clock.Today, advisor.StartDate);
+            advisorClosed = true;
+        }
+
+        student.User.FullName = fullName;
+        student.User.Email = email;
+        student.NationalId = nationalId;
+        student.StudentNumber = studentNumber;
+        student.DepartmentId = department.Id;
+        student.Department = department;
+        student.RegistrationYear = request.RegistrationYear;
+        student.IsEveningEducation = request.IsEveningEducation;
+
+        var fields = string.Join(", ", changed);
+        foreach (var secretary in await _users.SearchAsync(new UserSearchCriteria { Role = UserRole.FacultyAdmin, IsActive = true }, ct))
+            await _notifier.NotifyAsync(secretary.Id, NotificationType.StudentInfoChanged, $"{fullName} bilgilerini güncelledi",
+                $"Değişen: {fields}." + (advisorClosed ? " Bölüm değiştiği için sorumlu personel ataması kapandı; yeniden atayın." : ""),
+                $"/ogrenciler/{student.Id}");
+        await _audit.RecordAsync(AuditActions.StudentProfileUpdated, nameof(StudentProfile), student.Id,
+            $"Öğrenci kayıt bilgilerini güncelledi: {fields}.", ct: ct);
         await _uow.SaveChangesAsync(ct);
 
         return student.ToDetail(revealPersonalData: true, revealIban: true);
@@ -424,65 +492,17 @@ public class StudentService : IStudentService
         return (await LoadAsync(profile.Id, ct)).ToDetail(revealPersonalData: true);
     }
 
-    public async Task<StudentDetailDto> UpdateAsync(int studentId, UpdateStudentRequest request, CancellationToken ct = default)
+    public async Task ResetPasswordAsync(int studentId, ResetStudentPasswordRequest request, CancellationToken ct = default)
     {
         _current.RequireRole(UserRole.FacultyAdmin);
         var student = await LoadAsync(studentId, ct);
+        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 4)
+            throw new DomainValidationException(nameof(request.NewPassword), "Şifre en az 4 karakter olmalıdır.");
 
-        var fullName = InputNormalizer.Name(request.FullName);
-        var nationalId = NullIfEmpty(request.NationalId);
-        var studentNumber = (request.StudentNumber ?? string.Empty).Trim();
-
-        var errors = new ValidationErrors();
-        if (fullName.Length < 2) errors.Add(nameof(request.FullName), "Ad soyad en az 2 karakter olmalıdır.");
-        if (nationalId is not null && !NationalIdValidator.IsValid(nationalId))
-            errors.Add(nameof(request.NationalId), "T.C. kimlik numarası geçersiz.");
-        if (nationalId is null && student.NationalId is not null)
-            errors.Add(nameof(request.NationalId), "Kayıtlı T.C. kimlik numarası silinemez.");
-        if (studentNumber.Length is < 3 or > 9)
-            errors.Add(nameof(request.StudentNumber), "Öğrenci numarası 3 ile 9 karakter arasında olmalıdır.");
-        if (!string.IsNullOrEmpty(request.NewPassword) && request.NewPassword.Length < 4)
-            errors.Add(nameof(request.NewPassword), "Şifre en az 4 karakter olmalıdır.");
-
-        var department = await _departments.GetByIdAsync(request.DepartmentId);
-        if (department is null)
-            errors.Add(nameof(request.DepartmentId), "Seçilen bölüm bulunamadı.");
-        errors.ThrowIfAny();
-
-        // Öğrenci e-postası numaradan oluşur: numara düzeltilince giriş adresi de düzelir.
-        var email = student.User.Email;
-        if (studentNumber != student.StudentNumber && email == StudentEmail(student.StudentNumber))
-        {
-            email = StudentEmail(studentNumber);
-            if (await _users.EmailExistsExceptAsync(email, student.UserId, ct))
-                throw new ConflictException("Bu öğrenci numarasına ait başka bir hesap var.");
-        }
-        if (nationalId is not null && await _students.NationalIdExistsAsync(nationalId, student.Id, ct))
-            throw new ConflictException("Bu T.C. kimlik numarasıyla kayıtlı başka bir öğrenci var.");
-        if (await _students.StudentNumberExistsAsync(studentNumber, student.Id, ct))
-            throw new ConflictException("Bu öğrenci numarasıyla kayıtlı başka bir öğrenci var.");
-
-        // Bölüm değişirse eski bölümün sorumlu personeli artık bu öğrencinin sorumlusu olamaz: atama kapanır.
-        if (student.DepartmentId != department!.Id && student.CurrentAdvisorAssignment is { } advisor)
-            advisor.EndDate = Latest(_clock.Today, advisor.StartDate);
-
-        student.User.FullName = fullName;
-        student.User.Email = email;
-        student.NationalId = nationalId;
-        student.StudentNumber = studentNumber;
-        student.DepartmentId = department.Id;
-        student.Department = department;
-        student.RegistrationYear = request.RegistrationYear;
-        student.IsEveningEducation = request.IsEveningEducation;
-        if (!string.IsNullOrEmpty(request.NewPassword))
-            student.User.PasswordHash = _hasher.Hash(request.NewPassword);
-
-        // Yeni değerler denetim kaydına yazılmaz (kişisel veri).
+        student.User.PasswordHash = _hasher.Hash(request.NewPassword);
         await _audit.RecordAsync(AuditActions.StudentUpdated, nameof(StudentProfile), student.Id,
-            "Öğrencinin kayıt bilgileri sekreter tarafından düzeltildi.", ct: ct);
+            "Öğrencinin giriş şifresi sekreter tarafından yenilendi.", ct: ct);
         await _uow.SaveChangesAsync(ct);
-
-        return student.ToDetail(revealPersonalData: true);
     }
 
     /// <summary>Öğrenci e-postası: numara@ogr.selcuk.edu.tr.</summary>

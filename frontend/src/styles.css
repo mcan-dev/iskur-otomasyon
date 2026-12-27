@@ -559,3 +559,7 @@ input.cell-input { width: 120px; }
   .near-limit-names { flex: 1 1 100%; flex-wrap: wrap; order: 3; }
   .near-limit .outline-btn { margin-left: auto; }
 }
+
+/* Görev değerlendirme notları */
+.task-notes { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--gold); border-radius: 8px; background: #f7f9fd; }
+.task-note + .task-note { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }

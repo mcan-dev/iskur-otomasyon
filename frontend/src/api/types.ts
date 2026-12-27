@@ -351,6 +351,7 @@ export interface StudentTask {
 }
 
 export interface StudentProfileFull extends StudentDetail {
+  departmentId: number;
   nationalId: string;
   iban: string;
   isPersonalDataMasked: boolean;
@@ -455,7 +456,6 @@ export interface AbsenceNotice {
 }
 
 export interface StudentDetailStaff extends StudentProfileFull {
-  departmentId: number;
   leaveDayAllowance?: number | null;
   currentUnit?: { workUnitId: number; workUnitName: string } | null;
   currentAdvisor?: { advisorUserId: number; advisorName: string } | null;
@@ -522,7 +522,7 @@ export interface LeaveAllowanceChange {
   at: string;
 }
 
-export type NotificationType = 'LeaveTaken' | 'LeaveCancelled' | 'PlanRevisionRequested' | 'PlanCorrected' | 'PlanResubmitted' | 'LeaveAllowanceChanged' | 'Announcement';
+export type NotificationType = 'LeaveTaken' | 'LeaveCancelled' | 'PlanRevisionRequested' | 'PlanCorrected' | 'PlanResubmitted' | 'LeaveAllowanceChanged' | 'Announcement' | 'StudentInfoChanged';
 
 export interface AppNotification {
   id: number;

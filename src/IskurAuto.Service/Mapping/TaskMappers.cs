@@ -6,7 +6,7 @@ namespace IskurAuto.Service.Mapping;
 
 public static class TaskMappers
 {
-    public static TaskDto ToDto(this StudentTask t, DateOnly today, bool withEvaluations = false) => new()
+    public static TaskDto ToDto(this StudentTask t, DateOnly today) => new()
     {
         Id = t.Id,
         StudentId = t.StudentProfileId,
@@ -21,9 +21,7 @@ public static class TaskMappers
         StatusChangedAt = t.StatusChangedAt,
         IsOverdue = t.Status == StudentTaskStatus.Open && t.DueDate < today,
         EvaluationCount = t.Evaluations.Count,
-        Evaluations = withEvaluations
-            ? t.Evaluations.OrderBy(e => e.CreatedAt).ThenBy(e => e.Id).Select(e => e.ToDto()).ToList()
-            : Array.Empty<TaskEvaluationDto>()
+        Evaluations = t.Evaluations.OrderBy(e => e.CreatedAt).ThenBy(e => e.Id).Select(e => e.ToDto()).ToList()
     };
 
     public static TaskEvaluationDto ToDto(this TaskEvaluation e) => new()

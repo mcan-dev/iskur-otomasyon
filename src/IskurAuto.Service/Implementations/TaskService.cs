@@ -64,7 +64,7 @@ public class TaskService : ITaskService
         await _uow.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
 
-        return (await _tasks.GetDetailAsync(task.Id, ct))!.ToDto(_clock.Today, withEvaluations: true);
+        return (await _tasks.GetDetailAsync(task.Id, ct))!.ToDto(_clock.Today);
     }
 
     public async Task<BulkAssignTaskResultDto> AssignManyAsync(BulkAssignTaskRequest request, CancellationToken ct = default)
@@ -141,7 +141,7 @@ public class TaskService : ITaskService
         await _audit.RecordAsync(AuditActions.TaskEvaluated, nameof(StudentTask), task.Id, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
-        return (await _tasks.GetDetailAsync(task.Id, ct))!.ToDto(_clock.Today, withEvaluations: true);
+        return (await _tasks.GetDetailAsync(task.Id, ct))!.ToDto(_clock.Today);
     }
 
     public async Task<TaskDto> GetByIdAsync(int taskId, CancellationToken ct = default)
@@ -153,7 +153,7 @@ public class TaskService : ITaskService
         if (student is null || !_current.CanView(student))
             throw new NotFoundException("Görev bulunamadı.");
 
-        return task.ToDto(_clock.Today, withEvaluations: true);
+        return task.ToDto(_clock.Today);
     }
 
     public async Task<IReadOnlyList<TaskDto>> SearchAsync(TaskQuery query, CancellationToken ct = default)

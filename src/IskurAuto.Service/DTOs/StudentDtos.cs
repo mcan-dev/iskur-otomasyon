@@ -101,10 +101,6 @@ public class UpdateMyProfileRequest
     [Required, StringLength(40)]
     public string Iban { get; set; } = string.Empty;
 
-    /// <summary>T.C. kimlik no: yalnızca kayıtta boşsa (listeyle eklenen öğrenci) bir kez yazılabilir.</summary>
-    [StringLength(11)]
-    public string? NationalId { get; set; }
-
     /// <summary>Hesap sahibinin adı soyadı; öğrencinin adıyla aynı olmalıdır (IBAN öğrencinin kendisine ait olmalı).</summary>
     [Required, StringLength(150)]
     public string IbanHolderName { get; set; } = string.Empty;
@@ -226,10 +222,10 @@ public class CreateStudentRequest
 }
 
 /// <summary>
-/// Kayıt bilgisi düzeltme (yalnızca fakülte sekreteri): öğrencinin kendisinin değiştiremediği, listeden ya da kayıttan
-/// hatalı gelebilecek alanlar. Telefon ve IBAN burada yoktur; onları öğrenci kendi profilinden günceller.
+/// Öğrencinin kendi kayıt bilgileri: listeden hatalı gelebilecek ya da değişebilecek alanlar.
+/// Telefon ve IBAN ayrı formdadır (<see cref="UpdateMyProfileRequest"/>).
 /// </summary>
-public class UpdateStudentRequest
+public class UpdateMyIdentityRequest
 {
     [Required, StringLength(200, MinimumLength = 2)]
     public string FullName { get; set; } = string.Empty;
@@ -237,9 +233,8 @@ public class UpdateStudentRequest
     [Required, StringLength(9, MinimumLength = 3)]
     public string StudentNumber { get; set; } = string.Empty;
 
-    /// <summary>Boşsa öğrenci profilinden kendisi yazar.</summary>
-    [StringLength(11)]
-    public string? NationalId { get; set; }
+    [Required, StringLength(11)]
+    public string NationalId { get; set; } = string.Empty;
 
     [Range(1, int.MaxValue)]
     public int DepartmentId { get; set; }
@@ -248,8 +243,11 @@ public class UpdateStudentRequest
     public int RegistrationYear { get; set; }
 
     public bool IsEveningEducation { get; set; }
+}
 
-    /// <summary>Öğrenci giremiyorsa yeni giriş şifresi; boşsa değişmez.</summary>
-    [StringLength(128)]
-    public string? NewPassword { get; set; }
+/// <summary>Giriş yapamayan öğrenciye sekreterin verdiği yeni şifre.</summary>
+public class ResetStudentPasswordRequest
+{
+    [Required, StringLength(128, MinimumLength = 4)]
+    public string NewPassword { get; set; } = string.Empty;
 }

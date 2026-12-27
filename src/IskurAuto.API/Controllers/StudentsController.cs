@@ -39,6 +39,14 @@ public class StudentsController : ControllerBase
     public async Task<ActionResult<StudentDetailDto>> UpdateMine([FromBody] UpdateMyProfileRequest request, CancellationToken ct)
         => Ok(await _students.UpdateMyProfileAsync(request, ct));
 
+    /// <summary>Öğrenci kendi kayıt bilgilerini düzeltir (ad, numara, TC, bölüm, öğrenim, kayıt yılı).</summary>
+    [HttpPut("me/identity")]
+    [Authorize(Roles = AppRoles.Student)]
+    [ProducesResponseType(typeof(StudentDetailDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<StudentDetailDto>> UpdateMyIdentity([FromBody] UpdateMyIdentityRequest request, CancellationToken ct)
+        => Ok(await _students.UpdateMyIdentityAsync(request, ct));
+
     // ─── Personel: listeleme ve görüntüleme ───────────────────────────────────
 
     /// <summary>
@@ -75,12 +83,15 @@ public class StudentsController : ControllerBase
     public async Task<ActionResult<StudentDetailDto>> Create([FromBody] CreateStudentRequest request, CancellationToken ct)
         => StatusCode(StatusCodes.Status201Created, await _students.CreateAsync(request, ct));
 
-    /// <summary>Kayıt bilgisi düzeltme (ad, numara, TC, bölüm, öğrenim, kayıt yılı). Telefon ve IBAN'ı yalnızca öğrenci günceller.</summary>
-    [HttpPut("{id:int}")]
+    /// <summary>Giriş yapamayan öğrenciye yeni şifre verir. Kayıt bilgilerini öğrenci kendisi günceller.</summary>
+    [HttpPut("{id:int}/password")]
     [Authorize(Roles = AppRoles.FacultyAdmin)]
-    [ProducesResponseType(typeof(StudentDetailDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<StudentDetailDto>> Update(int id, [FromBody] UpdateStudentRequest request, CancellationToken ct)
-        => Ok(await _students.UpdateAsync(id, request, ct));
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> ResetPassword(int id, [FromBody] ResetStudentPasswordRequest request, CancellationToken ct)
+    {
+        await _students.ResetPasswordAsync(id, request, ct);
+        return NoContent();
+    }
 
     /// <summary>
     /// Seçilen öğrencileri tek işlemde çalışma birimine ve/veya sorumlu personele (Id ya da sicil no ile) atar.

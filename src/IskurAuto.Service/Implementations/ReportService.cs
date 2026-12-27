@@ -182,13 +182,13 @@ public class ReportService : IReportService
         {
             var f = figures[s.Id];
             return Row(s.StudentNumber, s.User.FullName, s.Department.Name, StatusText(s),
-                f.PlannedDays, f.AttendedDays, f.LeaveDays, f.RecordedAbsenceDays, f.MissingDays, f.Hours);
+                f.PlannedDays, f.AttendedDays, f.LeaveDays, f.RecordedAbsenceDays + f.MissingDays, f.Hours);
         }).ToList();
 
         rows.Add(Row("", "TOPLAM", "", "",
             figures.Values.Sum(f => f.PlannedDays), figures.Values.Sum(f => f.AttendedDays),
-            figures.Values.Sum(f => f.LeaveDays), figures.Values.Sum(f => f.RecordedAbsenceDays),
-            figures.Values.Sum(f => f.MissingDays), figures.Values.Sum(f => f.Hours)));
+            figures.Values.Sum(f => f.LeaveDays), figures.Values.Sum(f => f.RecordedAbsenceDays + f.MissingDays),
+            figures.Values.Sum(f => f.Hours)));
 
         return new ReportTable
         {
@@ -196,7 +196,7 @@ public class ReportService : IReportService
             Columns = new[]
             {
                 "Öğrenci No", "Ad Soyad", "Bölüm", "Durum", "Planlanan Gün", "Gerçekleşen Gün",
-                "İzinli Gün", "Kayıtlı Devamsızlık", "Kayıt Yok", "Çalışma Saati"
+                "İzinli Gün", "Gelmediği Gün", "Çalışma Saati"
             },
             Rows = rows
         };
@@ -304,11 +304,11 @@ public class ReportService : IReportService
         {
             Title = $"Ödeme özeti - {period}",
             SheetName = "Ödeme özeti",
-            Columns = new[] { "T.C. kimlik no", "Ad soyad", "Telefon", "IBAN", "Çalışma saati", "Ödenecek tutar (TL)" },
+            Columns = new[] { "T.C. kimlik no", "Öğrenci no", "Ad soyad", "Telefon", "IBAN", "Çalışma saati", "Ödenecek tutar (TL)" },
             Rows = students.Where(s => worked[s.Id].Any()).Select(s =>
             {
                 var days = worked[s.Id].Count();
-                return Row(s.NationalId, s.User.FullName, s.User.PhoneNumber ?? "", s.Iban,
+                return Row(s.NationalId, s.StudentNumber, s.User.FullName, s.User.PhoneNumber ?? "", s.Iban,
                     days * _settings.DailyHours, days * terms[s.ProgramTermId].DailyWage);
             }).ToList()
         };
