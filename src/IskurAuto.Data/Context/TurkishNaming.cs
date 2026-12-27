@@ -117,6 +117,7 @@ public static class TurkishNaming
         ["StudentNumber"] = "OgrenciNo",
         ["RegistrationYear"] = "KayitYili",
         ["LeaveDayAllowance"] = "OzelIzinHakki",
+        ["CourseDaysSavedAt"] = "DersProgramiKayitZamani",
         ["AssignedDate"] = "VerilisTarihi",
         ["DueDate"] = "SonTarih",
         ["StatusChangedAt"] = "DurumDegisimZamani",

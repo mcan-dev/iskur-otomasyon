@@ -14,7 +14,7 @@ export const auditActions: Record<string, string> = {
   'Participation.Started': 'Programa yeniden alındı',
   'Student.UnitAssigned': 'Çalışma birimi atandı',
   'Student.AdvisorAssigned': 'Sorumlu personel atandı',
-  'Student.CourseDaysUpdated': 'Ders günleri güncellendi',
+  'Student.CourseDaysUpdated': 'Ders programı kaydedildi',
   'Student.LeaveAllowanceChanged': 'Öğrenciye özel izin hakkı değiştirildi',
   'Announcement.Published': 'Duyuru yayımlandı',
   'User.StaffCreated': 'Personel hesabı açıldı',

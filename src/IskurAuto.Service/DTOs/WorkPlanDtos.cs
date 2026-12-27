@@ -125,6 +125,9 @@ public class WorkPlanCalendarDto
     public string? ReviewNote { get; set; }
     public bool CanEdit { get; set; }
     public DateOnly EditDeadline { get; set; }
+
+    /// <summary>Öğrenci bu dönemki ders programını kaydetti mi? Kaydetmeden çalışma günü seçemez.</summary>
+    public bool CourseDaysSaved { get; set; }
     /// <summary>Çalışılan her günün saat karşılığı (ayardan gelir).</summary>
     public decimal DailyHours { get; set; }
     public int MinDaysPerWeek { get; set; }
@@ -159,6 +162,9 @@ public class CourseDaysRequest
 {
     [Required]
     public List<CourseDayDto> Days { get; set; } = new();
+
+    /// <summary>Hafta içi hiç dersi yok. Gün seçilmeden yanlışlıkla kaydedilmesin diye açıkça belirtilir.</summary>
+    public bool NoCourses { get; set; }
 }
 
 public class HolidayDto

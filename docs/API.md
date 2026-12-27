@@ -109,7 +109,7 @@ Tam gün dersli gün çalışma günü olarak seçilemez. Takvim renkleri: yarı
 | Yöntem | Adres | Kim | Açıklama |
 |---|---|---|---|
 | GET | `/api/students/me/course-days` | Öğrenci |  |
-| PUT | `/api/students/me/course-days` | Öğrenci | Her gün için `FullDay`, `Morning` veya `Afternoon` seçilir. IBAN kayıtlı değilse `Iban` alan hatası döner. |
+| PUT | `/api/students/me/course-days` | Öğrenci | Her gün için `FullDay`, `Morning` veya `Afternoon` seçilir. IBAN kayıtlı değilse `Iban` alan hatası döner. Hafta içi dersi olmayan öğrenci boş liste ve `noCourses: true` gönderir. Ders programı kaydedilmeden plan kaydı `CourseDays` alan hatası döner. |
 
 ## Takvim (tatil ve sınav dönemi)
 

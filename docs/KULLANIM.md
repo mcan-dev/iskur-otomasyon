@@ -18,7 +18,7 @@ Uç noktaların listesi için [API.md](API.md) dosyasına bakın.
 ## Öğrenci
 
 1. **Profil ve IBAN:** Telefon ve IBAN kendi ekranından güncellenir. IBAN öğrencinin kendisine ait olmalıdır: hesap sahibi adı soyadı kayıtlı adla aynı yazılır ve "Bu IBAN bana aittir" onaylanır. Yalnızca şubesi olan bankaların hesapları kabul edilir; Enpara, Colendi, Hayat Finans gibi şubesiz dijital bankalar ve Papara gibi elektronik para hesapları reddedilir.
-2. **Ders günleri:** Dersli günler işaretlenir ve her gün için öğleden önce, öğleden sonra ya da tam gün seçilir. IBAN kaydedilmeden ders günü ve plan kaydedilemez.
+2. **Ders programı:** Dersli günler işaretlenir ve her gün için öğleden önce, öğleden sonra ya da tam gün seçilir; hafta içi dersi olmayan öğrenci bunu belirtir. Ders programı kaydedilmeden çalışma günü seçilemez. Dönemde bir kez kaydetmek yeterlidir; program değişirse güncellenebilir. IBAN kaydedilmeden ders günü ve plan kaydedilemez.
 3. **Aylık plan:**
    - Her hafta 1–3 gün, ayda en fazla 14 gün seçilir. Hafta, perşembe gününün düştüğü aya sayılır; sınav dönemi haftalarında en az gün şartı aranmaz.
    - **Tam gün dersi olan gün çalışma günü olarak seçilemez.**
@@ -56,7 +56,7 @@ Uç noktaların listesi için [API.md](API.md) dosyasına bakın.
 Fakültedeki tüm kayıtları görür ve düzenler (süper yetkili).
 
 - **Öğrenci listesi:** Yeni dönem açılırken ya da "Öğrenciler > Listeden ekle" ile İŞKUR'da çalışacak öğrencilerin Excel/CSV listesi yüklenir. Ad soyad, öğrenci no ve bölüm sütunları gerekir; T.C. kimlik no ve telefon varsa okunur. Bölümler eşleştirilir, eksikler ekranda tamamlanır, öğrenciler bölümlerine eklenir. Yeni hesapların ilk şifreleri bir kez indirilen dosyadadır; önceki dönemde çalışan öğrencinin hesabı korunur. Çalışma birimi sonra toplu atanır. Tek öğrenci için "Tek öğrenci ekle" kullanılır.
-- **Kayıt hatası düzeltme:** Öğrenci telefon ve IBAN'ını kendisi günceller, sekreter bunları değiştiremez. Sekreter öğrenci sayfasındaki "Kayıt hatasını düzelt" ile yalnızca öğrencinin değiştiremediği bilgileri (ad, numara, T.C. kimlik no, bölüm, öğrenim, kayıt yılı) düzeltir.
+- **Öğrenci bilgilerini düzenleme:** Öğrenci telefon ve IBAN'ını kendisi günceller, sekreter bunları değiştiremez. Sekreter öğrenci sayfasındaki "Öğrenci bilgilerini düzenle" ile yalnızca öğrencinin değiştiremediği bilgileri (ad, numara, T.C. kimlik no, bölüm, öğrenim, kayıt yılı) düzeltir.
 - **İmza çizelgesi:** Fakülte dışı birim (Tanımlar > Çalışma birimleri'nde işaretlenir) ve ay seçilince birimin öğrencileri listelenir, "İmza listesini indir" ile Excel alınır. Günler öğrencinin planından gelir: çalışma günleri boş, diğer günler taralıdır. İmzalı liste dönünce "İmzaları işle" ile bugüne kadarki çalışma günleri topluca saat ve ödemeye yazılır. İmzası eksik gün önce Devamsızlık sayfasına girilir; o gün işlenmez.
 - **Ana sayfa:** Bugün çalışan öğrenciler (hafta sonu ve tatilde sıradaki çalışma günü, arşivde dönemin son çalışma günü), hızlı duyuru formu, bekleyen plan işlemleri, son alınan izinler, dönem geçişi ve "Yeni dönem aç" düğmesi.
 - **Görev verme:** Öğrenci kutusuna tıklayınca liste açılır; birden çok öğrenci ya da "Tümünü seç" ile hepsi seçilip aynı görev tek seferde verilir.

@@ -121,7 +121,7 @@ function General({ student: s, role, onChanged }: { student: StudentDetailStaff;
           {canAdvisor && s.isActive && <button className="btn" onClick={() => setDialog('advisor')}>Sorumlu personel ata / değiştir</button>}
           {isFaculty && s.isActive && <button className="btn danger" onClick={() => setDialog('end')}>Programdan çıkar</button>}
           {isFaculty && !s.isActive && <button className="btn primary" onClick={() => setDialog('start')}>Programa yeniden dahil et</button>}
-          {isFaculty && <button className="link-btn" onClick={() => setDialog('edit')}>Kayıt hatasını düzelt</button>}
+          {isFaculty && <button className="btn" onClick={() => setDialog('edit')}>Öğrenci bilgilerini düzenle</button>}
         </div>
       </Card>
       </div>
@@ -233,10 +233,10 @@ function CorrectRecord({ student, onClose, onDone }: DialogProps) {
     { onClose, onDone },
   );
   return (
-    <Modal title="Kayıt hatasını düzelt" onClose={onClose}>
+    <Modal title="Öğrenci bilgilerini düzenle" onClose={onClose}>
       <form onSubmit={submit}>
         {error && <Alert>{error}</Alert>}
-        <p className="muted small" style={{ marginBottom: 12 }}>Listeden hatalı gelen bilgiler içindir. Telefon ve IBAN'ı öğrenci kendi profilinden günceller.</p>
+        <p className="muted small" style={{ marginBottom: 12 }}>Öğrencinin kendisinin değiştiremediği bilgiler buradan düzeltilir (listede yanlış yazılmış ad, numara ya da bölüm gibi). Telefon ve IBAN'ı öğrenci kendi profilinden günceller.</p>
         <Field label="Ad soyad"><input value={form.fullName} onChange={set('fullName')} required /></Field>
         <Field label="Öğrenci numarası"><input value={form.studentNumber} onChange={set('studentNumber')} maxLength={9} required /></Field>
         <Field label="T.C. kimlik no" hint={student.nationalId ? undefined : 'Boş bırakılırsa öğrenci ilk girişte kendisi yazar.'}><input value={form.nationalId} onChange={set('nationalId')} maxLength={11} inputMode="numeric" required={!!student.nationalId} /></Field>
