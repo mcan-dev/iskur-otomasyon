@@ -36,7 +36,7 @@ export const auditActions: Record<string, string> = {
   'WorkPlan.RevisionRequested': 'Plan için düzenleme istendi',
   'WorkPlan.Corrected': 'Plan sekreter tarafından düzeltildi',
   'WorkPlan.Approved': 'Çalışma planı onaylandı (eski kayıt)',
-  'WorkPlan.Rejected': 'Çalışma planı reddedildi (eski kayıt)',
+  'WorkPlan.Rejected': 'Çalışma planı reddedildi',
   'Term.Started': 'Yeni program dönemi başlatıldı',
   'Term.Updated': 'Program dönemi düzenlendi',
   'Holiday.Created': 'Resmî tatil eklendi',

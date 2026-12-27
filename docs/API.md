@@ -98,7 +98,7 @@ dönem kullanılır; öğrenci yalnızca kendi kayıtlarını görür. Arşiv d�
 | GET | `/api/work-plans/{id}` | Giriş yapmış herkes |  |
 | GET | `/api/work-plans/students/{studentId}/calendar` | Fakülte, Bölüm Başkanı, Sorumlu personel | Belirli bir öğrencinin takvimi (personel). |
 | PUT | `/api/work-plans/students/{studentId}` | Fakülte | Sekreterin notlu plan düzeltmesi (`correctionNote` gönderilmiş planda zorunlu) ya da öğrenci adına plan girişi. Plandan çıkarılan günlerdeki izinler iptal edilir ve hak iade edilir; devam kaydı olan gün çıkarılamaz (409). |
-| POST | `/api/work-plans/{id}/revision-request` | Fakülte | `{ note }`: öğrenciden düzenleme ister. Plan onayı yoktur; yeniden gönderilene kadar mevcut plan geçerlidir. |
+| POST | `/api/work-plans/{id}/revision-request` | Fakülte | `{ note }`: planı geri çevirir. Ay başlamadıysa plan `Rejected` olur ve yeniden gönderilene kadar geçersizdir (izinler iade edilir); ay başladıysa `RevisionRequested` olur ve mevcut plan geçerli kalır. Plan onayı yoktur. |
 | GET | `/api/work-plans/me/lifetime` | Öğrenci | Üniversite hayatı boyunca çalışılabilecek 140 iş gününden çalışılan, planlarda bekleyen ve kalan gün. Plan kaydı bu sınırı aşarsa 400 döner. |
 | GET | `/api/work-plans/students/{studentId}/lifetime` | Fakülte, Bölüm Başkanı, Sorumlu personel | Aynı bilgi, öğrencinin sorumluları için. |
 
@@ -109,7 +109,7 @@ Tam gün dersli gün çalışma günü olarak seçilemez. Takvim renkleri: yarı
 | Yöntem | Adres | Kim | Açıklama |
 |---|---|---|---|
 | GET | `/api/students/me/course-days` | Öğrenci |  |
-| PUT | `/api/students/me/course-days` | Öğrenci | Her gün için `FullDay`, `Morning` veya `Afternoon` seçilir. IBAN kayıtlı değilse `Iban` alan hatası döner. Hafta içi dersi olmayan öğrenci boş liste ve `noCourses: true` gönderir. Ders programı kaydedilmeden plan kaydı `CourseDays` alan hatası döner. |
+| PUT | `/api/students/me/course-days` | Öğrenci | Her gün için `FullDay`, `Morning` veya `Afternoon` seçilir. IBAN kayıtlı değilse `Iban` alan hatası döner. En az bir gün zorunludur. Ders programı kaydedilmeden plan kaydı `CourseDays` alan hatası döner. |
 
 ## Takvim (tatil ve sınav dönemi)
 

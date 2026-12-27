@@ -78,10 +78,6 @@ html[data-contrast="high"] .badge { border: 1px solid #000; }
 .role-switch button.active { background: var(--bg); font-weight: 700; color: var(--blue); cursor: default; }
 .focus-note { margin: 0 0 10px; }
 .hero-roles { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-.term-strip { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; }
-.term-strip-main { display: flex; align-items: center; gap: 10px; margin-right: auto; }
-.term-strip-main small { display: block; color: var(--muted); }
-.term-strip-list { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .error-list { margin: 6px 0 0; padding-left: 18px; }
 .check-list { max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; display: grid; gap: 2px; }
 .check-list label { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
@@ -323,7 +319,6 @@ textarea { font: inherit; }
 
 /* Ders günleri */
 .course-days { display: flex; flex-direction: column; gap: 8px; }
-.course-none { display: flex; align-items: center; gap: 8px; padding-top: 4px; font-size: 14px; }
 .courses-first .course-card { order: -1; }
 .courses-first .course-card .card { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255, 199, 0, .35); }
 .cal.locked { opacity: .55; }

@@ -93,7 +93,7 @@ public class WorkPlanService : IWorkPlanService
 
         var existing = await _plans.GetWithDaysAsync(student.Id, request.Year, request.Month, ct);
         EnsureStudentMayEdit(existing, request.Year, request.Month, request.Submit);
-        if (!CourseDayService.IsSaved(student, await _courseDays.GetByStudentAsync(student.Id, ct)))
+        if (!CourseDayService.IsSaved(await _courseDays.GetByStudentAsync(student.Id, ct)))
             throw new DomainValidationException("CourseDays", "Önce ders programınızı kaydedin. Çalışma günleri ders programınıza göre seçilir.");
 
         return await SaveAsync(student, existing, request, ct);
@@ -213,7 +213,7 @@ public class WorkPlanService : IWorkPlanService
         }
         ApplyDays(plan, days, month);
 
-        var refunded = await CancelLeavesOnAsync(student.Id, request.Year, request.Month, removed, ct);
+        var refunded = await CancelLeavesOnAsync(student.Id, request.Year, request.Month, removed, "Gün plandan çıkarıldı; izin hakkı iade edildi.", ct);
         AddRevision(plan, existing is null ? WorkPlanAction.Submitted : WorkPlanAction.Corrected, note, days.Select(d => d.Date));
         await _notifier.NotifyAsync(student.UserId, NotificationType.PlanCorrected, "Çalışma planınız düzeltildi",
             $"{TurkishText.MonthYear(request.Year, request.Month)} planınız fakülte sekreteri tarafından {(existing is null ? "girildi" : "düzeltildi")}." +
@@ -244,7 +244,11 @@ public class WorkPlanService : IWorkPlanService
         return await LifetimeAsync(student, ct);
     }
 
-    /// <summary>Sekreter, gönderilmiş plan için öğrenciden notla düzenleme ister. Yeniden gönderilene kadar plan geçerlidir.</summary>
+    /// <summary>
+    /// Sekreter gönderilmiş planı notla öğrenciye geri çevirir. Ay henüz başlamadıysa plan reddedilir: yeniden
+    /// gönderilene kadar geçerli değildir, planın günlerindeki izinler iade edilir. Ay başladıysa yalnızca düzenleme
+    /// istenir ve yeniden gönderilene kadar mevcut plan geçerli kalır. Geri çevrilmeyen plan kendiliğinden geçerlidir.
+    /// </summary>
     public async Task<WorkPlanDto> RequestRevisionAsync(int planId, RequestRevisionRequest request, CancellationToken ct = default)
     {
         _current.RequireRole(UserRole.FacultyAdmin);
@@ -256,27 +260,42 @@ public class WorkPlanService : IWorkPlanService
         if (string.IsNullOrEmpty(note))
             throw new DomainValidationException(nameof(request.Note), "Öğrenciye ne düzenlemesi gerektiğini not olarak yazmalısınız.");
         if (plan.Status == WorkPlanStatus.Draft)
-            throw new ConflictException("Taslak plan henüz gönderilmedi; düzenleme istenemez.");
+            throw new ConflictException("Taslak plan henüz gönderilmedi; geri çevrilemez.");
+        if (plan.Status == WorkPlanStatus.Rejected)
+            throw new ConflictException("Bu plan zaten reddedildi; öğrencinin yeniden göndermesi bekleniyor.");
         if (plan.Status == WorkPlanStatus.RevisionRequested)
             throw new ConflictException("Bu plan için zaten düzenleme istendi.");
 
-        plan.Status = WorkPlanStatus.RevisionRequested;
+        var reject = new DateOnly(plan.Year, plan.Month, 1) > _clock.Today;
+        var name = TurkishText.MonthYear(plan.Year, plan.Month);
+        var refunded = 0;
+        if (reject)
+        {
+            var planned = plan.Days.Select(d => d.Date).ToHashSet();
+            refunded = await CancelLeavesOnAsync(plan.StudentProfileId, plan.Year, plan.Month, planned, "Plan reddedildi; izin hakkı iade edildi.", ct);
+        }
+
+        plan.Status = reject ? WorkPlanStatus.Rejected : WorkPlanStatus.RevisionRequested;
         plan.ReviewedByUserId = _current.UserId;
         plan.ReviewedAt = _clock.UtcNow;
         plan.ReviewNote = note;
-        AddRevision(plan, WorkPlanAction.RevisionRequested, note, plan.Days.Select(d => d.Date));
-        await _notifier.NotifyAsync(plan.StudentProfile.UserId, NotificationType.PlanRevisionRequested, "Planınız için düzenleme istendi",
-            $"{TurkishText.MonthYear(plan.Year, plan.Month)} planınızı düzenleyip yeniden gönderin. Not: {note}", "/plan");
+        AddRevision(plan, reject ? WorkPlanAction.Rejected : WorkPlanAction.RevisionRequested, note, plan.Days.Select(d => d.Date));
+        await _notifier.NotifyAsync(plan.StudentProfile.UserId, NotificationType.PlanRevisionRequested,
+            reject ? "Planınız reddedildi" : "Planınız için düzenleme istendi",
+            (reject
+                ? $"{name} planınızı {DeadlineOf(plan.Year, plan.Month):dd.MM.yyyy} tarihine kadar düzenleyip yeniden gönderin."
+                : $"{name} planınızı düzenleyip yeniden gönderin.") + $" Not: {note}" +
+            (refunded > 0 ? $" Bu aydaki {refunded} günlük izniniz iade edildi." : ""), "/plan");
 
-        await _audit.RecordAsync(AuditActions.WorkPlanRevisionRequested, nameof(MonthlyWorkPlan), plan.Id,
-            $"{TurkishText.MonthYear(plan.Year, plan.Month)} planı için düzenleme istendi", ct: ct);
+        await _audit.RecordAsync(reject ? AuditActions.WorkPlanRejected : AuditActions.WorkPlanRevisionRequested, nameof(MonthlyWorkPlan), plan.Id,
+            $"{name} planı {(reject ? "reddedildi" : "için düzenleme istendi")}" + (refunded > 0 ? $"; {refunded} günlük izin iade edildi" : ""), ct: ct);
         await _uow.SaveChangesAsync(ct);
 
         return (await _plans.GetDetailAsync(planId, ct))!.ToDto(_settings);
     }
 
-    /// <summary>Plandan çıkarılan günlerdeki geçerli izinleri iptal eder (hak iade edilir). İade edilen gün sayısı.</summary>
-    private async Task<int> CancelLeavesOnAsync(int studentId, int year, int month, HashSet<DateOnly> days, CancellationToken ct)
+    /// <summary>Verilen günlerdeki geçerli izinleri iptal eder (hak iade edilir). İade edilen gün sayısı.</summary>
+    private async Task<int> CancelLeavesOnAsync(int studentId, int year, int month, HashSet<DateOnly> days, string note, CancellationToken ct)
     {
         if (days.Count == 0) return 0;
         var leaves = await _leaves.SearchAsync(new LeaveSearchCriteria { StudentId = studentId, Year = year, Month = month, Status = LeaveStatus.Approved }, ct);
@@ -288,7 +307,7 @@ public class WorkPlanService : IWorkPlanService
             leave.Status = LeaveStatus.Cancelled;
             leave.CancelledAt = _clock.UtcNow;
             leave.CancelledByUserId = _current.UserId;
-            leave.CancelNote = "Gün plandan çıkarıldı; izin hakkı iade edildi.";
+            leave.CancelNote = note;
             count++;
         }
         return count;
@@ -327,8 +346,8 @@ public class WorkPlanService : IWorkPlanService
             await _plans.AddAsync(plan);
         }
 
-        // Taslak → Gönderildi; düzenleme istenen plan yeniden gönderilince "Yeniden Gönderildi" olur.
-        var wasRevision = plan.Status == WorkPlanStatus.RevisionRequested;
+        // Taslak → Gönderildi; düzenleme istenen ya da reddedilen plan yeniden gönderilince "Yeniden Gönderildi" olur.
+        var wasRevision = plan.Status is WorkPlanStatus.RevisionRequested or WorkPlanStatus.Rejected;
         WorkPlanAction action;
         if (!request.Submit)
         {
@@ -447,7 +466,7 @@ public class WorkPlanService : IWorkPlanService
             ReviewNote = plan?.ReviewNote,
             CanEdit = student.IsActive && CanStudentEdit(plan, year, month),
             EditDeadline = DeadlineOf(year, month),
-            CourseDaysSaved = CourseDayService.IsSaved(student, await _courseDays.GetByStudentAsync(student.Id, ct)),
+            CourseDaysSaved = CourseDayService.IsSaved(await _courseDays.GetByStudentAsync(student.Id, ct)),
             DailyHours = _settings.DailyHours,
             MinDaysPerWeek = _settings.MinDaysPerWeek,
             MaxDaysPerWeek = _settings.MaxDaysPerWeek,
@@ -482,6 +501,8 @@ public class WorkPlanService : IWorkPlanService
             return;
         }
 
+        if (plan?.Status == WorkPlanStatus.Rejected && !submit)
+            throw new ConflictException("Reddedilen plan taslak olarak kaydedilemez; düzenleyip yeniden gönderin.");
         if (!CanStudentEdit(plan, year, month))
             throw new ConflictException("Bu ay için plan düzenleme süresi dolmuş veya henüz başlamamış.");
     }

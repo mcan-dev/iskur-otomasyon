@@ -5,16 +5,17 @@ import { Alert, Badge, Empty, Field, Modal } from '../../components/ui';
 import { PlanMonthView } from '../../planColors';
 import { useLoad } from '../../useLoad';
 import {
-  fmtDate, fmtDateTime, hoursLabel, leaveReasonLabels, leaveStatusLabels, leaveTone, monthYear, planActionLabels, planStatusLabels, planTone, todayIso,
+  fmtDate, fmtDateTime, hoursLabel, leaveReasonLabels, leaveStatusLabels, leaveTone, monthYear, planActionLabels, monthStarted, planState, todayIso,
 } from '../../format';
 
 const msg = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
 
-/** Sekreterin öğrenciden notla düzenleme istemesi (plan onayı yoktur). */
+/** Sekreterin planı notla geri çevirmesi: ayı başlamamış plan reddedilir, süren ay için düzenleme istenir. */
 function RevisionModal({ plan, onClose, onDone }: { plan: WorkPlan; onClose: () => void; onDone: () => void }) {
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const reject = !monthStarted(plan.year, plan.month);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -25,20 +26,22 @@ function RevisionModal({ plan, onClose, onDone }: { plan: WorkPlan; onClose: () 
       onDone();
       onClose();
     } catch (err) {
-      setError(msg(err, 'Düzenleme istenemedi.'));
+      setError(msg(err, reject ? 'Plan reddedilemedi.' : 'Düzenleme istenemedi.'));
       setBusy(false);
     }
   }
 
   return (
-    <Modal title={`${plan.studentName ?? 'Öğrenci'} · ${monthYear(plan.year, plan.month)} için düzenleme iste`} onClose={onClose}>
+    <Modal title={`${plan.studentName ?? 'Öğrenci'} · ${monthYear(plan.year, plan.month)} ${reject ? 'planını reddet' : 'için düzenleme iste'}`} onClose={onClose}>
       <form onSubmit={submit}>
         {error && <Alert>{error}</Alert>}
-        <p className="muted small">Öğrenci notu bildirim olarak görür, planı düzenleyip yeniden gönderir. Yeniden gönderilene kadar mevcut plan geçerlidir.</p>
+        <p className="muted small">{reject
+          ? 'Öğrenci notu bildirim olarak görür, planı düzenleyip yeniden gönderir. Yeniden gönderene kadar plan geçerli olmaz; bu aydaki izinleri iade edilir.'
+          : 'Öğrenci notu bildirim olarak görür, planı düzenleyip yeniden gönderir. Yeniden gönderilene kadar mevcut plan geçerlidir.'}</p>
         <Field label="Öğrenciye not">
           <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} required maxLength={1000} placeholder="Örn. ikinci haftaya bir gün daha ekleyin." />
         </Field>
-        <button className="btn primary wide" disabled={busy}>{busy ? 'Gönderiliyor…' : 'Düzenleme iste'}</button>
+        <button className="btn primary wide" disabled={busy}>{busy ? 'Gönderiliyor…' : reject ? 'Planı reddet' : 'Düzenleme iste'}</button>
       </form>
     </Modal>
   );
@@ -137,7 +140,7 @@ export function PlanItem({ plan, canReview: canReviewRole, onChanged, showStuden
           {showStudent && plan.studentName ? `${plan.studentName} · ` : ''}
           {monthYear(plan.year, plan.month)}
         </strong>
-        <Badge tone={planTone[plan.status]}>{planStatusLabels[plan.status]}</Badge>
+        <Badge tone={planState(plan).tone}>{planState(plan).label}</Badge>
       </div>
       <p className="muted small">
         {showStudent && plan.departmentName ? `${plan.departmentName} · ` : ''}
@@ -161,7 +164,7 @@ export function PlanItem({ plan, canReview: canReviewRole, onChanged, showStuden
         {(plan.revisions?.length ?? 0) > 0 && (
           <button className="btn small" onClick={() => setHistory((h) => !h)}>{history ? 'Geçmişi gizle' : `Geçmiş (${plan.revisions!.length})`}</button>
         )}
-        {canRequest && <button className="btn small" onClick={() => setModal('revision')}>Düzenleme iste</button>}
+        {canRequest && <button className="btn small" onClick={() => setModal('revision')}>{monthStarted(plan.year, plan.month) ? 'Düzenleme iste' : 'Reddet'}</button>}
         {canReview && plan.studentId && <button className="btn small primary" onClick={() => setModal('correct')}>Düzelt</button>}
         {canReviewRole && isPastMonth && <span className="muted small">Geçmiş ay · yalnızca görüntülenir</span>}
       </div>

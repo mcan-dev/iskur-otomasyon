@@ -277,6 +277,10 @@ public static class TestData
 
         var mehmet = NewStudent("Mehmet Öztürk", "mehmet@test.local", "12345678950", "TR400006200000000000000001", "230000001", bm, hash, start, term);
         var elif = NewStudent("Elif Yıldız", "elif@test.local", "23456789138", "TR130006200000000000000002", "240000002", ym, hash, start, term);
+        // Ders programı kaydedilmiş öğrenciler (cuma öğleden önce dersli).
+        ctx.StudentCourseDays.AddRange(
+            new StudentCourseDay { StudentProfile = mehmet, DayOfWeek = DayOfWeek.Friday, Session = CourseSession.Morning },
+            new StudentCourseDay { StudentProfile = elif, DayOfWeek = DayOfWeek.Friday, Session = CourseSession.Morning });
 
         mehmet.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = lab, StartDate = start, AssignedByUser = admin });
         mehmet.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisor, StartDate = start, AssignedByUser = head });
@@ -331,7 +335,6 @@ public static class TestData
             NationalId = nationalId,
             Iban = iban,
             StudentNumber = number,
-            CourseDaysSavedAt = new DateTime(2026, 9, 1, 9, 0, 0, DateTimeKind.Utc),   // ders programı kaydedilmiş öğrenci
             Department = department,
             RegistrationYear = 2023
         };

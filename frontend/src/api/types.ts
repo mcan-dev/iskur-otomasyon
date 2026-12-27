@@ -112,8 +112,8 @@ export interface LeaveAlert {
 }
 
 /** Taslak → Gönderildi → Düzenleme İstendi → Yeniden Gönderildi. Planlar onaylanmaz; gönderilen plan geçerlidir. */
-export type PlanStatus = 'Draft' | 'Submitted' | 'RevisionRequested' | 'Resubmitted';
-export type PlanAction = 'DraftSaved' | 'Submitted' | 'RevisionRequested' | 'Resubmitted' | 'Corrected';
+export type PlanStatus = 'Draft' | 'Submitted' | 'RevisionRequested' | 'Resubmitted' | 'Rejected';
+export type PlanAction = 'DraftSaved' | 'Submitted' | 'RevisionRequested' | 'Resubmitted' | 'Corrected' | 'Rejected';
 
 export interface PlanRevision {
   action: PlanAction;

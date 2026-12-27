@@ -584,7 +584,12 @@ public static class DatabaseSeeder
             new StudentCourseDay { StudentProfile = burak, DayOfWeek = DayOfWeek.Wednesday, Session = CourseSession.FullDay },
             new StudentCourseDay { StudentProfile = selin, DayOfWeek = DayOfWeek.Friday, Session = CourseSession.Morning },
             new StudentCourseDay { StudentProfile = ahmet, DayOfWeek = DayOfWeek.Tuesday, Session = CourseSession.Morning },
-            new StudentCourseDay { StudentProfile = fatma, DayOfWeek = DayOfWeek.Tuesday, Session = CourseSession.FullDay });
+            new StudentCourseDay { StudentProfile = fatma, DayOfWeek = DayOfWeek.Tuesday, Session = CourseSession.FullDay },
+            new StudentCourseDay { StudentProfile = zeynep, DayOfWeek = DayOfWeek.Friday, Session = CourseSession.Morning },
+            new StudentCourseDay { StudentProfile = emre, DayOfWeek = DayOfWeek.Friday, Session = CourseSession.Afternoon },
+            new StudentCourseDay { StudentProfile = berkay, DayOfWeek = DayOfWeek.Friday, Session = CourseSession.Morning },
+            new StudentCourseDay { StudentProfile = merve, DayOfWeek = DayOfWeek.Friday, Session = CourseSession.Afternoon },
+            new StudentCourseDay { StudentProfile = oguz, DayOfWeek = DayOfWeek.Friday, Session = CourseSession.Morning });
 
         // Kasım için yeni gönderilmiş planlar (fakülte "Çalışma Planları" ekranı ve ana sayfa sayacı dolu olsun).
         void PendingPlan(StudentProfile s, string? note, params int[] days)
@@ -922,6 +927,9 @@ public static class DatabaseSeeder
         gizem.UnitAssignments.Add(new StudentUnitAssignment { WorkUnit = lab, StartDate = D(2025, 9, 15), AssignedByUser = admin });
         gizem.AdvisorAssignments.Add(new AdvisorAssignment { AdvisorUser = advisorMak, StartDate = D(2025, 9, 15), AssignedByUser = admin });
         db.StudentProfiles.AddRange(mehmet, gizem);
+        db.StudentCourseDays.AddRange(
+            new StudentCourseDay { StudentProfile = mehmet, DayOfWeek = DayOfWeek.Friday, Session = CourseSession.Afternoon },
+            new StudentCourseDay { StudentProfile = gizem, DayOfWeek = DayOfWeek.Friday, Session = CourseSession.Morning });
 
         MonthlyWorkPlan Plan(StudentProfile s, int month, params int[] days)
         {
