@@ -34,7 +34,7 @@ Uç noktaların listesi için [API.md](API.md) dosyasına bakın.
    - **Son ay kuralı:** Program bitiş tarihinin bulunduğu ayda izin hakkının tamamı kullanılamaz; ayarlanan asgari bakiye (varsayılan 1 gün) kalmalıdır.
    - Ayda en az bir gün çalışmak zorunludur; ayın bütün çalışma günleri için izin alınamaz.
    - Tek bir izin hakkı vardır (varsayılan yılda 10 gün); izinler ve devamsızlıklar aynı haktan düşer. Hak bitince kalan 0'dır, eksiye düşmez. Gelecekteki bir izin öğrenci tarafından iptal edilebilir.
-5. **Devam:** Fakültedeki monitörde sabah mesai başlangıcında ve akşam mesai bitişinde karekod gösterilir; telefonla okutulur. Karekod 30 saniyede bir değişir. **Yalnızca çalışma günü olan günlerde** okutulabilir; plan dışı günde, izinliyken veya saat dışında okutma reddedilir ve sebebi yazılır.
+5. **Devam:** Fakültedeki monitörde sabah mesai başlangıcında ve akşam mesai bitişinde karekod gösterilir; telefonla okutulur: kamera açılarak ya da karekodun fotoğrafı çekilerek. Okutulamazsa karekodun altındaki 6 haneli kod yazılır. Karekod 30 saniyede bir değişir. **Yalnızca çalışma günü olan günlerde** okutulabilir; plan dışı günde, izinliyken veya saat dışında okutma reddedilir ve sebebi yazılır.
 6. **Karşılaştırma ve saatler:** Planlanan ve gerçekleşen günler, çalışma saati ve kalan izin hakkı görünür.
 7. **Görevler:** Sorumlu personelin verdiği görevler ve notlar izlenir.
 
@@ -57,7 +57,7 @@ Uç noktaların listesi için [API.md](API.md) dosyasına bakın.
 Fakültedeki tüm kayıtları görür ve düzenler (süper yetkili).
 
 - **Öğrenci listesi:** Yeni dönem açılırken ya da "Öğrenciler > Listeden ekle" ile İŞKUR'da çalışacak öğrencilerin Excel/CSV listesi yüklenir. Ad soyad, öğrenci no ve bölüm sütunları gerekir; T.C. kimlik no ve telefon varsa okunur. Bölümler eşleştirilir, eksikler ekranda tamamlanır, öğrenciler bölümlerine eklenir. Yeni hesapların ilk şifreleri bir kez indirilen dosyadadır; önceki dönemde çalışan öğrencinin hesabı korunur. Çalışma birimi sonra toplu atanır. Tek öğrenci için "Tek öğrenci ekle" kullanılır.
-- **Öğrenci bilgilerini düzenleme:** Öğrenci telefon ve IBAN'ını kendisi günceller, sekreter bunları değiştiremez. Sekreter öğrenci sayfasındaki "Öğrenci bilgilerini düzenle" ile yalnızca öğrencinin değiştiremediği bilgileri (ad, numara, T.C. kimlik no, bölüm, öğrenim, kayıt yılı) düzeltir.
+- **Öğrenci bilgileri:** Ad, numara, T.C. kimlik no, bölüm, öğrenim, kayıt yılı, telefon ve IBAN'ı öğrenci kendi profilinden günceller; hangi bilginin değiştiği sekretere bildirim olarak gelir. Bölüm değişirse sorumlu personel ataması kapanır, sekreter yeniden atar. Sekreter yalnızca giriş yapamayan öğrenciye "Yeni giriş şifresi ver" ile şifre verir.
 - **İmza çizelgesi:** Fakülte dışı birim (Tanımlar > Çalışma birimleri'nde işaretlenir) ve ay seçilince birimin öğrencileri listelenir, "İmza listesini indir" ile Excel alınır. Günler öğrencinin planından gelir: çalışma günleri boş, diğer günler taralıdır. İmzalı liste dönünce "İmzaları işle" ile bugüne kadarki çalışma günleri topluca saat ve ödemeye yazılır. İmzası eksik gün önce Devamsızlık sayfasına girilir; o gün işlenmez.
 - **Ana sayfa:** Bugün çalışan öğrenciler (hafta sonu ve tatilde sıradaki çalışma günü, arşivde dönemin son çalışma günü), hızlı duyuru formu, bekleyen plan işlemleri, son alınan izinler. Dönem geçişi ve "Yeni dönem aç" üst çubuktaki dönem menüsündedir.
 - **Görev verme:** Öğrenci kutusuna tıklayınca liste açılır; birden çok öğrenci ya da "Tümünü seç" ile hepsi seçilip aynı görev tek seferde verilir.
@@ -72,7 +72,7 @@ Fakültedeki tüm kayıtları görür ve düzenler (süper yetkili).
 - **Mesai karekod ekranı:** Sabah ve akşam karekod saatlerini belirler. Monitörde bu ekran açık bırakılır; saat aralığı içinde karekod kendiliğinden görünür ve 30 saniyede bir değişir. Karekodun altında bilgisayardan giriş için 6 haneli bir kod da gösterilir (karekodla birlikte yenilenir); öğrenci bilgisayardan "Karekod ile Devam > Bilgisayardan giriş" alanına bu kodu yazar.
 - **Kim ne zaman çalışıyor:** Sayfanın üstünde bugün çalışan öğrenciler (geldi / bekleniyor / izinli sayılarıyla) öne çıkar; altında önümüzdeki günler, istenirse geçmiş günler listelenir. "Dönemlere göre" sekmesi seçilen akademik yılda çalışanları gösterir.
 - **Kim ne zaman çalışıyor:** Günlere ve yıllara göre çalışan öğrenciler.
-- **Raporlar:** **Ödeme özeti** (T.C. kimlik no, ad soyad, telefon, IBAN, çalışma saati, ödenecek tutar), **çalışma tarihleri** (öğrenci başına tek satır, ayın günleri yan yana: 1 çalıştı, 0 çalışmadı), **detaylı puantaj** (1 çalıştı, İ izinli, G gelmedi), ay sonu icmali, aylık/yıllık çalışma, izin ve devamsızlık; Excel ve CSV olarak indirilir. Günlük ücret "Program dönemleri" sekmesinden değiştirilir.
+- **Raporlar:** **Ödeme özeti** (T.C. kimlik no, öğrenci no, ad soyad, telefon, IBAN, çalışma saati, ödenecek tutar), **çalışma tarihleri** (öğrenci başına tek satır, ayın günleri yan yana: 1 çalıştı, 0 çalışmadı), **detaylı puantaj** (1 çalıştı, İ izinli, G gelmedi), ay sonu icmali, aylık/yıllık çalışma, izin ve devamsızlık; Excel ve CSV olarak indirilir. Günlük ücret "Program dönemleri" sekmesinden değiştirilir.
 - **Devamsızlık, ilişik kesme, denetim kayıtları:** Önceki gibi.
 
 ## Sık karşılaşılan durumlar

@@ -8,5 +8,6 @@ public enum NotificationType
     PlanCorrected = 4,
     PlanResubmitted = 5,
     LeaveAllowanceChanged = 6,
-    Announcement = 7
+    Announcement = 7,
+    StudentInfoChanged = 8
 }

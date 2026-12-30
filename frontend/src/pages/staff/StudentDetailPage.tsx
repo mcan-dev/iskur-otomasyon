@@ -2,10 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError } from '../../api/client';
 import type {
-  Absence, AttendanceComparison, Department, Leave, LeaveBalance, StudentDetailStaff, StudentTask, User, WorkLifetime, WorkPlan, WorkUnit, LeaveAllowanceChange,
+  Absence, AttendanceComparison, Leave, LeaveBalance, StudentDetailStaff, StudentTask, User, WorkLifetime, WorkPlan, WorkUnit, LeaveAllowanceChange,
 } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
 import { Alert, Badge, Card, Empty, Field, Modal, MonthPicker, Stat } from '../../components/ui';
+import { TaskNotes } from '../../components/TaskNotes';
 import { fmtDate, outcomeLabels, outcomeTone, taskStatusLabels, taskTone, todayIso, fmtDateTime } from '../../format';
 import { useTermMonth } from '../../auth/TermContext';
 import { useLoad } from '../../useLoad';
@@ -61,7 +62,7 @@ export default function StudentDetailPage() {
 // ─── Genel ─────────────────────────────────────────────────────────────────
 
 function General({ student: s, role, onChanged }: { student: StudentDetailStaff; role?: string; onChanged: () => void }) {
-  const [dialog, setDialog] = useState<'unit' | 'advisor' | 'end' | 'start' | 'edit' | null>(null);
+  const [dialog, setDialog] = useState<'unit' | 'advisor' | 'end' | 'start' | 'password' | null>(null);
   const lifetime = useLoad(() => api.get<WorkLifetime>(`/api/work-plans/students/${s.id}/lifetime`), [s.id]);
   const isFaculty = role === 'FacultyAdmin';
   const canAdvisor = isFaculty || role === 'DepartmentHead';
@@ -90,12 +91,12 @@ function General({ student: s, role, onChanged }: { student: StudentDetailStaff;
           </ul>
           <h3 className="sub">Çalışma birimi</h3>
           <ul className="plain">
-            {s.unitHistory.length === 0 && <li className="muted">Kayıt yok</li>}
+            {s.unitHistory.length === 0 && <li className="muted">Henüz atanmadı</li>}
             {s.unitHistory.map((x) => <li key={x.id}>{x.workUnitName}: {fmtDate(x.startDate)} – {x.endDate ? fmtDate(x.endDate) : 'devam ediyor'}</li>)}
           </ul>
           <h3 className="sub">Sorumlu personel</h3>
           <ul className="plain">
-            {s.advisorHistory.length === 0 && <li className="muted">Kayıt yok</li>}
+            {s.advisorHistory.length === 0 && <li className="muted">Henüz atanmadı</li>}
             {s.advisorHistory.map((x) => <li key={x.id}>{x.advisorName}: {fmtDate(x.startDate)} – {x.endDate ? fmtDate(x.endDate) : 'devam ediyor'}</li>)}
           </ul>
         </Card>
@@ -121,11 +122,11 @@ function General({ student: s, role, onChanged }: { student: StudentDetailStaff;
           {canAdvisor && s.isActive && <button className="btn" onClick={() => setDialog('advisor')}>Sorumlu personel ata / değiştir</button>}
           {isFaculty && s.isActive && <button className="btn danger" onClick={() => setDialog('end')}>Programdan çıkar</button>}
           {isFaculty && !s.isActive && <button className="btn primary" onClick={() => setDialog('start')}>Programa yeniden dahil et</button>}
-          {isFaculty && <button className="btn" onClick={() => setDialog('edit')}>Öğrenci bilgilerini düzenle</button>}
+          {isFaculty && <button className="btn" onClick={() => setDialog('password')}>Yeni giriş şifresi ver</button>}
         </div>
       </Card>
       </div>
-      {dialog === 'edit' && <CorrectRecord student={s} onClose={close} onDone={onChanged} />}
+      {dialog === 'password' && <ResetPassword student={s} onClose={close} onDone={onChanged} />}
       {dialog === 'unit' && <AssignUnit student={s} onClose={close} onDone={onChanged} />}
       {dialog === 'advisor' && <AssignAdvisor student={s} onClose={close} onDone={onChanged} />}
       {dialog === 'end' && <EndParticipation student={s} onClose={close} onDone={onChanged} />}
@@ -207,50 +208,17 @@ function AssignAdvisor({ student, onClose, onDone }: DialogProps) {
   );
 }
 
-/** Yalnızca öğrencinin değiştiremediği kayıt bilgileri. Telefon ve IBAN'ı öğrenci kendi profilinden günceller. */
-function CorrectRecord({ student, onClose, onDone }: DialogProps) {
-  const departments = useLoad(() => api.get<Department[]>('/api/departments'), []);
-  const [form, setForm] = useState({
-    fullName: student.fullName,
-    studentNumber: student.studentNumber,
-    nationalId: student.nationalId,
-    departmentId: String(student.departmentId),
-    isEveningEducation: String(student.isEveningEducation ?? false),
-    registrationYear: String(student.registrationYear),
-    newPassword: '',
-  });
-  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  const { error, busy, submit } = useSubmit(
-    () => api.put(`/api/students/${student.id}`, {
-      fullName: form.fullName,
-      studentNumber: form.studentNumber,
-      nationalId: form.nationalId.trim() || null,
-      departmentId: Number(form.departmentId),
-      isEveningEducation: form.isEveningEducation === 'true',
-      registrationYear: Number(form.registrationYear),
-      newPassword: form.newPassword || null,
-    }),
-    { onClose, onDone },
-  );
+/** Giriş yapamayan öğrenci için; kayıt bilgilerini öğrenci kendi profilinden günceller. */
+function ResetPassword({ student, onClose, onDone }: DialogProps) {
+  const [password, setPassword] = useState('');
+  const { error, busy, submit } = useSubmit(() => api.put(`/api/students/${student.id}/password`, { newPassword: password }), { onClose, onDone });
   return (
-    <Modal title="Öğrenci bilgilerini düzenle" onClose={onClose}>
+    <Modal title="Yeni giriş şifresi ver" onClose={onClose}>
       <form onSubmit={submit}>
         {error && <Alert>{error}</Alert>}
-        <p className="muted small" style={{ marginBottom: 12 }}>Öğrencinin kendisinin değiştiremediği bilgiler buradan düzeltilir (listede yanlış yazılmış ad, numara ya da bölüm gibi). Telefon ve IBAN'ı öğrenci kendi profilinden günceller.</p>
-        <Field label="Ad soyad"><input value={form.fullName} onChange={set('fullName')} required /></Field>
-        <Field label="Öğrenci numarası"><input value={form.studentNumber} onChange={set('studentNumber')} maxLength={9} required /></Field>
-        <Field label="T.C. kimlik no" hint={student.nationalId ? undefined : 'Boş bırakılırsa öğrenci ilk girişte kendisi yazar.'}><input value={form.nationalId} onChange={set('nationalId')} maxLength={11} inputMode="numeric" required={!!student.nationalId} /></Field>
-        <Field label="Bölüm" hint="Bölüm değişirse mevcut sorumlu personel ataması kapanır.">
-          <select value={form.departmentId} onChange={set('departmentId')}>
-            {departments.data?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
-        </Field>
-        <div className="grid-2">
-          <Field label="Öğrenim"><select value={form.isEveningEducation} onChange={set('isEveningEducation')}><option value="false">Örgün</option><option value="true">II. Öğretim</option></select></Field>
-          <Field label="Kayıt yılı"><input type="number" value={form.registrationYear} onChange={set('registrationYear')} required /></Field>
-        </div>
-        <Field label="Yeni giriş şifresi" hint="Yalnızca öğrenci giriş yapamıyorsa doldurun."><input type="password" value={form.newPassword} onChange={set('newPassword')} autoComplete="new-password" /></Field>
-        <button className="btn primary wide" disabled={busy}>Kaydet</button>
+        <p className="muted small" style={{ marginBottom: 12 }}>Yalnızca öğrenci giriş yapamıyorsa kullanın. Ad, numara, bölüm gibi bilgilerini öğrenci kendi profilinden günceller.</p>
+        <Field label="Yeni şifre" hint="En az 4 karakter."><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={4} maxLength={128} autoComplete="new-password" required /></Field>
+        <button className="btn primary wide" disabled={busy}>Şifreyi kaydet</button>
       </form>
     </Modal>
   );
@@ -406,8 +374,7 @@ function Attendance({ studentId }: { studentId: number }) {
             <Stat label="Planlanan gün" value={c.plannedDays} />
             <Stat label="Gelinen gün" value={c.attendedDays} tone="green" />
             <Stat label="İzinli" value={c.leaveDays} tone="blue" />
-            <Stat label="Devamsızlık" value={c.recordedAbsenceDays} tone="red" />
-            <Stat label="Kayıt yok" value={c.missingDays} tone="amber" />
+            <Stat label="Gelmedi" value={c.recordedAbsenceDays + c.missingDays} tone="red" />
           </div>
           <table className="table" style={{ marginTop: 14 }}>
             <thead><tr><th>Tarih</th><th>Durum</th></tr></thead>
@@ -436,7 +403,9 @@ function Tasks({ studentId }: { studentId: number }) {
               <strong>{t.title}</strong>
               <div className="row">{t.isOverdue && <Badge tone="red">Süresi geçti</Badge>}<Badge tone={taskTone[t.status]}>{taskStatusLabels[t.status]}</Badge></div>
             </div>
-            <p className="muted small">{t.assignedByName} · Son tarih {fmtDate(t.dueDate)} · {t.evaluationCount} not</p>
+            <p className="muted small">{t.assignedByName} · Son tarih {fmtDate(t.dueDate)}</p>
+            {t.description && <p>{t.description}</p>}
+            <TaskNotes evaluations={t.evaluations} />
           </div>
         ))}
       </div>

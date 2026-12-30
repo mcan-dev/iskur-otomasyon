@@ -96,7 +96,7 @@ public class ReportServiceTests
         Assert.Equal(new[] { "Elif Yıldız", "Mehmet Öztürk", "TOPLAM" }, Names(table));
         Assert.Equal(5m, Cell(table, "Mehmet Öztürk", "Planlanan Gün"));
         Assert.Equal(1m, Cell(table, "Mehmet Öztürk", "Gerçekleşen Gün"));
-        Assert.Equal(3m, Cell(table, "Mehmet Öztürk", "Kayıt Yok"));       // 1, 6 ve 14 Ekim
+        Assert.Equal(3m, Cell(table, "Mehmet Öztürk", "Gelmediği Gün"));   // 1, 6 ve 14 Ekim
         Assert.Equal(7.5m, Cell(table, "Mehmet Öztürk", "Çalışma Saati"));
         Assert.Equal(0m, Cell(table, "Elif Yıldız", "Çalışma Saati"));
         Assert.Equal(7.5m, Cell(table, "TOPLAM", "Çalışma Saati"));
@@ -114,8 +114,7 @@ public class ReportServiceTests
         var table = await ReportAsync(f, ReportKind.MonthlyWork, October);
 
         Assert.Equal(1m, Cell(table, "Mehmet Öztürk", "İzinli Gün"));
-        Assert.Equal(1m, Cell(table, "Mehmet Öztürk", "Kayıtlı Devamsızlık"));
-        Assert.Equal(1m, Cell(table, "Mehmet Öztürk", "Kayıt Yok"));       // yalnızca 1 Ekim kaldı
+        Assert.Equal(2m, Cell(table, "Mehmet Öztürk", "Gelmediği Gün"));   // 6 Ekim devamsızlık kaydı, 1 Ekim karekodsuz
     }
 
     [Fact]
@@ -371,14 +370,15 @@ public class ReportServiceTests
 
         var table = await ReportAsync(f, ReportKind.PaymentSummary, query);
 
-        Assert.Equal(new[] { "T.C. kimlik no", "Ad soyad", "Telefon", "IBAN", "Çalışma saati", "Ödenecek tutar (TL)" }, table.Columns);
+        Assert.Equal(new[] { "T.C. kimlik no", "Öğrenci no", "Ad soyad", "Telefon", "IBAN", "Çalışma saati", "Ödenecek tutar (TL)" }, table.Columns);
         var row = Assert.Single(table.Rows);             // hiç çalışmayan Elif listede yok
         Assert.Equal("12345678950", row[0]);
-        Assert.Equal("Mehmet Öztürk", row[1]);
-        Assert.Equal("05321234567", row[2]);
-        Assert.Contains("*", (string)row[3]!);           // ekranda IBAN kısıtlı
-        Assert.Equal(7.5m, row[4]);
-        Assert.Equal(1375m, row[5]);
+        Assert.Equal("230000001", row[1]);
+        Assert.Equal("Mehmet Öztürk", row[2]);
+        Assert.Equal("05321234567", row[3]);
+        Assert.Contains("*", (string)row[4]!);           // ekranda IBAN kısıtlı
+        Assert.Equal(7.5m, row[5]);
+        Assert.Equal(1375m, row[6]);
 
         using var scope = f.Db.NewScope();
         var file = await scope.Reports.ExportAsync(ReportKind.PaymentSummary, query, ReportFormat.Csv);

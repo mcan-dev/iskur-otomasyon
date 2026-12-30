@@ -62,8 +62,8 @@ export const taskStatusLabels: Record<TaskStatus, string> = { Open: 'Açık', Co
 export const outcomeLabels: Record<PlannedDayOutcome, string> = {
   Attended: 'Geldi',
   OnLeave: 'İzinli',
-  RecordedAbsence: 'Devamsız',
-  Missing: 'Kayıt yok',
+  RecordedAbsence: 'Gelmedi',
+  Missing: 'Gelmedi',
   Pending: 'Bekliyor',
   Upcoming: 'Yaklaşan',
 };
@@ -95,7 +95,7 @@ export function planState(p: { status: PlanStatus; year: number; month: number }
 export const leaveTone: Record<LeaveStatus, Tone> = { Approved: 'green', Cancelled: 'gray' };
 export const taskTone: Record<TaskStatus, Tone> = { Open: 'blue', Completed: 'green', NotCompleted: 'red' };
 export const outcomeTone: Record<PlannedDayOutcome, Tone> = {
-  Attended: 'green', OnLeave: 'blue', RecordedAbsence: 'red', Missing: 'amber', Pending: 'gray', Upcoming: 'gray',
+  Attended: 'green', OnLeave: 'blue', RecordedAbsence: 'red', Missing: 'red', Pending: 'gray', Upcoming: 'gray',
 };
 
 export const terminationBasisLabels: Record<TerminationBasis, string> = {

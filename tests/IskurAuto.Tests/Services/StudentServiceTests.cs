@@ -348,42 +348,57 @@ public class StudentManagementTests
     }
 
     [Fact]
-    public async Task UpdateStudent_ByFaculty_EditsEverything_AndChangingDepartmentClosesTheAdvisorAssignment()
+    public async Task Student_EditsOwnIdentity_AndChangingDepartmentClosesTheAdvisor_AndTellsTheSecretary()
     {
         using var db = new TestDb();
         var seed = TestData.Seed(db);
-        db.Current.As(UserRole.FacultyAdmin, seed.AdminId);
+        db.Current.As(UserRole.Student, seed.MehmetUserId);
+        UpdateMyIdentityRequest Request(string number = "230000001", string nationalId = "12345678950") => new()
+        {
+            FullName = "Mehmet Can Öztürk", NationalId = nationalId, StudentNumber = number,
+            DepartmentId = seed.YmId, RegistrationYear = 2023
+        };
 
         using (var scope = db.NewScope())
         {
-            var updated = await scope.Students.UpdateAsync(seed.MehmetId, new UpdateStudentRequest
-            {
-                FullName = "Mehmet Can Öztürk", NationalId = "12345678950", StudentNumber = "230000001",
-                DepartmentId = seed.YmId, RegistrationYear = 2023, NewPassword = "YeniObis1"
-            });
+            // Başka öğrencinin numarası ya da kimlik numarası yazılamaz.
+            Assert.True((await Assert.ThrowsAsync<DomainValidationException>(() => scope.Students.UpdateMyIdentityAsync(Request(number: "240000002"))))
+                .Errors.ContainsKey("StudentNumber"));
+            Assert.True((await Assert.ThrowsAsync<DomainValidationException>(() => scope.Students.UpdateMyIdentityAsync(Request(nationalId: "23456789138"))))
+                .Errors.ContainsKey("NationalId"));
+            Assert.True((await Assert.ThrowsAsync<DomainValidationException>(() => scope.Students.UpdateMyIdentityAsync(Request(nationalId: "12345678901"))))
+                .Errors.ContainsKey("NationalId"));
+
+            var updated = await scope.Students.UpdateMyIdentityAsync(Request());
             Assert.Equal("Mehmet Can Öztürk", updated.FullName);
             Assert.Equal("Yazılım Mühendisliği", updated.DepartmentName);
             Assert.Null(updated.CurrentAdvisor);
         }
 
-        db.Current.Anonymous();
-        using var login = db.NewScope();
-        await login.Auth.LoginAsync(new LoginRequest { Username = "mehmet@test.local", Password = "YeniObis1", Kind = LoginKind.Student });
+        using var ctx = db.NewContext();
+        var notice = await ctx.Notifications.SingleAsync(n => n.Type == NotificationType.StudentInfoChanged);
+        Assert.Equal(seed.AdminId, notice.RecipientUserId);
+        Assert.Contains("ad soyad, bölüm", notice.Message);
+        Assert.DoesNotContain("12345678950", notice.Message);
     }
 
     [Fact]
-    public async Task UpdateStudent_OnlyFaculty()
+    public async Task ResetPassword_OnlyByFaculty_AndTheStudentLogsInWithIt()
     {
         using var db = new TestDb();
         var seed = TestData.Seed(db);
-        db.Current.As(UserRole.DepartmentHead, seed.HeadId, seed.BmId);
-        using var scope = db.NewScope();
+        var request = new ResetStudentPasswordRequest { NewPassword = "YeniObis1" };
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => scope.Students.UpdateAsync(seed.MehmetId, new UpdateStudentRequest
-        {
-            FullName = "X", NationalId = "12345678950",
-            StudentNumber = "230000001", DepartmentId = seed.BmId, RegistrationYear = 2023
-        }));
+        db.Current.As(UserRole.DepartmentHead, seed.HeadId, seed.BmId);
+        using (var scope = db.NewScope())
+            await Assert.ThrowsAsync<ForbiddenException>(() => scope.Students.ResetPasswordAsync(seed.MehmetId, request));
+        db.Current.As(UserRole.FacultyAdmin, seed.AdminId);
+        using (var scope = db.NewScope())
+            await scope.Students.ResetPasswordAsync(seed.MehmetId, request);
+
+        db.Current.Anonymous();
+        using var login = db.NewScope();
+        await login.Auth.LoginAsync(new LoginRequest { Username = "mehmet@test.local", Password = "YeniObis1", Kind = LoginKind.Student });
     }
 }
 

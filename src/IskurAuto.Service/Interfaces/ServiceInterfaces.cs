@@ -33,6 +33,9 @@ public interface IStudentService
     Task<StudentDetailDto> GetMyProfileAsync(CancellationToken ct = default);
     Task<StudentDetailDto> UpdateMyProfileAsync(UpdateMyProfileRequest request, CancellationToken ct = default);
 
+    /// <summary>Öğrencinin kendi kayıt bilgilerini (ad, numara, T.C., bölüm, öğrenim, kayıt yılı) düzeltmesi.</summary>
+    Task<StudentDetailDto> UpdateMyIdentityAsync(UpdateMyIdentityRequest request, CancellationToken ct = default);
+
     // Personel (rol kapsamına göre filtrelenmiş)
     Task<PagedResult<StudentSummaryDto>> SearchAsync(StudentSearchQuery query, CancellationToken ct = default);
     Task<StudentDetailDto> GetByIdAsync(int studentId, CancellationToken ct = default);
@@ -46,7 +49,7 @@ public interface IStudentService
     Task<StudentDetailDto> AssignAdvisorAsync(int studentId, AssignAdvisorRequest request, CancellationToken ct = default);
     Task<BulkAssignResultDto> BulkAssignAsync(BulkAssignRequest request, CancellationToken ct = default);
     Task<StudentDetailDto> CreateAsync(CreateStudentRequest request, CancellationToken ct = default);
-    Task<StudentDetailDto> UpdateAsync(int studentId, UpdateStudentRequest request, CancellationToken ct = default);
+    Task ResetPasswordAsync(int studentId, ResetStudentPasswordRequest request, CancellationToken ct = default);
 }
 
 public interface IUserService

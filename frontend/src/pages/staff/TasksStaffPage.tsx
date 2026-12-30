@@ -4,6 +4,7 @@ import type { StudentTask, TaskStatus } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
 import MultiStudentPicker from '../../components/MultiStudentPicker';
 import { Alert, Badge, Card, Empty, Field, Modal } from '../../components/ui';
+import { TaskNotes } from '../../components/TaskNotes';
 import { fmtDate, taskStatusLabels, taskTone, todayIso } from '../../format';
 import { useLoad } from '../../useLoad';
 import { Filters } from './parts';
@@ -45,9 +46,8 @@ export default function TasksStaffPage() {
               </div>
               <p className="muted small">{t.studentName} · {t.departmentName} · Veren {t.assignedByName} · Son tarih {fmtDate(t.dueDate)}</p>
               {t.description && <p>{t.description}</p>}
-              <div className="row" style={{ marginTop: 8 }}>
-                {isAdvisor && <button className="btn small primary" onClick={() => setEvaluating(t)}>Değerlendir</button>}
-              </div>
+              <TaskNotes evaluations={t.evaluations} />
+              {isAdvisor && <button className="btn small primary" style={{ marginTop: 8 }} onClick={() => setEvaluating(t)}>Değerlendir</button>}
             </div>
           ))}
         </div>

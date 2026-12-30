@@ -10,10 +10,10 @@ import { useLoad } from '../../useLoad';
 import { Filters } from './parts';
 import { focusDay } from '../../roster';
 
-const labels: Record<RosterStatus, string> = { Planned: 'Planlı', Attended: 'Çalıştı', OnLeave: 'İzinli', Missing: 'Kayıt yok' };
+const labels: Record<RosterStatus, string> = { Planned: 'Planlı', Attended: 'Çalıştı', OnLeave: 'İzinli', Missing: 'Gelmedi' };
 const statusLabels = (s: RosterStatus, isToday: boolean) =>
   isToday ? ({ Planned: 'Bekleniyor', Attended: 'Geldi', OnLeave: 'İzinli', Missing: 'Bekleniyor' } as Record<RosterStatus, string>)[s] : labels[s];
-const statusTone: Record<RosterStatus, 'blue' | 'green' | 'gray' | 'amber'> = { Planned: 'blue', Attended: 'green', OnLeave: 'gray', Missing: 'amber' };
+const statusTone: Record<RosterStatus, 'blue' | 'green' | 'gray' | 'red'> = { Planned: 'blue', Attended: 'green', OnLeave: 'gray', Missing: 'red' };
 const dayNames = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
 /** Hangi gün kimin çalıştığı (sorumlu personel, bölüm başkanı, sekreter) ve geçmiş yıllarda çalışanlar. */
@@ -100,7 +100,7 @@ function Days({ isFaculty }: { isFaculty: boolean }) {
               <div className="today-counts">
                 <span><strong>{spot.students.length}</strong> öğrenci</span>
                 <span className="ok"><strong>{count('Attended')}</strong> {focus?.kind === 'last' ? 'çalıştı' : 'geldi'}</span>
-                <span className="wait"><strong>{count('Planned') + count('Missing')}</strong> {focus?.kind === 'last' ? 'kayıt yok' : focus?.kind === 'next' ? 'planlı' : 'bekleniyor'}</span>
+                <span className="wait"><strong>{count('Planned') + count('Missing')}</strong> {focus?.kind === 'last' ? 'gelmedi' : focus?.kind === 'next' ? 'planlı' : 'bekleniyor'}</span>
                 <span className="leave"><strong>{count('OnLeave')}</strong> izinli</span>
               </div>
             )}

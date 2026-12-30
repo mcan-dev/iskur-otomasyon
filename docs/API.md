@@ -41,7 +41,8 @@ dönem kullanılır; öğrenci yalnızca kendi kayıtlarını görür. Arşiv d�
 | GET | `/api/students` | Fakülte, Bölüm Başkanı, Sorumlu personel | Öğrenci arama/filtreleme (belge madde 10). Sonuç rolün kapsamıyla otomatik sınırlanır. Listede T.C. kimlik no maskelidir.  |
 | GET | `/api/students/{id}` | Giriş yapmış herkes | Öğrenci detayı, tüm geçmişiyle. Ham TC/IBAN yalnızca fakülte yönetimine ve öğrencinin kendisine gösterilir; yönetimin ham veriye erişimi denetim kaydına yazılır.  |
 | POST | `/api/students` | Fakülte | Bilgi işlemden gelen bilgilerle öğrenci hesabı açar (`email` öğrenci e-postası, `obisPassword`). |
-| PUT | `/api/students/{id}` | Fakülte | Kayıt hatası düzeltme: ad, numara, TC, bölüm, öğrenim, kayıt yılı, isteğe bağlı `newPassword`. Telefon ve IBAN'ı yalnızca öğrenci günceller. Bölüm değişirse sorumlu personel ataması kapanır. |
+| PUT | `/api/students/me/identity` | Öğrenci | Kendi kayıt bilgileri: ad, numara, TC, bölüm, öğrenim, kayıt yılı. Değişen alanların adı sekretere bildirilir. Bölüm değişirse sorumlu personel ataması kapanır. |
+| PUT | `/api/students/{id}/password` | Fakülte | `{ newPassword }`: giriş yapamayan öğrenciye yeni şifre. |
 | POST | `/api/students/import/preview` | Fakülte | `multipart/form-data` `file` (.xlsx/.csv, en çok 5 MB), `?newTerm=true`: yerleştirme listesini okur ve denetler; kaydetmez. |
 | POST | `/api/students/import/check` | Fakülte | Ekranda düzeltilen satırları yeniden denetler; kaydetmez. |
 | POST | `/api/students/import` | Fakülte | Sorunsuz satırları etkin döneme ekler. `accountsFile`: yeni hesapların ilk şifreleri (Excel, base64), yalnızca bu yanıtta. |
@@ -166,7 +167,7 @@ Tam gün dersli gün çalışma günü olarak seçilemez. Takvim renkleri: yarı
 | GET | `/api/attendance/sessions` | Fakülte |  |
 | POST | `/api/attendance/sessions/{id}/close` | Fakülte |  |
 | GET | `/api/attendance/sessions/{id}/qr` | Fakülte | Ekranda gösterilecek güncel karekod. `refreshAtUtc` geçince yeniden istenmelidir. |
-| POST | `/api/attendance/check-in` | Öğrenci | `{ token }` (telefonla okutulan karekod) ya da `{ code }` (bilgisayardan giriş: ekrandaki 6 haneli kod, 30 sn geçerli). |
+| POST | `/api/attendance/check-in` | Öğrenci | `{ token }` (telefonla okutulan karekod) ya da `{ code }` (elle giriş: ekrandaki 6 haneli kod, 30 sn geçerli). |
 | GET | `/api/attendance/me` | Öğrenci |  |
 | GET | `/api/attendance/me/comparison` | Öğrenci |  |
 | GET | `/api/attendance` | Fakülte, Bölüm Başkanı, Sorumlu personel | Günlük (date), aylık (year+month) veya yıllık (year) devam kayıtları. |
@@ -212,7 +213,7 @@ Tam gün dersli gün çalışma günü olarak seçilemez. Takvim renkleri: yarı
 `kind`: MonthlyWork, YearlyWork, LeaveAndAbsence, Advisor, StudentList, NearLeaveLimit, TerminationReview,
 MonthlyStatement (ay sonu dökümü / icmal: planlanan, gerçekleşen, izinli, gelmedi, saat; T.C. ve IBAN içerir),
 DetailedTimesheet (detaylı puantaj: her gün 1 = çalıştı, İ = izinli, G = gelmedi; plansız gün boş),
-PaymentSummary (ödeme özeti: T.C. kimlik no, ad soyad, telefon, IBAN, çalışma saati, ödenecek tutar = çalışılan gün × dönemin günlük ücreti),
+PaymentSummary (ödeme özeti: T.C. kimlik no, öğrenci no, ad soyad, telefon, IBAN, çalışma saati, ödenecek tutar = çalışılan gün × dönemin günlük ücreti),
 WorkDates (öğrenci başına tek satır; ayın her günü 1 ya da 0). Ödeme özetinde `year` ve `month` verilmezse dönemin tamamı alınır.
 
 ## İlişik kesme kararları
